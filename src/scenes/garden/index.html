@@ -126,54 +126,42 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 .home.up{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:12px;border:1px solid #8a6a2a;background:#0000004d;color:#ffd56b;font:900 18px system-ui;text-decoration:none}
 /* Upright the second row holds the army, the battle, the glory and the tasks: compact enough for 375px. */
 .hud-row{gap:5px}.hud .army{padding:5px 8px;font-size:12px}.fight{padding:5px 8px;font-size:12px}.gchip{padding:0 8px;font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto!important}.qbtn{padding:0 9px}
-/* ---- A phone held sideways: the panels become narrow columns at the left and the right, the field takes the whole
-   height between them (nothing of the interface ever lies over the field); windows fit the height and scroll inside. */
-@media (orientation: landscape) and (max-height: 760px) {
-  .app{flex-direction:row}
-  .hud{order:0;width:172px;height:100%;overflow-y:auto;border-bottom:0;border-right:3px solid #8a6a2a;padding:6px 8px;gap:6px;justify-content:flex-start}
-  .home.up{display:none}.home:not(.up) i{font-style:normal}
-  .home{display:block;flex:none;padding:3px 10px;border:1px solid #8a6a2a;border-radius:9px;background:#2b2013;color:#ffd56b;font:700 12px system-ui;text-decoration:none;text-align:center}
-  .hud .gold{font-size:17px;gap:4px}.hud .gold img{width:28px;height:28px}.hud .gchip{white-space:normal;height:auto;min-height:30px;padding:4px 8px;line-height:1.15}.hud .army{font-size:13px}
-  .hud-row{flex-direction:column;align-items:stretch;gap:6px;white-space:normal}.hud-row .sp{display:none}
-  .hud .gold,.hud .lvl{height:34px;justify-content:flex-start}.hud .lvl i{width:auto;flex:1}
-  .hud .pill{height:32px}.hud .army,.hud .fight,.hud .gchip,.hud .qbtn{align-self:stretch;justify-content:center;text-align:center}
-  .hud .hud-row:first-of-type{display:grid;grid-template-columns:1fr 1fr;gap:6px}.hud .hud-row:first-of-type .gold,.hud .hud-row:first-of-type .lvl{grid-column:1/3}
-  .stage{order:1;flex:1;min-width:0}
-  .dock{order:2;width:112px;height:100%;border-top:0;border-left:3px solid #8a6a2a;padding:6px 8px;display:flex;flex-direction:column;justify-content:center}
-  .dock .bottom{flex-direction:column;align-items:stretch;justify-content:space-around;gap:6px;height:100%}
-  .dock .big{width:100%;max-width:none;padding:2px 0 3px;font-size:12px;min-height:0;flex:1 1 0;justify-content:center}.dock .big img{width:auto;height:min(40px,9vh);aspect-ratio:1}
-  .ferts button{height:min(34px,8vh)}
-  .ferts{flex-direction:row;justify-content:space-between;gap:4px}.ferts button{flex:1;padding:0 4px;font-size:16px;justify-content:center}
-  .dock .place{flex-direction:column;gap:6px}.dock .place button{flex:none;height:auto;min-height:44px;padding:6px 4px;font-size:13px}
-  .sheet{align-items:center}
-  .card{width:min(640px,92%);max-height:96%;border-radius:20px}
-  .stage .hint{font-size:13px;padding:5px 10px}
-}
+
+/* ---- One layout for upright and sideways: the field on the whole screen, the controls in its corners. ---- */
+.app{display:block;position:relative;height:var(--visible-h,100dvh)}
+.app>.stage{position:absolute;inset:0}
+.hud,.dock{position:static;background:none;box-shadow:none;border:0;padding:0}
+.ov{position:absolute;z-index:3;display:flex;align-items:center;gap:6px;pointer-events:none}.ov>*{pointer-events:auto}
+.tl{top:calc(var(--st,0px) + 8px);left:calc(var(--sl,0px) + 8px);flex-wrap:wrap;max-width:calc(100% - var(--sl,0px) - var(--sr,0px) - 120px)}
+.tr{top:calc(var(--st,0px) + 8px);right:calc(var(--sr,0px) + 8px)}
+.bl{bottom:calc(var(--sb,0px) + 10px);left:calc(var(--sl,0px) + 8px);flex-direction:column;align-items:flex-start}
+.br{bottom:calc(var(--sb,0px) + 10px);right:calc(var(--sr,0px) + 8px);flex-direction:column;align-items:flex-end}
+.chip{display:inline-flex;align-items:center;gap:5px;height:36px;padding:0 10px;border-radius:18px;border:1px solid #c8a24a88;background:#1a130bc4;color:#ffe9a8;font:800 14px system-ui;text-decoration:none;white-space:nowrap;box-shadow:0 2px 8px #0007;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.chip.home{width:36px;justify-content:center;padding:0;font-size:18px}
+.chip.gold{padding:0 12px 0 3px;color:#ffd56b;font-size:16px}.chip.gold img{width:30px;height:30px}
+.chip.lvl{padding:0 10px 0 3px}.chip.lvl b{width:28px;height:28px;font-size:14px}.chip.lvl i{width:56px}
+.chip.gchip{font-size:13px;max-width:170px;overflow:hidden;text-overflow:ellipsis;display:block;line-height:34px}@media (max-width:430px){.chip.lvl i{width:36px}.chip.gold{font-size:15px}.tr,.tl{gap:4px}}.chip.qbtn b{color:#ffd56b}.chip.qbtn.ready{background:#2f5a1cd9;border-color:#9bd96b}
+.chip.more{width:36px;justify-content:center;padding:0;font-size:18px}
+.moremenu{position:absolute;top:42px;right:0;display:flex;gap:6px}.moremenu[hidden]{display:none}
+.chip.army{font-size:13px}
+.fight{display:flex;flex-direction:column;align-items:center;justify-content:center;width:76px;height:76px;padding:0;border-radius:50%;border:3px solid #8a6a2a;background:radial-gradient(circle at 50% 35%,#5a4022,#2b2013);color:#ffd56b;font:900 26px/1 system-ui;text-decoration:none;box-shadow:0 4px 14px #000a}
+.fight span{font-size:12px;margin-top:2px}.fight.ready{background:radial-gradient(circle at 50% 35%,#ffe794,#f0a531);color:#2a1600;border-color:#b07a1a}
+.ferts{gap:6px}.ferts .chip{height:40px;padding:0 10px;font-size:20px}.ferts .chip b{font-size:13px}.ferts .chip.none{opacity:.55}
+.drawer-tab{top:50%!important;transform:translateY(-50%)}
+.drawer{top:calc(var(--st,0px));bottom:calc(var(--sb,0px));right:var(--sr,0px)}
+.stage .hint{top:calc(var(--st,0px) + 96px);max-width:calc(100% - 32px)}
+.stage .quests{top:calc(var(--st,0px) + 52px);right:calc(var(--sr,0px) + 8px)}
+.dock .place{position:absolute;left:calc(var(--sl,0px) + 8px);right:calc(var(--sr,0px) + 8px);bottom:calc(var(--sb,0px) + 8px);z-index:4;padding:8px;border-radius:16px;background:#1a130be6}
+.sheet .card{max-height:calc(100% - var(--st,0px) - 8px)}
+.sheet{padding:0 var(--sr,0px) 0 var(--sl,0px)}
+@media (orientation:landscape){.sheet{align-items:center}.card{width:min(640px,92%);border-radius:20px;max-height:calc(100% - var(--st,0px) - var(--sb,0px) - 16px)}}
 </style>
 <script>/* The height the browser really shows. */(function(){function f(){var v=window.visualViewport;document.documentElement.style.setProperty("--visible-h",Math.round(v?v.height:innerHeight)+"px")}f();addEventListener("resize",f);if(window.visualViewport)visualViewport.addEventListener("resize",f)})()</script>
 </head>
 <body>
 <main class="app">
-  <!-- The control panel at the top, off the field: gold, level, the army and the way to battle, tasks, test buttons. -->
-  <header class="hud">
-    <a class="home" href="/main" target="_top" aria-label="Главная"><i>←</i><span> Главная</span></a>
-    <div class="hud-row">
-      <a class="home up" href="/main" target="_top" aria-label="Главная">←</a>
-      <div class="gold"><img src="/assets/garden/icon-gold.png" alt=""><span id="gold">0</span></div>
-      <div class="lvl" title="Уровень огорода"><b id="lvlN">1</b><i><span id="xpBar"></span></i></div>
-      <span class="sp"></span>
-      <button class="pill" id="speed" title="Время для теста">×1</button>
-      <button class="pill" id="reset" title="Начать огород заново">↺</button>
-    </div>
-    <div class="hud-row">
-      <div class="army"><span id="army">Армия: 0</span></div>
-      <a class="fight" id="fight" href="/duels/tft-6x6?from=garden" target="_top">⚔ В бой</a>
-      <button class="gchip" id="gchip">🌾 0</button>
-      <span class="sp"></span>
-      <button class="qbtn" id="qbtn" aria-label="Задания">📜 <b id="qcount">3</b></button>
-    </div>
-  </header>
-  <!-- The field: everything inside it is the game. -->
+  <!-- The field takes the whole screen; the controls lie on it in its four corners, kept clear of the phone's dead
+       zones and Telegram's buttons (--st, --sr, --sb, --sl, set from the site's page). -->
   <section class="stage">
     <canvas id="map"></canvas>
     <div class="hint" id="hint"></div>
@@ -181,20 +169,36 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
     <div class="menu" id="menu" hidden></div>
     <!-- The shop as a drawer at the right edge: drag an object from it onto the field to buy and place it. -->
     <aside class="drawer" id="drawer">
-      <button class="drawer-tab" id="drawerTab" aria-label="Постройки">🛠</button>
+      <button class="drawer-tab" id="drawerTab" aria-label="Стройка">🛠</button>
       <div class="drawer-list" id="drawerList"></div>
     </aside>
   </section>
-  <!-- The control panel at the bottom: the buildings; while placing, the confirm and cancel buttons instead. -->
+  <header class="hud">
+    <div class="ov tl">
+      <a class="chip home" href="/main" target="_top" aria-label="Главная">←</a>
+      <div class="chip gold"><img src="/assets/garden/icon-gold.png" alt=""><span id="gold">0</span></div>
+      <div class="chip lvl" title="Уровень огорода"><b id="lvlN">1</b><i><span id="xpBar"></span></i></div>
+      <button class="chip gchip" id="gchip">🌾 0</button>
+    </div>
+    <div class="ov tr">
+      <button class="chip qbtn" id="qbtn" aria-label="Задания">📜 <b id="qcount">3</b></button>
+      <button class="chip more" id="moreBtn" aria-label="Ещё">⋯</button>
+      <div class="moremenu" id="moreMenu" hidden>
+        <button class="chip" id="speed" title="Время для теста">×1</button>
+        <button class="chip" id="reset" title="Начать огород заново">↺</button>
+      </div>
+    </div>
+  </header>
   <footer class="dock">
     <nav class="bottom" id="bottom">
-      <div class="ferts" id="ferts">
-        <button data-fert="yield" aria-label="Удобрение для урожая">🧪<b>×0</b></button>
-        <button data-fert="grow" aria-label="Удобрение для роста">⚡<b>×0</b></button>
+      <div class="ov bl ferts" id="ferts">
+        <button class="chip" data-fert="yield" aria-label="Удобрение для урожая">🧪<b>×0</b></button>
+        <button class="chip" data-fert="grow" aria-label="Удобрение для роста">⚡<b>×0</b></button>
       </div>
-      <button class="big" id="barnBtn"><img src="/assets/garden/icon-barn.png" alt="">Амбар</button>
-      <button class="big" id="shopBtn"><img src="/assets/garden/icon-build.png" alt="">Стройка</button>
-      <button class="big" id="bazaarBtn"><img src="/assets/garden/icon-gold.png" alt="">Базар</button>
+      <div class="ov br">
+        <div class="chip army"><span id="army">Армия: 0</span></div>
+        <a class="fight" id="fight" href="/duels/tft-6x6?from=garden" target="_top">⚔<span>В бой</span></a>
+      </div>
     </nav>
     <div class="place" id="place" hidden></div>
   </footer>

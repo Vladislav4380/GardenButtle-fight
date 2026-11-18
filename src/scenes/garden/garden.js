@@ -918,11 +918,13 @@
     resize();
     // Far enough to see the garden and the land round it at a glance: about 1530 world pixels across; pinch to come
     // closer.
-    cam.zoom = Math.min(1.2, W / 1530);
-    // On loading: as far to the top left as the view goes (clampCam stops it at the forest's edge), where the garden
-    // starts and grows right and down from.
+    // A screen held sideways is low: there the view is fitted to about 1100 world pixels high instead, so the
+    // buildings and the first beds are in sight together.
+    cam.zoom = Math.min(1.2, W / 1530, Math.max(H / 1100, 0.3));
+    // On loading: as far to the left as the view goes (clampCam stops it at the forest's edge), its top at the
+    // palisade under the forest, where the garden starts and grows right and down from.
     cam.x = -Infinity;
-    cam.y = -Infinity;
+    cam.y = -1980 + H / 2 / cam.zoom;
     clampCam();
   }
   const toScreen = (x, y) => [(x - cam.x) * cam.zoom + W / 2, (y - cam.y) * cam.zoom + H / 2];
@@ -1600,20 +1602,15 @@
   function drawFlyers(now) {
     if (!flyers.length) return;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const btn = $("#barnBtn").getBoundingClientRect(),
-      cr = canvas.getBoundingClientRect(),
-      tx = btn.left + btn.width / 2 - cr.left,
-      ty = btn.top + btn.height / 3 - cr.top;
+    // Into the barn (the building on the field).
+    const barnObj = state.objects.find((o) => o.kind === "barn"),
+      [tx, ty] = barnObj ? toScreen(barnObj.x, barnObj.y - 120) : [W / 2, 0];
     for (let i = flyers.length - 1; i >= 0; i--) {
       const f = flyers[i],
         k = (now - f.t0) / 700;
       if (k < 0) continue;
       if (k >= 1) {
         flyers.splice(i, 1);
-        const b = $("#barnBtn");
-        b.classList.remove("pulse");
-        void b.offsetWidth;
-        b.classList.add("pulse");
         continue;
       }
       const x = f.x + (tx - f.x) * k,
@@ -1647,18 +1644,19 @@
 
   // ---------- The menu by the finger: crops to sow, or the sickle ----------
   const menu = $("#menu");
+  let SAFE = { t: 0, r: 0, b: 0, l: 0 };
   function showMenu(sx, sy, html) {
     menu.innerHTML = html;
     menu.hidden = false;
     const r = menu.getBoundingClientRect(),
       clampX = (v) => Math.max(8, Math.min(W - r.width - 8, v)),
-      clampY = (v) => Math.max(8, Math.min(H - r.height - 8, v));
+      clampY = (v) => Math.max(SAFE.t + 50, Math.min(H - SAFE.b - r.height - 8, v));
     let x, y;
     // Above the finger, or below it — as long as it then fits whole without covering the place tapped.
     const above = sy - r.height - 40,
       below = sy + 40;
-    if (above >= 8) (x = clampX(sx - r.width / 2)), (y = above);
-    else if (below + r.height <= H - 8) (x = clampX(sx - r.width / 2)), (y = below);
+    if (above >= SAFE.t + 50) (x = clampX(sx - r.width / 2)), (y = above);
+    else if (below + r.height <= H - SAFE.b - 8) (x = clampX(sx - r.width / 2)), (y = below);
     else {
       // A short field (a phone held sideways): beside the finger, on the side with more room, kept whole.
       x = sx > W / 2 ? clampX(sx - 40 - r.width) : clampX(sx + 40);
@@ -2783,9 +2781,30 @@
   addEventListener("pointercancel", (e) => fertUp(e, true));
 
   // ---------- The bottom buttons and the top ----------
-  $("#shopBtn").onclick = () => toggleDrawer();
-  $("#barnBtn").onclick = () => open(barnCard);
-  $("#bazaarBtn").onclick = () => open(bazaarCard);
+  // The test buttons (time ×60, start over) under «⋯».
+  $("#moreBtn").onclick = () => ($("#moreMenu").hidden = !$("#moreMenu").hidden);
+  // The phone's dead zones and Telegram's buttons, as the site's page measured them (it keeps no frame padding for
+  // the garden): the controls stand inside them, the field goes under them.
+  function safeZones() {
+    let t = 0, r = 0, b = 0, l = 0;
+    try {
+      const pd = window.parent.document,
+        probe = pd.createElement("div");
+      probe.style.cssText = "position:fixed;visibility:hidden;top:0;left:0;width:var(--safe-left,0px);height:var(--safe-top,0px);padding:0 var(--safe-right,0px) var(--safe-bottom,0px) 0;box-sizing:content-box";
+      pd.body.appendChild(probe);
+      const cs = getComputedStyle(probe);
+      (t = probe.offsetHeight - parseFloat(cs.paddingBottom)), (l = parseFloat(cs.width)), (r = parseFloat(cs.paddingRight)), (b = parseFloat(cs.paddingBottom));
+      probe.remove();
+    } catch {}
+    const root = document.documentElement.style;
+    root.setProperty("--st", t + "px");
+    root.setProperty("--sr", r + "px");
+    root.setProperty("--sb", b + "px");
+    root.setProperty("--sl", l + "px");
+    SAFE = { t, r, b, l };
+  }
+  safeZones();
+  addEventListener("resize", () => setTimeout(safeZones, 50));
   // The gardener's glory: its table on the app's «Слава» screen (the dwelling and hero card stay in gloryCard).
   $("#gchip").onclick = () => (save(), (window.top.location.href = "/glory?tab=garden"));
   $("#speed").onclick = () => {
