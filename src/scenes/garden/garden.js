@@ -1285,7 +1285,8 @@
   const pestOn = (b) => state.pests.find((p) => p.bed === bedKey(b));
   const SCARE = 500; // birds keep this far from a scarecrow
   const scared = (b) => state.objects.some((o) => o.kind === "scarecrow" && Math.hypot(o.x - b.x, o.y - b.y) < SCARE);
-  function spawnPest() {
+  // since: the game time the pest came; the bed stands still only from then on (decided 23.11.2026).
+  function spawnPest(since = state.time) {
     // No pests while the keeper is still showing the newcomer round.
     if (state.tut || state.pests.length >= 3) return;
     const free = beds().filter((b) => b.crop && !ripe(b) && !pestOn(b));
@@ -1294,7 +1295,7 @@
       r = Math.random();
     let kind = r < 0.04 ? "mole" : r < 0.55 ? "bug" : "bird";
     if (kind === "bird" && scared(b)) kind = "bug";
-    state.pests.push({ kind, bed: bedKey(b), hits: 0 });
+    state.pests.push({ kind, bed: bedKey(b), hits: 0, since });
   }
   function spawnWeed() {
     if (state.weeds.length >= 6 || !beds().length) return;
@@ -1308,7 +1309,9 @@
   // While the page was closed: one pest for every half hour away, one weed an hour, at most two and three.
   {
     const away = (Date.now() - (state.real || Date.now())) / 60000;
-    for (let i = 0; i < Math.min(2, Math.floor(away / 30)); i++) spawnPest();
+    // Each came at some moment while the page was closed: its bed grew till then and stands only after.
+    const awayGame = Math.max(0, Date.now() - (state.real || Date.now())) * state.speed;
+    for (let i = 0; i < Math.min(2, Math.floor(away / 30)); i++) spawnPest(state.time + Math.random() * awayGame);
     for (let i = 0; i < Math.min(3, Math.floor(away / 60)); i++) spawnWeed();
   }
   // While away the gnomes worked: each watchman drove off the pests, each weeder pulled the weeds, water carriers
@@ -1353,7 +1356,9 @@
     state.pests = state.pests.filter((p) => {
       const b = beds().find((q) => bedKey(q) === p.bed);
       if (!b || !b.crop || ripe(b)) return false;
-      b.at += dt;
+      // Standing still only for the time the pest has been on it (one that came while the page was closed held it
+      // only from its coming; an older save's pests, with no time, held it all along).
+      b.at += Math.min(dt, Math.max(0, state.time - (p.since ?? -Infinity)));
       return true;
     });
     if (now > nextScare) (nextScare = now + 500), scareBirds(now);
