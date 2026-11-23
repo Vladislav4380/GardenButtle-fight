@@ -916,6 +916,8 @@
   }
   function fit() {
     resize();
+    // Loaded with no size yet (a hidden frame): fitted once it has one, else the view would be lost (zoom 0).
+    if (!W || !H) return addEventListener("resize", fit, { once: true });
     // Far enough to see the garden and the land round it at a glance: about 1530 world pixels across; pinch to come
     // closer.
     // A screen held sideways is low: there the view is fitted to about 1100 world pixels high instead, so the
@@ -937,6 +939,9 @@
       spanX = WORLD.x1 - WORLD.x0 + 2 * ex,
       spanY = WORLD.y1 - WORLD.y0 + 2 * ey;
     cam.zoom = Math.min(1.6, Math.max(W / spanX, H / spanY, cam.zoom));
+    if (!Number.isFinite(cam.zoom) || cam.zoom <= 0) cam.zoom = 0.5;
+    if (!Number.isFinite(cam.x)) cam.x = WORLD.x0;
+    if (!Number.isFinite(cam.y)) cam.y = WORLD.y0;
     const hw = W / 2 / cam.zoom,
       hh = H / 2 / cam.zoom;
     cam.x = Math.max(WORLD.x0 - ex + hw, Math.min(WORLD.x1 + ex - hw, cam.x));
@@ -1074,7 +1079,7 @@
       g.shadowBlur = 24;
     }
     if (k.box) {
-      // A board: a coloured block standing on its footprint, the mark and the name on it.
+      // A board: a coloured block standing on its footprint, its mark on it.
       g.fillStyle = "#00000040";
       g.beginPath();
       g.ellipse(o.x, o.y, w * 0.55, w * 0.14, 0, 0, Math.PI * 2);
@@ -1089,11 +1094,9 @@
       g.shadowBlur = 0;
       g.textAlign = "center";
       g.textBaseline = "middle";
-      g.font = `${Math.min(w, h) * 0.45}px system-ui`;
-      g.fillText(k.emoji, o.x, o.y - h * 0.6);
-      g.font = `800 ${Math.max(18, w * 0.11)}px system-ui`;
-      g.fillStyle = "#fff4d6";
-      g.fillText(k.name, o.x, o.y - h * 0.2);
+      // Only the mark: its name shows when it is pointed at (and in its window's title).
+      g.font = `${Math.min(w, h) * 0.55}px system-ui`;
+      g.fillText(k.emoji, o.x, o.y - h * 0.5);
       g.restore();
       return;
     }
@@ -1193,9 +1196,11 @@
     ].sort((a, b) => a.y - b.y);
     for (const it of list) it.draw();
     drawPests(now);
-    // Name plates under the core buildings, so it is plain which is the barracks, the barn and the bazaar.
+    // A building's name: a small plate under it only while it is pointed at (the mouse over it, or a finger just put
+    // on it), and under the barracks while the keeper sends the newcomer there; no plates standing on the field.
     for (const o of state.objects) {
-      if (!["armory", "barn", "market-tent"].includes(o.kind) || o === ghost?.moving) continue;
+      const named = o === nameOf.o && performance.now() < nameOf.until;
+      if (!(named || (state.tut === 4 && o.kind === "armory")) || o === ghost?.moving) continue;
       const t = KINDS[o.kind].name;
       g.font = "800 30px system-ui";
       const w = g.measureText(t).width + 28,
@@ -1645,6 +1650,8 @@
   // ---------- The menu by the finger: crops to sow, or the sickle ----------
   const menu = $("#menu");
   let SAFE = { t: 0, r: 0, b: 0, l: 0 };
+  // The building whose name is shown just now, and till when.
+  const nameOf = { o: null, until: 0 };
   function showMenu(sx, sy, html) {
     menu.innerHTML = html;
     menu.hidden = false;
@@ -1792,6 +1799,14 @@
     cancelPress();
     const o = !ghost && objectAt(p.x, p.y);
     if (o) (press = setTimeout(() => pickUp(o), 550)), (pressAt = { x: p.x, y: p.y, t0: performance.now() });
+  });
+  // The building under the mouse (no button pressed) shows its name.
+  canvas.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse" || e.buttons) return;
+    const p = local(e),
+      o = objectAt(p.x, p.y);
+    if (o && KINDS[o.kind].fixed && o.kind !== "bed") (nameOf.o = o), (nameOf.until = performance.now() + 600);
+    canvas.style.cursor = o && KINDS[o.kind].opens ? "pointer" : "";
   });
   canvas.addEventListener("pointermove", (e) => {
     const p = pointers.get(e.pointerId);
