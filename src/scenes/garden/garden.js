@@ -124,6 +124,10 @@
     "tool-shed": { name: "Сарай", pic: "tool-shed", sc: 0.9, foot: [111, 53], price: 0, fixed: true },
     "workshop": { name: "Мастерская", pic: "workshop", sc: 0.82, foot: [210, 54], price: 0, fixed: true },
     "machine-station": { name: "Машинно-тракторная станция", pic: "machine-station", sc: 0.7, foot: [355, 61], price: 0, fixed: true },
+    // Helpers (sheet 13, 25.11.2026): the gardener's hut, the gnome house, the gnome village (no effect yet).
+    "gardener-hut": { name: "Домик садовника", pic: "gardener-hut", sc: 0.85, foot: [124, 62], price: 0, fixed: true },
+    "gnome-house": { name: "Дом гномов", pic: "gnome-house", sc: 0.82, foot: [212, 62], price: 0, fixed: true },
+    "gnome-village": { name: "Посёлок гномов", pic: "gnome-village", sc: 0.82, foot: [304, 74], price: 0, fixed: true },
     "order-board": { name: "Доска заказов", pic: "order-board", foot: [70, 30], price: 30, unique: true, opens: "orders", level: 2 },
     // The gardener's dwelling, better with the gardener's glory: one on the plot, a new one replaces the old.
     "home-1": { name: "Палатка", emoji: "⛺", box: "#8a6d3b", foot: [90, 60], price: 0, dwelling: 1, size: [190, 160] },
@@ -3274,7 +3278,7 @@
   // ---------- The drawer: drag an object out of it onto the field ----------
   // Pressing an object in the drawer takes it in hand; it follows the finger over the field; let go on free ground
   // and it is bought and placed; let go over the drawer, or where it does not fit, and it is put back.
-  const TEST_KINDS = ["well", "well-pump", "water-tower", "drip-irrigation", "greenhouse", "greenhouse-heated", "orangery", "compost-pit", "compost-yard", "fertilizer-shop", "agro-workshop", "beehive", "apiary", "apiary-large", "scarecrow", "wind-rattle", "falcon-yard", "chicken-coop", "poultry-house", "poultry-farm", "duck-pond", "duck-farm", "bio-lab", "dog-kennel", "kennel-yard", "dog-training", "laboratory", "fruit-nursery", "tool-shed", "workshop", "machine-station", "order-board"];
+  const TEST_KINDS = ["well", "well-pump", "water-tower", "drip-irrigation", "greenhouse", "greenhouse-heated", "orangery", "compost-pit", "compost-yard", "fertilizer-shop", "agro-workshop", "beehive", "apiary", "apiary-large", "scarecrow", "wind-rattle", "falcon-yard", "chicken-coop", "poultry-house", "poultry-farm", "duck-pond", "duck-farm", "bio-lab", "dog-kennel", "kennel-yard", "dog-training", "laboratory", "fruit-nursery", "tool-shed", "workshop", "machine-station", "gardener-hut", "gnome-house", "gnome-village", "order-board"];
   const SHELVES = [
     ["Грядки", ["bed"]],
     ["Жилище", ["home-1", "home-2", "home-3", "home-4", "home-5"]],
