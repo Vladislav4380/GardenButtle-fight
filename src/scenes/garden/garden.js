@@ -133,6 +133,10 @@
     "gnome-village": { name: "Посёлок гномов", pic: "gnome-village", sc: 0.82, foot: [304, 74], price: 0, fixed: true },
     "breeding-station": { name: "Селекционная станция", pic: "breeding-station-v2", sc: 0.8, foot: [226, 87], price: 0, fixed: true },
     "genetic-lab": { name: "Генная лаборатория", pic: "genetic-lab-v2", sc: 0.78, foot: [316, 97], price: 0, fixed: true },
+    // Energy (sheet 14, 25.11.2026): the windmill, the solar station, the biogas plant (no effect yet).
+    "windmill": { name: "Ветряк", pic: "windmill", sc: 0.87, foot: [120, 60], price: 0, fixed: true },
+    "solar-station": { name: "Солнечная станция", pic: "solar-station", sc: 0.61, foot: [264, 51], price: 0, fixed: true },
+    "biogas": { name: "Биогазовая установка", pic: "biogas", sc: 0.73, foot: [247, 79], price: 0, fixed: true },
     "order-board": { name: "Доска заказов", pic: "order-board", foot: [70, 30], price: 30, unique: true, opens: "orders", level: 2 },
     // The gardener's dwelling, better with the gardener's glory: one on the plot, a new one replaces the old.
     "home-1": { name: "Палатка", emoji: "⛺", box: "#8a6d3b", foot: [90, 60], price: 0, dwelling: 1, size: [190, 160] },
@@ -150,6 +154,9 @@
   // What each building does, in plain words (shown in its card; Vlad reviews them in docs\Описания зданий.md):
   // [text, works yet, chain, step, steps].
   const ABOUT = {
+    "windmill": ["Ветер крутит колесо и качает воду в бочку для полива.", false, "Энергия", 1, 3],
+    "solar-station": ["Солнечные панели дают энергию для машин и насосов в огороде.", false, "Энергия", 2, 3],
+    "biogas": ["Из ботвы и сорняков получается газ и удобрение.", false, "Энергия", 3, 3],
     "armory": ["Собранный урожай сразу становится бойцами и ждёт здесь. Отсюда бойцы идут в бой, лишних можно продать.", true, null, 0, 0],
     "market-tent": ["Здесь покупают семена, удобрения, гномов и готовых бойцов. Скупщик берёт лишних бойцов за золото.", true, null, 0, 0],
     "order-board": ["Жители оставляют заказы: отдайте нужных бойцов и получите золото и опыт.", true, null, 0, 0],
@@ -3429,7 +3436,7 @@
   // ---------- The drawer: drag an object out of it onto the field ----------
   // Pressing an object in the drawer takes it in hand; it follows the finger over the field; let go on free ground
   // and it is bought and placed; let go over the drawer, or where it does not fit, and it is put back.
-  const TEST_KINDS = ["well", "well-pump", "water-tower", "drip-irrigation", "greenhouse", "greenhouse-heated", "orangery", "compost-pit", "compost-yard", "fertilizer-shop", "agro-workshop", "beehive", "apiary", "apiary-large", "scarecrow", "wind-rattle", "falcon-yard", "chicken-coop", "poultry-house", "poultry-farm", "duck-pond", "duck-farm", "dog-kennel", "kennel-yard", "dog-training", "laboratory", "breeding-station", "genetic-lab", "fruit-nursery", "tool-shed", "workshop", "machine-station", "gardener-hut", "gnome-house", "gnome-village", "order-board"];
+  const TEST_KINDS = ["well", "well-pump", "water-tower", "drip-irrigation", "greenhouse", "greenhouse-heated", "orangery", "compost-pit", "compost-yard", "fertilizer-shop", "agro-workshop", "beehive", "apiary", "apiary-large", "scarecrow", "wind-rattle", "falcon-yard", "chicken-coop", "poultry-house", "poultry-farm", "duck-pond", "duck-farm", "dog-kennel", "kennel-yard", "dog-training", "laboratory", "breeding-station", "genetic-lab", "fruit-nursery", "tool-shed", "workshop", "machine-station", "gardener-hut", "gnome-house", "gnome-village", "windmill", "solar-station", "biogas", "order-board"];
   const SHELVES = [
     ["Грядки", ["bed"]],
     ["Жилище", ["home-1", "home-2", "home-3", "home-4", "home-5"]],
