@@ -283,7 +283,7 @@
 
   // ---------- Pictures ----------
   const pic = {};
-  for (const name of [...new Set(Object.values(KINDS).filter((k) => k.pic).map((k) => k.pic)), ...STARTERS.flatMap((id) => [1, 2, 3].map((n) => `w-${id}-${n}`)), "tile-dirt", "tile-grass", "tile-grass2", "tile-dirt-stones", "tile-path", "tree", "bush-round", "hen", "dog", "duck", "falcon"]) {
+  for (const name of [...new Set(Object.values(KINDS).filter((k) => k.pic).map((k) => k.pic)), ...STARTERS.flatMap((id) => [1, 2, 3].map((n) => `w-${id}-${n}`)), "tile-dirt", "tile-grass", "tile-grass2", "tile-dirt-stones", "tile-path", "tree", "bush-round", "hen", "dog", "duck", "falcon", "falcon-perched"]) {
     pic[name] = new Image();
     pic[name].src = `/assets/garden/obj/${name}.png`;
   }
@@ -1819,7 +1819,13 @@
           (f.x = seat.x), (f.y = seat.gy), (f.alt = seat.alt);
           // Its turn is over when the one out is back on its perch (or there is no other).
           const out = flock.find((q) => q !== f && q.mode !== "perch");
-          if (now > f.until && !out) (f.mode = "takeoff"), (f.vx = (Math.random() - 0.5) * 2), (f.vy = 1);
+          // Before taking off it raises its wings a moment (frame 5).
+          if (now > f.until && !out) {
+            if (!f.go) f.go = now + 900;
+            else if (now > f.go) (f.go = 0), (f.mode = "takeoff"), (f.vx = (Math.random() - 0.5) * 2), (f.vy = 1);
+          }
+          // Sitting: calm, a turn of the head, preening, a wing stretch, by turns.
+          if (!(now < f.idleNext)) (f.idle = [0, 0, 1, 1, 2, 3][Math.floor(Math.random() * 6)]), (f.idleNext = now + 1500 + Math.random() * 2500);
         } else {
           if (f.mode === "takeoff") {
             [f.tx, f.ty, f.mode] = falconAim(f);
@@ -1841,7 +1847,7 @@
           const wantAlt = f.mode === "dive" ? Math.min(FAL_ALT, d * 0.5) + 20 : f.mode === "land" ? seat.alt : FAL_ALT;
           f.alt += (wantAlt - f.alt) * (f.mode === "land" ? 0.08 : 0.03);
           if (f.mode === "land" && d < 6 && Math.abs(f.alt - seat.alt) < 8) {
-            (f.mode = "perch"), (f.until = now + 8000 + Math.random() * 7000), (f.vx = Math.abs(f.vx) > 0 ? f.vx : 1);
+            (f.mode = "perch"), (f.until = now + 8000 + Math.random() * 7000), (f.landed = now), (f.idleNext = now + 800), (f.idle = 0);
             continue;
           }
           if (d < 60 && f.mode !== "land" && f.mode !== "home") {
@@ -1860,6 +1866,17 @@
           g.beginPath();
           g.ellipse(f.x, f.y, 46 * s, 14 * s, 0, 0, Math.PI * 2);
           g.fill();
+        }
+        // On the perch: falcon-perched.png, 6 frames of 180×112, side view facing right, feet at (90, 108): calm, head
+        // turn, preening, wing stretch, wings half up (before take-off), wings up (just landed).
+        if (f.mode === "perch" && pic["falcon-perched"]?.naturalWidth) {
+          const fr = f.go ? 4 : now - (f.landed || 0) < 800 ? 5 : f.idle || 0;
+          g.save();
+          g.translate(f.x, f.y - f.alt);
+          if (f.vx < 0) g.scale(-1, 1);
+          g.drawImage(pic["falcon-perched"], fr * 180, 0, 180, 112, -90, -108, 180, 112);
+          g.restore();
+          continue;
         }
         const perched = f.mode === "perch",
           view = perched ? 2 : viewOf(f.vx, f.vy),
