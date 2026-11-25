@@ -59,7 +59,7 @@
     armory: { name: "Сборный пункт", pic: "gathering-post", sc: 1.178, foot: [150, 130], price: 200, unique: true, fixed: true, opens: "barracks" },
     // The barn: what was grown (the harvest), by crop.
     barn: { name: "Амбар", pic: "barn", size: [290, 290], foot: [125, 95], price: 200, unique: true, fixed: true, opens: "barn" },
-    "market-tent": { name: "Базар", pic: "bazaar-stall", sc: 1.277, foot: [140, 110], price: 150, unique: true, fixed: true, opens: "bazaar" },
+    "market-tent": { name: "Базар", pic: "bazaar-stall", sc: 1.034, foot: [140, 110], price: 150, unique: true, fixed: true, opens: "bazaar" },
     well: { name: "Колодец", pic: "well", foot: [80, 70], price: 100, fixed: true, level: 2 },
     // Studies new crops (their seeds then come to the bazaar); from garden level 3. The study itself is still to come.
     // The seed lab (sheet 10, third try 25.11.2026: a building with a glass dome and flasks): step 1 of 3 — breeding station and genetic lab follow.
@@ -112,7 +112,7 @@
     "water-tower": { name: "Водонапорная башня", pic: "water-tower", sc: 0.674, foot: [160, 101], price: 0, fixed: true },
     "drip-irrigation": { name: "Капельный полив", pic: "drip-irrigation", sc: 0.677, foot: [224, 101], price: 0, fixed: true },
     "greenhouse-heated": { name: "Отапливаемая теплица", pic: "greenhouse-heated", sc: 0.668, slots: 6, speed: 1.35, opens: "greenhouse", beds: [[124, 342, 55], [221, 342, 80], [330, 342, 78], [105, 420, 88], [220, 420, 82], [332, 420, 84]], foot: [198, 93], price: 0, fixed: true },
-    "orangery": { name: "Оранжерея", pic: "orangery", sc: 0.761, slots: 8, speed: 1.6, opens: "greenhouse", beds: [[118, 386, 78], [219, 386, 76], [323, 386, 76], [429, 386, 78], [118, 462, 78], [219, 462, 76], [323, 462, 76], [429, 462, 78]], foot: [217, 101], price: 0, fixed: true },
+    "orangery": { name: "Оранжерея", pic: "orangery", sc: 0.689, slots: 8, speed: 1.6, opens: "greenhouse", beds: [[118, 386, 78], [219, 386, 76], [323, 386, 76], [429, 386, 78], [118, 462, 78], [219, 462, 76], [323, 462, 76], [429, 462, 78]], foot: [217, 101], price: 0, fixed: true },
     "compost-pit": { name: "Компостная яма", pic: "compost-pit", sc: 1.008, foot: [76, 37], price: 0, fixed: true },
     "compost-yard": { name: "Компостная площадка", pic: "compost-yard", sc: 0.862, foot: [157, 45], price: 0, fixed: true },
     "fertilizer-shop": { name: "Малый цех удобрений", pic: "fertilizer-shop", sc: 0.716, foot: [176, 92], price: 0, fixed: true },
