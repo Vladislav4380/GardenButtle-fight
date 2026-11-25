@@ -99,9 +99,9 @@
     // Mole protection (pictures of 25.11.2026; not yet offered in the shop): dogs (how many) come with them, roam the
     // garden and dig for moles at sown beds.
     // Redrawn 25.11.2026 with an open yard (yard, gate as for the coops): some dogs stay in it, the rest go out.
-    "dog-kennel": { name: "Будка с собакой", pic: "dog-kennel", sc: 0.84, foot: [124, 75], price: 300, fixed: true, dogs: 1, yard: [45, 240, 265, 330], gate: [155, 392] },
-    "kennel-yard": { name: "Псарня", pic: "kennel-yard", sc: 0.82, foot: [230, 84], price: 800, fixed: true, dogs: 2, yard: [45, 270, 535, 370], gate: [276, 452] },
-    "dog-training": { name: "Кинологический центр", pic: "dog-training", sc: 0.8, foot: [321, 97], price: 2000, fixed: true, dogs: 3, yard: [60, 325, 750, 430], gate: [385, 528] },
+    "dog-kennel": { name: "Будка с собакой", pic: "dog-kennel-v3", sc: 0.71, foot: [146, 91], price: 300, fixed: true, dogs: 1, yard: [50, 275, 310, 390], gate: [180, 492] },
+    "kennel-yard": { name: "Псарня", pic: "kennel-yard-v3", sc: 0.78, foot: [240, 97], price: 800, fixed: true, dogs: 2, yard: [55, 290, 550, 410], gate: [302, 527] },
+    "dog-training": { name: "Кинологический центр", pic: "dog-training-v3", sc: 0.78, foot: [328, 108], price: 2000, fixed: true, dogs: 3, yard: [65, 350, 750, 460], gate: [408, 587] },
     // Slug protection (pictures of 25.11.2026; not yet offered in the shop): ducks swim on the water (ducks: how many,
     // water: its middle and half-sizes as parts of the picture's width and height, from the bottom middle) and go out
     // to eat slugs on sown beds near by.
