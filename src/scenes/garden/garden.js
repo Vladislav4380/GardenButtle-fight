@@ -93,9 +93,9 @@
     // hens (how many) come with them and roam the garden.
     // Redrawn 25.11.2026 with an open yard: yard — its floor [x0, y0, x1, y1], gate — the opening's middle at the
     // front [x, y], in the picture's own pixels. Half the hens stay in the yard; the rest go out through the gate.
-    "chicken-coop": { name: "Курятник", pic: "chicken-coop", sc: 0.665, foot: [137, 85], price: 300, fixed: true, hens: 2, yard: [45, 270, 300, 375], gate: [170, 452] },
-    "poultry-house": { name: "Птичник", pic: "poultry-house", sc: 0.621, foot: [239, 89], price: 800, fixed: true, hens: 3, yard: [55, 265, 555, 380], gate: [297, 488] },
-    "poultry-farm": { name: "Птицеферма", pic: "poultry-farm", sc: 0.612, foot: [318, 106], price: 2000, fixed: true, hens: 4, yard: [50, 370, 740, 480], gate: [390, 582] },
+    "chicken-coop": { name: "Курятник", pic: "chicken-coop-v4", sc: 0.566, foot: [154, 104], price: 300, fixed: true, hens: 2, yard: [50, 335, 340, 440], gate: [195, 566] },
+    "poultry-house": { name: "Птичник", pic: "poultry-house-v4", sc: 0.579, foot: [235, 105], price: 800, fixed: true, hens: 3, yard: [55, 335, 545, 440], gate: [289, 572] },
+    "poultry-farm": { name: "Птицеферма", pic: "poultry-farm-v4", sc: 0.609, foot: [324, 106], price: 2000, fixed: true, hens: 4, yard: [60, 350, 765, 450], gate: [392, 578] },
     // Mole protection (pictures of 25.11.2026; not yet offered in the shop): dogs (how many) come with them, roam the
     // garden and dig for moles at sown beds.
     // Redrawn 25.11.2026 with an open yard (yard, gate as for the coops): some dogs stay in it, the rest go out.
