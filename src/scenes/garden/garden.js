@@ -111,11 +111,11 @@
     "well-pump": { name: "Колодец с насосом", pic: "well-pump", sc: 0.836, foot: [124, 56], price: 0, fixed: true },
     "water-tower": { name: "Водонапорная башня", pic: "water-tower", sc: 0.674, foot: [160, 101], price: 0, fixed: true },
     "drip-irrigation": { name: "Капельный полив", pic: "drip-irrigation", sc: 0.677, foot: [224, 101], price: 0, fixed: true },
-    "greenhouse-heated": { name: "Отапливаемая теплица", pic: "greenhouse-heated", sc: 0.668, slots: 6, speed: 1.35, opens: "greenhouse", beds: [[124, 342, 55], [221, 342, 80], [330, 342, 78], [105, 420, 88], [220, 420, 82], [332, 420, 84]], foot: [198, 93], price: 0, fixed: true },
+    "greenhouse-heated": { name: "Отапливаемая теплица", pic: "greenhouse-heated-v2", sc: 0.668, smoke: [416, 88], slots: 6, speed: 1.35, opens: "greenhouse", beds: [[124, 342, 55], [221, 342, 80], [330, 342, 78], [105, 420, 88], [220, 420, 82], [332, 420, 84]], foot: [198, 93], price: 0, fixed: true },
     "orangery": { name: "Оранжерея", pic: "orangery", sc: 0.761, slots: 8, speed: 1.6, opens: "greenhouse", beds: [[118, 386, 78], [219, 386, 76], [323, 386, 76], [429, 386, 78], [118, 462, 78], [219, 462, 76], [323, 462, 76], [429, 462, 78]], foot: [217, 101], price: 0, fixed: true },
     "compost-pit": { name: "Компостная яма", pic: "compost-pit", sc: 1.008, foot: [76, 37], price: 0, fixed: true },
     "compost-yard": { name: "Компостная площадка", pic: "compost-yard", sc: 0.862, foot: [157, 45], price: 0, fixed: true },
-    "fertilizer-shop": { name: "Малый цех удобрений", pic: "fertilizer-shop", sc: 0.716, foot: [176, 92], price: 0, fixed: true },
+    "fertilizer-shop": { name: "Малый цех удобрений", pic: "fertilizer-shop-v2", sc: 0.716, smoke: [357, 92], foot: [176, 92], price: 0, fixed: true },
     "agro-workshop": { name: "Агроцех", pic: "agro-workshop", sc: 0.695, foot: [241, 99], price: 0, fixed: true },
     "beehive": { name: "Улей", pic: "beehive", sc: 1.05, foot: [50, 35], price: 0, fixed: true },
     "apiary": { name: "Пасека", pic: "apiary", sc: 1.009, foot: [154, 53], price: 0, fixed: true },
@@ -1305,7 +1305,7 @@
     zq = null;
     const list = [
       ...animals,
-      ...placed.map((o) => (o.kind === "bed" ? { y: o.y - 44, draw: () => drawObject(o, now, 1, null, "warriors") } : { y: o.y, draw: () => (drawObject(o, now), drawSlotPlants(o, now)) })),
+      ...placed.map((o) => (o.kind === "bed" ? { y: o.y - 44, draw: () => drawObject(o, now, 1, null, "warriors") } : { y: o.y, draw: () => (drawObject(o, now), drawSlotPlants(o, now), drawSmoke(o, now)) })),
       ...walkers.map((w) => ({ y: w.y + 1, draw: () => drawWalker(w) })),
     ].sort((a, b) => a.y - b.y);
     for (const it of list) it.draw();
@@ -2357,6 +2357,28 @@
       g.fillRect(x - bw / 2, top, bw, y - top);
       g.restore();
     });
+  }
+  // Smoke from a chimney (KINDS[…].smoke: its top in the picture's pixels): soft puffs rise, drift a little right,
+  // grow and fade over ~3 s, a new one every ~0.8 s. Drawn by code, so the pictures carry no smoke of their own.
+  function drawSmoke(o, now) {
+    const k = KINDS[o.kind];
+    if (!k.smoke) return;
+    const [l, t] = drawBox(o),
+      sc = k.sc || 1,
+      x0 = l + k.smoke[0] * sc,
+      y0 = t + k.smoke[1] * sc,
+      seed = (o.x * 7 + o.y * 13) % 1000;
+    g.save();
+    for (let i = 0; i < 4; i++) {
+      const a = ((now / 1000 + seed + i * 0.8) % 3.2) / 3.2,
+        r = (7 + a * 20) * sc * 1.4;
+      g.globalAlpha = 0.62 * (1 - a) * Math.min(1, a * 6);
+      g.fillStyle = "#eee9e0";
+      g.beginPath();
+      g.arc(x0 + a * 28 * sc + Math.sin(a * 5 + i) * 4, y0 - a * 110 * sc, r, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.restore();
   }
   // Over a greenhouse on the field: a small badge a slot — the crop in its ring, the basket when ripe, a dim dot empty.
   function drawSlotBadges(now) {
