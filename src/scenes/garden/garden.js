@@ -108,8 +108,8 @@
     "well-pump": { name: "Колодец с насосом", pic: "well-pump", sc: 0.9, foot: [124, 56], price: 0, fixed: true },
     "water-tower": { name: "Водонапорная башня", pic: "water-tower", sc: 0.95, foot: [160, 101], price: 0, fixed: true },
     "drip-irrigation": { name: "Капельный полив", pic: "drip-irrigation", sc: 0.66, foot: [224, 101], price: 0, fixed: true },
-    "greenhouse-heated": { name: "Отапливаемая теплица", pic: "greenhouse-heated", sc: 0.85, slots: 8, speed: 1.35, opens: "greenhouse", foot: [198, 93], price: 0, fixed: true },
-    "orangery": { name: "Оранжерея", pic: "orangery", sc: 1.05, slots: 8, speed: 1.6, opens: "greenhouse", foot: [217, 101], price: 0, fixed: true },
+    "greenhouse-heated": { name: "Отапливаемая теплица", pic: "greenhouse-heated", sc: 0.85, slots: 6, speed: 1.35, opens: "greenhouse", beds: [[124, 342, 55], [221, 342, 80], [330, 342, 78], [105, 420, 88], [220, 420, 82], [332, 420, 84]], foot: [198, 93], price: 0, fixed: true },
+    "orangery": { name: "Оранжерея", pic: "orangery", sc: 1.05, slots: 8, speed: 1.6, opens: "greenhouse", beds: [[118, 386, 78], [219, 386, 76], [323, 386, 76], [429, 386, 78], [118, 462, 78], [219, 462, 76], [323, 462, 76], [429, 462, 78]], foot: [217, 101], price: 0, fixed: true },
     "compost-pit": { name: "Компостная яма", pic: "compost-pit", sc: 1.1, foot: [76, 37], price: 0, fixed: true },
     "compost-yard": { name: "Компостная площадка", pic: "compost-yard", sc: 1.05, foot: [157, 45], price: 0, fixed: true },
     "fertilizer-shop": { name: "Малый цех удобрений", pic: "fertilizer-shop", sc: 0.95, foot: [176, 92], price: 0, fixed: true },
@@ -128,7 +128,9 @@
     "home-4": { name: "Каменный дом", emoji: "🏡", box: "#6b6b70", foot: [130, 90], price: 0, dwelling: 4, size: [260, 220] },
     "home-5": { name: "Замок", emoji: "🏰", box: "#5a5f7a", foot: [150, 110], price: 0, dwelling: 5, size: [300, 260] },
     // Greenhouses hold their own beds (slots), sown in their window; under glass a crop grows `speed` times faster.
-    greenhouse: { name: "Теплица", pic: "greenhouse", foot: [130, 100], price: 800, fixed: true, max: 2, level: 4, slots: 4, speed: 1.2, opens: "greenhouse" },
+    greenhouse: { name: "Теплица", pic: "greenhouse", foot: [130, 100], price: 800, fixed: true, max: 2, level: 4, slots: 4, speed: 1.2, opens: "greenhouse",
+      // The beds drawn inside the picture, a slot each: [x of the middle, y of the front edge, width] in its pixels.
+      beds: [[91, 240, 70], [187, 240, 70], [89, 322, 74], [188, 322, 74]] },
   };
   // sc: the picture drawn larger or smaller, so buildings keep one scale (25.11.2026); its footprint goes with it.
   for (const k of Object.values(KINDS)) if (k.sc) (k.foot0 = k.foot), (k.foot = k.foot.map((v) => Math.round(v * k.sc)));
@@ -460,8 +462,9 @@
     return (nav = { key, x0, y0, w, h, cells });
   }
   // The way to a point round the objects: A* on the grid (a binary heap of open cells); a straight line if none.
-  function findPath(px0, py0, px1, py1) {
-    const { x0, y0, w, h, cells } = navGrid(),
+  // strict: null when there is no way (else a straight line).
+  function findPath(px0, py0, px1, py1, grid = navGrid(), strict = false) {
+    const { x0, y0, w, h, cells } = grid,
       clampX = (x) => Math.max(0, Math.min(w - 1, x)),
       clampY = (y) => Math.max(0, Math.min(h - 1, y)),
       sx = clampX(Math.round(px0 / CELL) - x0),
@@ -523,7 +526,7 @@
         push(c + Math.hypot(tx - nx, ty - ny), nk);
       }
     }
-    if (from[goal] < 0) return [[px1, py1]];
+    if (from[goal] < 0) return strict && start !== goal ? null : [[px1, py1]];
     const path = [];
     for (let k = goal; k >= 0 && k !== start; k = from[k]) path.push([((k % w) + x0) * CELL, (Math.floor(k / w) + y0) * CELL]);
     path.reverse();
@@ -1239,7 +1242,7 @@
     zq = null;
     const list = [
       ...animals,
-      ...placed.map((o) => (o.kind === "bed" ? { y: o.y - 44, draw: () => drawObject(o, now, 1, null, "warriors") } : { y: o.y, draw: () => drawObject(o, now) })),
+      ...placed.map((o) => (o.kind === "bed" ? { y: o.y - 44, draw: () => drawObject(o, now, 1, null, "warriors") } : { y: o.y, draw: () => (drawObject(o, now), drawSlotPlants(o, now)) })),
       ...walkers.map((w) => ({ y: w.y + 1, draw: () => drawWalker(w) })),
     ].sort((a, b) => a.y - b.y);
     for (const it of list) it.draw();
@@ -1433,9 +1436,55 @@
   // on the walking grid), followed point by point. A hen goes to a bed anywhere in the garden (a sown one mostly),
   // pecks by it 4–8 s, then on to another; a dog makes rounds between far points of the garden, and now and then runs
   // to a sown bed and digs by it. They are drawn among the objects by where they stand (see draw()).
+  // The animals' own walking grid: a building or decoration blocks the whole ground its picture stands on (the lower
+  // picture but its very top, and an animal's half-width round it), not only the narrow footprint the gardener
+  // keeps off; a bed its footprint and the path's edge.
+  let navA = null;
+  function animalGrid() {
+    const key = layoutKey();
+    if (navA?.key === key) return navA;
+    const base = navGrid(),
+      { x0, y0, w, h } = base,
+      cells = new Uint8Array(base.cells);
+    const mark = (l, t, r, b) => {
+      for (let cy = Math.floor(t / CELL); cy * CELL <= b; cy++)
+        for (let cx = Math.floor(l / CELL); cx * CELL <= r; cx++) {
+          const gx = cx - x0,
+            gy = cy - y0;
+          if (gx >= 0 && gy >= 0 && gx < w && gy < h) cells[gy * w + gx] = 1;
+        }
+    };
+    for (const o of state.objects) {
+      if (o.kind === "bed") {
+        mark(...footOf(o, 4));
+        continue;
+      }
+      const [l, t, bw, bh] = drawBox(o);
+      mark(l - 30, t + bh * 0.1, l + bw + 30, t + bh + 34);
+    }
+    return (navA = { key, x0, y0, w, h, cells });
+  }
+  // A way there on the animals' grid, from the nearest free cell if it stands on a blocked one; false if none.
   function walkTo(a, x, y) {
-    a.path = findPath(a.x, a.y, x, y);
+    const grid = animalGrid(),
+      { x0, y0, w, h, cells } = grid,
+      free = (gx, gy) => gx >= 0 && gy >= 0 && gx < w && gy < h && !cells[gy * w + gx];
+    let sx = Math.round(a.x / CELL) - x0,
+      sy = Math.round(a.y / CELL) - y0,
+      lead = [];
+    if (!free(sx, sy))
+      search: for (let r = 1; r < 15; r++)
+        for (let dy = -r; dy <= r; dy++)
+          for (let dx = -r; dx <= r; dx++)
+            if ((Math.abs(dx) === r || Math.abs(dy) === r) && free(sx + dx, sy + dy)) {
+              (sx += dx), (sy += dy), (lead = [[(sx + x0) * CELL, (sy + y0) * CELL]]);
+              break search;
+            }
+    const path = findPath((sx + x0) * CELL, (sy + y0) * CELL, x, y, grid, true);
+    if (!path) return false;
+    a.path = [...lead, ...path];
     [a.tx, a.ty] = a.path[0];
+    return true;
   }
   // One step along the path; true when its end is reached.
   function follow(a, speed) {
@@ -1463,12 +1512,22 @@
       list = sown.length && Math.random() < sownFirst ? sown : all;
     const b = list[Math.floor(Math.random() * list.length)];
     if (!b) return null;
-    const s = pickSpot(b, { x: a.x + (Math.random() - 0.5) * 2000, y: a.y + (Math.random() - 0.5) * 2000 });
-    return [s.x, s.y];
+    const s = spotFor(b);
+    return s && [s.x, s.y];
+  }
+  // A spot by a bed that is free on the animals' grid (not under a building's picture).
+  function spotFor(b) {
+    const { x0, y0, w, h, cells } = animalGrid(),
+      ok = workSpots(b).filter((p) => {
+        const gx = Math.round(p.x / CELL) - x0,
+          gy = Math.round(p.y / CELL) - y0;
+        return gx >= 0 && gy >= 0 && gx < w && gy < h && !cells[gy * w + gx];
+      });
+    return ok[Math.floor(Math.random() * ok.length)] || null;
   }
   // A free point anywhere on the clearing (a cell of the walking grid with nothing on it).
   function freeGoal() {
-    const { x0, y0, w, h, cells } = navGrid();
+    const { x0, y0, w, h, cells } = animalGrid();
     for (let i = 0; i < 60; i++) {
       const gx = Math.floor(Math.random() * w),
         gy = Math.floor(Math.random() * h);
@@ -1524,9 +1583,10 @@
   }
   // To a pest's bed (a free spot by it).
   function toPest(a, p) {
-    const s = pickSpot(pestBed(p), a);
-    walkTo(a, s.x, s.y);
+    const s = spotFor(pestBed(p));
+    if (!s || !walkTo(a, s.x, s.y)) return false;
     a.pest = p;
+    return true;
   }
   let zq = null; // while drawing: the animals, to be drawn among the objects by where they stand
   const paint = (y, fn) => (zq ? zq.push({ y, draw: fn }) : fn());
@@ -1544,9 +1604,9 @@
           if (h.pest) catchPest(h.pest), (h.pest = null);
           const p = takePest(h, "bug"),
             to = p ? null : bedGoal(h);
-          if (p) toPest(h, p), (h.mode = "walk");
-          else if (to) walkTo(h, ...to), (h.mode = "walk");
-          else h.until = now + 2000;
+          if (p && toPest(h, p)) h.mode = "walk";
+          else if (to && walkTo(h, ...to)) h.mode = "walk";
+          else (h.until = now + 1000), p && claimed.delete(p);
         }
         const col = h.mode === "walk" ? 1 + (Math.floor(now / 100 + h.ph) % 4) : h.mode === "peck" ? (Math.floor(now / 260 + h.ph) % 3 ? 5 : 0) : 0,
           { x, y, dir, view } = h;
@@ -1576,9 +1636,9 @@
           const p = takePest(d, "mole"),
             dig = !p && beds().some((b) => b.crop) && Math.random() < 0.3,
             to = p ? null : dig ? bedGoal(d, 1) : freeGoal();
-          if (p) toPest(d, p), (d.mode = "run");
-          else if (to) walkTo(d, ...to), (d.mode = dig ? "run" : "walk");
-          else d.until = now + 1000;
+          if (p && toPest(d, p)) d.mode = "run";
+          else if (to && walkTo(d, ...to)) d.mode = dig ? "run" : "walk";
+          else (d.until = now + 1000), p && claimed.delete(p);
         }
         const moving = d.mode === "walk" || d.mode === "run",
           col = moving ? 1 + (Math.floor(now / (d.mode === "run" ? 80 : 120) + d.ph) % 4) : d.mode === "dig" ? (Math.floor(now / 300) % 2 ? 5 : 0) : 0,
@@ -2033,6 +2093,7 @@
     const k = KINDS[o.kind];
     o.slots ||= [];
     while (o.slots.length < k.slots) o.slots.push({ crop: null, at: 0 });
+    if (o.slots.length > k.slots) o.slots.length = k.slots;
     for (const sl of o.slots) (sl.x = o.x), (sl.y = o.y + 20), (sl.wet = true);
     return o.slots;
   }
@@ -2074,6 +2135,43 @@
     // The progress and the time left go on while the window is open.
     clearTimeout(greenhouseCard.t);
     greenhouseCard.t = setTimeout(() => panel === greenhouseCard && !$("#sheet").hidden && greenhouseCard(), 1000);
+  }
+  // Inside a greenhouse: each slot's crop on its bed drawn in the picture (KINDS[…].beds), the warriors of its stage
+  // at the picture's scale (the bed's width against an ordinary bed's soil), behind a light film of glass.
+  function drawSlotPlants(o, now) {
+    const k = KINDS[o.kind];
+    if (!k.beds) return;
+    const [l, t] = drawBox(o),
+      sc = k.sc || 1;
+    slotsOf(o).forEach((sl, i) => {
+      const spot = k.beds[i];
+      if (!spot || !sl.crop) return;
+      const x = l + spot[0] * sc,
+        y = t + spot[1] * sc,
+        bw = spot[2] * sc,
+        stage = ripe(sl) ? 3 : growth(sl) < 0.5 ? 1 : 2,
+        img = pic[`w-${sl.crop}-${stage}`],
+        f = (bw / 290) * WARRIOR_K * 1.6; // a little larger than true scale, to be seen
+      let top = y - bw * 0.5;
+      g.save();
+      if (CROPS[sl.crop].emoji || !img?.naturalWidth) {
+        const size = Math.round(bw * [0, 0.3, 0.42, 0.55][stage]);
+        g.font = `${size}px system-ui`;
+        g.textAlign = "center";
+        g.textBaseline = "alphabetic";
+        g.fillText(CROPS[sl.crop].emoji || "🌱", x, y - 2);
+        top = y - size;
+      } else {
+        const w = img.naturalWidth * f,
+          h = img.naturalHeight * f;
+        for (const dx of [-0.22, 0.22]) g.drawImage(img, x + dx * bw - w / 2, y - h - 2 + (stage === 3 ? Math.sin(now / 260 + dx * 9 + i) * 1.2 : 0), w, h);
+        top = y - h - 4;
+      }
+      // The glass in front: a light film over what grows.
+      g.fillStyle = "rgba(215,235,245,0.22)";
+      g.fillRect(x - bw / 2, top, bw, y - top);
+      g.restore();
+    });
   }
   // Over a greenhouse on the field: a small badge a slot — the crop in its ring, the basket when ripe, a dim dot empty.
   function drawSlotBadges(now) {
