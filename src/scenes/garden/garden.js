@@ -263,7 +263,6 @@
     state.items[kind]--;
     return true;
   }
-  const GREEN_R = 600; // a greenhouse speeds up the beds this near it
   // Watering: a watered bed grows 1.25 times faster for the rest of its time (once a sowing): what is left shrinks.
   const WET = 1.25;
   function water(b) {
@@ -1892,8 +1891,6 @@
     b.crop = id;
     b.at = state.time;
     b.quick = !!state.tut;
-    // A greenhouse near the bed: it grows 1.2 times faster.
-    if (state.objects.some((o) => o.kind === "greenhouse" && Math.hypot(o.x - b.x, o.y - b.y) < GREEN_R)) b.at -= CROPS[id].grow * MINUTE * (1 - 1 / 1.2);
     b.wet = false;
     b.boost = 0;
     b.fast = false;
