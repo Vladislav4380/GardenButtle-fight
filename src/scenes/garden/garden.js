@@ -121,7 +121,7 @@
     "beehive": { name: "Улей", pic: "beehive", sc: 1.05, foot: [50, 35], price: 0, fixed: true },
     "apiary": { name: "Пасека", pic: "apiary", sc: 0.78, foot: [154, 53], price: 0, fixed: true },
     "apiary-large": { name: "Большая пасека", pic: "apiary-large", sc: 0.58, foot: [289, 110], price: 0, fixed: true },
-    "wind-rattle": { name: "Ветряная трещотка", pic: "wind-rattle", sc: 1.2, foot: [62, 80], price: 0, fixed: true },
+    "wind-rattle": { name: "Ветряная трещотка", pic: "wind-rattle", sc: 0.56, foot: [62, 80], price: 0, fixed: true },
     "falcon-yard": { name: "Соколиный двор", pic: "falcon-yard", sc: 1.1, falcons: 2, perches: [[293, 128], [145, 168]], foot: [200, 80], price: 0, fixed: true },
     "fruit-nursery": { name: "Плодовый питомник", pic: "fruit-nursery", foot: [148, 62], price: 0, fixed: true },
     // Tools and machinery (sheet 12, 25.11.2026): the shed, the workshop, the machine station (no effect yet).
