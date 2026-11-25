@@ -88,6 +88,11 @@
     // The scarecrow (the training dummy's picture): birds do not land on beds near it.
     scarecrow: { name: "Чучело", pic: "scarecrow", foot: [25, 18], price: 15 },
     // No pictures yet either: drawn by code as a coloured board with a mark and a name.
+    // Beetle protection (pictures of 25.11.2026; not yet offered in the shop — their place in the levels is to come):
+    // hens live in their pens (hens: how many, pen: the pen's floor as parts of the picture's width and height).
+    "chicken-coop": { name: "Курятник", pic: "chicken-coop", foot: [110, 70], price: 300, fixed: true, hens: 2, pen: [0.36, 0.34, 0.06] },
+    "poultry-house": { name: "Птичник", pic: "poultry-house", foot: [230, 90], price: 800, fixed: true, hens: 3, pen: [0.42, 0.3, 0.06] },
+    "poultry-farm": { name: "Птицеферма", pic: "poultry-farm", foot: [300, 120], price: 2000, fixed: true, hens: 4, pen: [0.44, 0.28, 0.05] },
     "order-board": { name: "Доска заказов", pic: "order-board", foot: [70, 30], price: 30, unique: true, opens: "orders", level: 2 },
     // The gardener's dwelling, better with the gardener's glory: one on the plot, a new one replaces the old.
     "home-1": { name: "Палатка", emoji: "⛺", box: "#8a6d3b", foot: [90, 60], price: 0, dwelling: 1, size: [190, 160] },
@@ -241,7 +246,7 @@
 
   // ---------- Pictures ----------
   const pic = {};
-  for (const name of [...new Set(Object.values(KINDS).filter((k) => k.pic).map((k) => k.pic)), ...STARTERS.flatMap((id) => [1, 2, 3].map((n) => `w-${id}-${n}`)), "tile-dirt", "tile-grass", "tile-grass2", "tile-dirt-stones", "tile-path", "tree", "bush-round"]) {
+  for (const name of [...new Set(Object.values(KINDS).filter((k) => k.pic).map((k) => k.pic)), ...STARTERS.flatMap((id) => [1, 2, 3].map((n) => `w-${id}-${n}`)), "tile-dirt", "tile-grass", "tile-grass2", "tile-dirt-stones", "tile-path", "tree", "bush-round", "hen"]) {
     pic[name] = new Image();
     pic[name].src = `/assets/garden/obj/${name}.png`;
   }
@@ -1196,6 +1201,7 @@
     ].sort((a, b) => a.y - b.y);
     for (const it of list) it.draw();
     drawPests(now);
+    drawHens(now);
     // A building's name: a small plate under it only while it is pointed at (the mouse over it, or a finger just put
     // on it), and under the barracks while the keeper sends the newcomer there; no plates standing on the field.
     for (const o of state.objects) {
@@ -1267,6 +1273,59 @@
       const s = 64;
       if (tool.kind === "sickle") pic["icon-basket"].complete && g.drawImage(pic["icon-basket"], tool.x - s / 2, tool.y - s - 20, s, s);
       else if (face[tool.crop]) g.drawImage(face[tool.crop], tool.x - s / 2, tool.y - s - 20, s, s);
+    }
+  }
+
+  // ---------- Hens in their pens ----------
+  // Each pen keeps its hens (made on first sight): they walk to a spot on the pen's floor, peck or stand a little, and
+  // walk on. Frames from hen.png: 96-px cells, the foot at the bottom middle; row 0 — side view facing left (0–4 walk,
+  // 5 peck), row 1 — front view; facing right is the side view mirrored.
+  const HEN_CELL = 96;
+  const hens = new Map(); // object → [{ x, y, tx, ty, mode, until, dir, ph }]
+  function penOf(o) {
+    const k = KINDS[o.kind],
+      img = pic[k.pic],
+      w = img?.naturalWidth || 300,
+      h = img?.naturalHeight || 300,
+      [hw, top, bottom] = k.pen;
+    return { x0: o.x - w * hw, x1: o.x + w * hw, y0: o.y - h * top, y1: o.y - h * bottom };
+  }
+  const spot = (pen) => [pen.x0 + Math.random() * (pen.x1 - pen.x0), pen.y0 + Math.random() * (pen.y1 - pen.y0)];
+  function drawHens(now) {
+    const img = pic.hen;
+    if (!img?.naturalWidth) return;
+    for (const o of state.objects) {
+      const k = KINDS[o.kind];
+      if (!k.hens || o === ghost?.moving) continue;
+      const pen = penOf(o);
+      let flock = hens.get(o);
+      if (!flock || flock.pen?.x0 !== pen.x0 || flock.pen?.y0 !== pen.y0) {
+        flock = Array.from({ length: k.hens }, () => {
+          const [x, y] = spot(pen);
+          return { x, y, tx: x, ty: y, mode: "idle", until: now + Math.random() * 2000, dir: Math.random() < 0.5 ? -1 : 1, ph: Math.random() * 10 };
+        });
+        flock.pen = pen;
+        hens.set(o, flock);
+      }
+      for (const h of [...flock].sort((a, b) => a.y - b.y)) {
+        if (h.mode === "walk") {
+          const dx = h.tx - h.x,
+            dy = h.ty - h.y,
+            d = Math.hypot(dx, dy),
+            step = 0.9;
+          if (d < step) (h.mode = Math.random() < 0.6 ? "peck" : "idle"), (h.until = now + 900 + Math.random() * 1800);
+          else (h.x += (dx / d) * step), (h.y += (dy / d) * step), Math.abs(dx) > 0.5 && (h.dir = dx < 0 ? -1 : 1);
+        } else if (now > h.until) {
+          [h.tx, h.ty] = spot(pen);
+          h.mode = "walk";
+        }
+        const col = h.mode === "walk" ? Math.floor(now / 110 + h.ph) % 5 : h.mode === "peck" ? (Math.floor(now / 260 + h.ph) % 2 ? 5 : 0) : 0;
+        g.save();
+        g.translate(h.x, h.y);
+        if (h.dir > 0) g.scale(-1, 1);
+        g.drawImage(img, col * HEN_CELL, 0, HEN_CELL, HEN_CELL, -HEN_CELL / 2, -HEN_CELL + 6, HEN_CELL, HEN_CELL);
+        g.restore();
+      }
     }
   }
 
