@@ -108,8 +108,8 @@
     "well-pump": { name: "Колодец с насосом", pic: "well-pump", sc: 0.9, foot: [124, 56], price: 0, fixed: true },
     "water-tower": { name: "Водонапорная башня", pic: "water-tower", sc: 0.95, foot: [160, 101], price: 0, fixed: true },
     "drip-irrigation": { name: "Капельный полив", pic: "drip-irrigation", sc: 0.66, foot: [224, 101], price: 0, fixed: true },
-    "greenhouse-heated": { name: "Отапливаемая теплица", pic: "greenhouse-heated", sc: 0.85, foot: [198, 93], price: 0, fixed: true },
-    "orangery": { name: "Оранжерея", pic: "orangery", sc: 1.05, foot: [217, 101], price: 0, fixed: true },
+    "greenhouse-heated": { name: "Отапливаемая теплица", pic: "greenhouse-heated", sc: 0.85, slots: 8, speed: 1.35, opens: "greenhouse", foot: [198, 93], price: 0, fixed: true },
+    "orangery": { name: "Оранжерея", pic: "orangery", sc: 1.05, slots: 8, speed: 1.6, opens: "greenhouse", foot: [217, 101], price: 0, fixed: true },
     "compost-pit": { name: "Компостная яма", pic: "compost-pit", sc: 1.1, foot: [76, 37], price: 0, fixed: true },
     "compost-yard": { name: "Компостная площадка", pic: "compost-yard", sc: 1.05, foot: [157, 45], price: 0, fixed: true },
     "fertilizer-shop": { name: "Малый цех удобрений", pic: "fertilizer-shop", sc: 0.95, foot: [176, 92], price: 0, fixed: true },
@@ -127,7 +127,8 @@
     "home-3": { name: "Бревенчатый дом", emoji: "🏠", box: "#7a4a24", foot: [120, 80], price: 0, dwelling: 3, size: [240, 200] },
     "home-4": { name: "Каменный дом", emoji: "🏡", box: "#6b6b70", foot: [130, 90], price: 0, dwelling: 4, size: [260, 220] },
     "home-5": { name: "Замок", emoji: "🏰", box: "#5a5f7a", foot: [150, 110], price: 0, dwelling: 5, size: [300, 260] },
-    greenhouse: { name: "Теплица", pic: "greenhouse", foot: [130, 100], price: 800, fixed: true, max: 2, level: 4 },
+    // Greenhouses hold their own beds (slots), sown in their window; under glass a crop grows `speed` times faster.
+    greenhouse: { name: "Теплица", pic: "greenhouse", foot: [130, 100], price: 800, fixed: true, max: 2, level: 4, slots: 4, speed: 1.2, opens: "greenhouse" },
   };
   // sc: the picture drawn larger or smaller, so buildings keep one scale (25.11.2026); its footprint goes with it.
   for (const k of Object.values(KINDS)) if (k.sc) (k.foot0 = k.foot), (k.foot = k.foot.map((v) => Math.round(v * k.sc)));
@@ -1899,9 +1900,9 @@
     gain(4, "sow", id);
     return true;
   }
-  function gather(b) {
+  function gather(b, walk = true) {
     if (!ripe(b)) return false;
-    job(b);
+    if (walk) job(b);
     // A mutation now and then: one fighter more (5%).
     const twin = Math.random() < 0.05,
       n = CROPS[b.crop].yield + (b.boost || 0) + (twin ? 1 : 0);
@@ -1919,6 +1920,92 @@
     b.boost = 0;
     b.fast = false;
     return true;
+  }
+  // ---------- Greenhouses: beds under glass ----------
+  // A greenhouse (the heated one, the orangery) holds its own beds — slots, 4, 8 and 8 — sown and gathered in its
+  // window; under glass a crop grows `speed` times faster (the orangery fastest) and needs no water. The harvest goes
+  // to the Сборный пункт like any bed's. A slot is a bed with no place of its own: it stands at its greenhouse.
+  function slotsOf(o) {
+    const k = KINDS[o.kind];
+    o.slots ||= [];
+    while (o.slots.length < k.slots) o.slots.push({ crop: null, at: 0 });
+    for (const sl of o.slots) (sl.x = o.x), (sl.y = o.y + 20), (sl.wet = true);
+    return o.slots;
+  }
+  function sowSlot(o, sl, id) {
+    if (sl.crop || !(state.seeds[id] > 0)) return false;
+    state.seeds[id]--;
+    sl.crop = id;
+    sl.quick = false;
+    sl.at = state.time - CROPS[id].grow * MINUTE * (1 - 1 / KINDS[o.kind].speed);
+    sl.boost = 0;
+    sl.fast = false;
+    gain(4, "sow", id);
+    return true;
+  }
+  let greenObj = null;
+  function greenhouseCard() {
+    const o = greenObj;
+    if (!o || !state.objects.includes(o)) return close();
+    const k = KINDS[o.kind],
+      ss = slotsOf(o),
+      seeds = Object.keys(CROPS).filter((id) => opened(id) && state.seeds[id] > 0),
+      anyRipe = ss.some((sl) => ripe(sl));
+    const row = (sl, i) => {
+      if (!sl.crop)
+        return `<div class="row brow"><i class="emo">🌱</i><div class="what"><b>Грядка ${i + 1}</b><small>пустая — нажмите на семя</small></div><div class="bbtns gseeds">${
+          seeds.map((id) => `<button class="buy" data-do="gsow" data-arg="${i}:${id}" title="${CROPS[id].name}">${faceImg(id)}<small>${state.seeds[id]}</small></button>`).join("") ||
+          `<button class="buy" data-do="gseeds">Семена на Базаре</button>`
+        }</div></div>`;
+      const done = ripe(sl);
+      return `<div class="row brow">${faceImg(sl.crop)}<div class="what"><b>${CROPS[sl.crop].name}</b><i class="basket"><i style="width:${Math.min(100, growth(sl) * 100)}%"></i><em>${done ? "созрело" : clock(left(sl))}</em></i></div>${
+        done ? `<div class="bbtns"><button class="buy" data-do="gget" data-arg="${i}">Собрать</button></div>` : ""
+      }</div>`;
+    };
+    show(
+      `<h3><img src="/assets/garden/obj/${k.pic}.png" alt="">${k.name}</h3><p>Грядок под стеклом: ${ss.length}. Здесь всё растёт в ${String(k.speed).replace(".", ",")} раза быстрее и не просит воды. Урожай — бойцы в Сборный пункт.</p>
+      ${anyRipe ? `<button class="tobazaar" data-do="gall">Собрать всё</button>` : ""}
+      ${ss.map(row).join("")}`,
+    );
+    // The progress and the time left go on while the window is open.
+    clearTimeout(greenhouseCard.t);
+    greenhouseCard.t = setTimeout(() => panel === greenhouseCard && !$("#sheet").hidden && greenhouseCard(), 1000);
+  }
+  // Over a greenhouse on the field: a small badge a slot — the crop in its ring, the basket when ripe, a dim dot empty.
+  function drawSlotBadges(now) {
+    const r = Math.max(9, Math.min(16, 26 * cam.zoom));
+    for (const o of state.objects) {
+      if (!KINDS[o.kind].slots || o === ghost?.moving) continue;
+      const ss = slotsOf(o),
+        [, t] = drawBox(o),
+        per = 4,
+        rows = Math.ceil(ss.length / per),
+        [cx, cy] = toScreen(o.x, t + 10);
+      if (cx < -200 || cx > W + 200 || cy < -200 || cy > H + 200) continue;
+      ss.forEach((sl, i) => {
+        const row = Math.floor(i / per),
+          inRow = Math.min(per, ss.length - row * per),
+          x = cx + (i % per - (inRow - 1) / 2) * r * 2.4,
+          y = cy - (rows - row) * r * 2.4 + r * 2.2;
+        g.beginPath();
+        g.arc(x, y, r + 2, 0, Math.PI * 2);
+        g.fillStyle = sl.crop ? "#0b1710cc" : "#0b171066";
+        g.fill();
+        if (!sl.crop) return;
+        if (ripe(sl)) {
+          const icon = pic["icon-basket"];
+          if (icon?.naturalWidth) g.drawImage(icon, x - r, y - r - 2 * Math.sin(now / 200 + i), r * 2, r * 2);
+          return;
+        }
+        g.beginPath();
+        g.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, growth(sl)));
+        g.strokeStyle = "#9bd96b";
+        g.lineWidth = 3;
+        g.stroke();
+        const icon = face[sl.crop];
+        if (icon && (icon.width || icon.naturalWidth)) g.drawImage(icon, x - r * 0.75, y - r * 0.75, r * 1.5, r * 1.5);
+      });
+    }
   }
   // A few butterflies drifting over the field, for life.
   const butterflies = Array.from({ length: 6 }, (_, i) => ({
@@ -1974,6 +2061,7 @@
   const canFert = (b, kind) => b && b.crop && !ripe(b) && (kind === "yield" ? !b.boost : !b.fast);
   function drawBadges(now) {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawSlotBadges(now);
     const r = badgeR();
     for (const b of beds()) {
       if (!b.crop || b === ghost?.moving) continue;
@@ -2307,6 +2395,7 @@
     if (opens === "bazaar") return open(bazaarCard);
     if (opens === "lab") return open(labCard);
     if (opens === "orders") return open(ordersCard);
+    if (opens === "greenhouse") return (greenObj = o), open(greenhouseCard);
     if (o) say(`${KINDS[o.kind].name}. ${KINDS[o.kind].fixed ? "Подержите палец, чтобы снести." : "Подержите палец, чтобы передвинуть."}`);
   }
   // A long press on an object opens a small menu of icons beside it: decor — «Передвинуть» and «Продать за N»; a bed
@@ -2836,6 +2925,19 @@
       return show_(labCard);
     }
     if (what === "btab") return show_(() => bazaarCard(arg));
+    if (what === "gseeds") return open(() => bazaarCard("seed"));
+    if (what === "gsow" && greenObj) {
+      const [i, id] = arg.split(":");
+      if (sowSlot(greenObj, slotsOf(greenObj)[+i], id)) save();
+      return show_(greenhouseCard);
+    }
+    if ((what === "gget" || what === "gall") && greenObj) {
+      const ss = slotsOf(greenObj);
+      let n = 0;
+      for (const sl of what === "gall" ? ss : [ss[+arg]]) if (sl && gather(sl, false)) n++;
+      if (n) save();
+      return show_(greenhouseCard);
+    }
     if (what === "tofight") return close(), $("#fight").click();
     if (what === "buyf") {
       const p = buyFighterPrice(arg);
