@@ -97,9 +97,10 @@
     "poultry-farm": { name: "Птицеферма", pic: "poultry-farm", sc: 1.02, foot: [236, 81], price: 2000, fixed: true, hens: 4, yard: [80, 260, 540, 370], gate: [300, 428] },
     // Mole protection (pictures of 25.11.2026; not yet offered in the shop): dogs (how many) come with them, roam the
     // garden and dig for moles at sown beds.
-    "dog-kennel": { name: "Будка с собакой", pic: "dog-kennel", sc: 1.45, foot: [70, 50], price: 300, fixed: true, dogs: 1 },
-    "kennel-yard": { name: "Псарня", pic: "kennel-yard", sc: 1.15, foot: [200, 110], price: 800, fixed: true, dogs: 2 },
-    "dog-training": { name: "Кинологический центр", pic: "dog-training", sc: 1.0, foot: [280, 150], price: 2000, fixed: true, dogs: 3 },
+    // Redrawn 25.11.2026 with an open yard (yard, gate as for the coops): some dogs stay in it, the rest go out.
+    "dog-kennel": { name: "Будка с собакой", pic: "dog-kennel", sc: 0.84, foot: [124, 75], price: 300, fixed: true, dogs: 1, yard: [45, 240, 265, 330], gate: [155, 392] },
+    "kennel-yard": { name: "Псарня", pic: "kennel-yard", sc: 0.82, foot: [230, 84], price: 800, fixed: true, dogs: 2, yard: [45, 270, 535, 370], gate: [276, 452] },
+    "dog-training": { name: "Кинологический центр", pic: "dog-training", sc: 0.8, foot: [321, 97], price: 2000, fixed: true, dogs: 3, yard: [60, 325, 750, 430], gate: [385, 528] },
     // Slug protection (pictures of 25.11.2026; not yet offered in the shop): ducks swim on the water (ducks: how many,
     // water: its middle and half-sizes as parts of the picture's width and height, from the bottom middle) and go out
     // to eat slugs on sown beds near by.
@@ -1679,10 +1680,44 @@
     for (const o of state.objects) {
       const k = KINDS[o.kind];
       if (!k.dogs || o === ghost?.moving) continue;
-      for (const d of herdOf(dogs, o, k.dogs, "sit")) {
+      const yd = k.yard && yardOf(o);
+      let herd = dogs.get(o);
+      if (yd && (!herd || herd.ox !== o.x || herd.oy !== o.y)) {
+        // All start in the yard; every other one (the first, so a lone dog too) goes out on its rounds now and then.
+        herd = Array.from({ length: k.dogs }, (_, i) => {
+          const [x, y] = inYard(yd);
+          return { x, y, tx: x, ty: y, mode: "sit", until: now + Math.random() * 3000, dir: Math.random() < 0.5 ? -1 : 1, ph: Math.random() * 10, home: true, roamer: i % 2 === 0 };
+        });
+        (herd.ox = o.x), (herd.oy = o.y);
+        dogs.set(o, herd);
+      }
+      for (const d of yd ? herd : herdOf(dogs, o, k.dogs, "sit")) {
         if (d.mode === "walk" || d.mode === "run") {
-          if (follow(d, d.mode === "walk" ? 2 : 3.4)) (d.mode = d.mode === "run" ? "dig" : "sit"), (d.until = now + (d.mode === "dig" ? 3000 : 1500 + Math.random() * 2500));
+          if (follow(d, d.mode === "walk" ? 2 : 3.4)) {
+            if (d.leaving) (d.leaving = false), (d.home = false), (d.trips = 2 + Math.floor(Math.random() * 2)), (d.until = 0), (d.mode = "sit");
+            else if (d.coming) (d.coming = false), (d.home = true), (d.until = now + 12000 + Math.random() * 12000), (d.mode = "sit");
+            else (d.mode = d.mode === "run" ? "dig" : "sit"), (d.until = now + (d.mode === "dig" ? 3000 : 1500 + Math.random() * 2500));
+          }
+        } else if (yd && d.home) {
+          // In the yard: a few steps about; a rover goes out through the gate when it has sat a while — at once for a mole.
+          const mole = d.roamer && state.pests.some((p) => p.kind === "mole" && !claimed.has(p));
+          if (now > d.until || mole) {
+            if (d.roamer && (mole || (d.until && Math.random() < 0.4))) {
+              d.path = [yd.gin, yd.gout];
+              [d.tx, d.ty] = d.path[0];
+              (d.mode = "walk"), (d.leaving = true);
+            } else {
+              d.path = [inYard(yd)];
+              [d.tx, d.ty] = d.path[0];
+              d.mode = "walk";
+            }
+          }
+        } else if (yd && !d.home && !d.pest && d.trips <= 0 && now > d.until) {
+          // Back home through the gate.
+          if (walkTo(d, ...yd.gout)) d.path.push(yd.gin, inYard(yd)), (d.mode = "walk"), (d.coming = true);
+          else d.until = now + 1000;
         } else if (now > d.until) {
+          if (d.trips) d.trips--;
           // Dug the mole out: it is gone.
           if (d.pest) catchPest(d.pest), (d.pest = null);
           // A mole first; else now and then a run to a sown bed to dig, else a round to a far point of the garden.
@@ -1696,7 +1731,7 @@
         const moving = d.mode === "walk" || d.mode === "run",
           col = moving ? 1 + (Math.floor(now / (d.mode === "run" ? 80 : 120) + d.ph) % 4) : d.mode === "dig" ? (Math.floor(now / 300) % 2 ? 5 : 0) : 0,
           { x, y, dir, view, mode, ph } = d;
-        paint(y, () => {
+        paint(yd && (d.home || d.leaving || d.coming) && y < o.y + 10 ? o.y + 0.5 : y, () => {
           g.save();
           g.translate(x, y);
           if (dir < 0) g.scale(-1, 1);
