@@ -111,14 +111,14 @@
     "well-pump": { name: "Колодец с насосом", pic: "well-pump", sc: 0.836, foot: [124, 56], price: 0, fixed: true },
     "water-tower": { name: "Водонапорная башня", pic: "water-tower", sc: 0.674, foot: [160, 101], price: 0, fixed: true },
     "drip-irrigation": { name: "Капельный полив", pic: "drip-irrigation", sc: 0.677, foot: [224, 101], price: 0, fixed: true },
-    "greenhouse-heated": { name: "Отапливаемая теплица", pic: "greenhouse-heated-v2", sc: 0.668, smoke: [416, 88], slots: 6, speed: 1.35, opens: "greenhouse", beds: [[124, 342, 55], [221, 342, 80], [330, 342, 78], [105, 420, 88], [220, 420, 82], [332, 420, 84]], foot: [198, 93], price: 0, fixed: true },
+    "greenhouse-heated": { name: "Отапливаемая теплица", pic: "greenhouse-heated", sc: 0.668, slots: 6, speed: 1.35, opens: "greenhouse", beds: [[124, 342, 55], [221, 342, 80], [330, 342, 78], [105, 420, 88], [220, 420, 82], [332, 420, 84]], foot: [198, 93], price: 0, fixed: true },
     "orangery": { name: "Оранжерея", pic: "orangery", sc: 0.761, slots: 8, speed: 1.6, opens: "greenhouse", beds: [[118, 386, 78], [219, 386, 76], [323, 386, 76], [429, 386, 78], [118, 462, 78], [219, 462, 76], [323, 462, 76], [429, 462, 78]], foot: [217, 101], price: 0, fixed: true },
     "compost-pit": { name: "Компостная яма", pic: "compost-pit", sc: 1.008, foot: [76, 37], price: 0, fixed: true },
     "compost-yard": { name: "Компостная площадка", pic: "compost-yard", sc: 0.862, foot: [157, 45], price: 0, fixed: true },
-    "fertilizer-shop": { name: "Малый цех удобрений", pic: "fertilizer-shop-v2", sc: 0.716, smoke: [357, 92], foot: [176, 92], price: 0, fixed: true },
+    "fertilizer-shop": { name: "Малый цех удобрений", pic: "fertilizer-shop", sc: 0.716, foot: [176, 92], price: 0, fixed: true },
     "agro-workshop": { name: "Агроцех", pic: "agro-workshop", sc: 0.695, foot: [241, 99], price: 0, fixed: true },
-    "beehive": { name: "Улей", pic: "beehive", sc: 1.05, foot: [50, 35], price: 0, fixed: true },
-    "apiary": { name: "Пасека", pic: "apiary", sc: 1.009, foot: [154, 53], price: 0, fixed: true },
+    "beehive": { name: "Улей", pic: "beehive", sc: 0.534, foot: [50, 35], price: 0, fixed: true },
+    "apiary": { name: "Пасека", pic: "apiary", sc: 0.631, foot: [154, 53], price: 0, fixed: true },
     "apiary-large": { name: "Большая пасека", pic: "apiary-large", sc: 0.631, foot: [289, 110], price: 0, fixed: true },
     "wind-rattle": { name: "Ветряная трещотка", pic: "wind-rattle", sc: 0.6, foot: [62, 80], price: 0, fixed: true },
     "falcon-yard": { name: "Соколиный двор", pic: "falcon-yard", sc: 0.892, falcons: 2, perches: [[293, 128], [145, 168]], foot: [200, 80], price: 0, fixed: true },
@@ -250,7 +250,11 @@
     for (const o of state.objects || []) if (o.kind === "dummy") o.kind = "scarecrow";
     // No barn since 25.11.2026 (Vlad): the harvest goes straight into the Сборный пункт as fighters, one crop — one
     // fighter. An older save loses the barn building; what lay in it and in the baskets becomes fighters.
-    state.objects = (state.objects || []).filter((o) => KINDS[o.kind] && o.kind !== "barn");
+    state.objects = (state.objects || []).filter((o) => {
+      if (o.kind === "barn") return false;
+      if (!KINDS[o.kind]) console.warn(`[garden] unknown building id ${o.kind}: left out`);
+      return !!KINDS[o.kind];
+    });
     for (const o of state.objects) if (o.kind === "bed" && o.crop && !CROPS[o.crop]) (o.crop = null), (o.at = 0);
     state.barn ||= {};
     for (const id of Object.keys(CROPS)) state.barn[id] ??= 0;
@@ -346,9 +350,16 @@
 
   // ---------- Pictures ----------
   const pic = {};
+  const ASSET_V = "20261125e"; // raise when pictures are redrawn under the same names
   for (const name of [...new Set(Object.values(KINDS).filter((k) => k.pic).map((k) => k.pic)), ...STARTERS.flatMap((id) => [1, 2, 3].map((n) => `w-${id}-${n}`)), "tile-dirt", "tile-grass", "tile-grass2", "tile-dirt-stones", "tile-path", "tree", "bush-round", "hen", "dog", "duck", "falcon", "falcon-perched"]) {
     pic[name] = new Image();
-    pic[name].src = `/assets/garden/obj/${name}.png`;
+    // A version on the address, so a picture redrawn under the same name is not taken from an old cache; a picture
+    // that fails is asked for once more, then reported (the object is drawn as a plain board meanwhile).
+    pic[name].onerror = function () {
+      if (!this.retried) return (this.retried = true), (this.src = `/assets/garden/obj/${name}.png?v=${ASSET_V}-${Date.now()}`);
+      console.warn(`[garden] picture not loaded: ${name}`);
+    };
+    pic[name].src = `/assets/garden/obj/${name}.png?v=${ASSET_V}`;
   }
   // The basket of the harvest, without the round gold badge it was drawn on (cut by tools/cut-basket.cjs).
   pic["icon-basket"] = new Image();
@@ -1176,6 +1187,26 @@
     }
   }
   // An object with no picture yet, drawn by code: a wooden pole with a crossbar and its mark on top.
+  function drawMissing(o, alpha) {
+    const k = KINDS[o.kind],
+      w = Math.max(120, (k.foot0 || k.foot)[0] * 2 * (k.sc || 1)),
+      h = w * 0.7;
+    g.save();
+    g.globalAlpha = alpha * 0.85;
+    g.fillStyle = "#7a5a32";
+    g.strokeStyle = "#3b2a14";
+    g.lineWidth = 4;
+    g.beginPath();
+    g.roundRect(o.x - w / 2, o.y - h, w, h, 14);
+    g.fill();
+    g.stroke();
+    g.fillStyle = "#fff4d8";
+    g.font = "700 26px system-ui";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(k.name, o.x, o.y - h / 2, w - 16);
+    g.restore();
+  }
   function drawStandIn(o, alpha, glow, now) {
     const k = KINDS[o.kind],
       [w, h] = k.size;
@@ -1234,7 +1265,8 @@
     if (KINDS[o.kind].emoji) return drawStandIn(o, alpha, glow, now);
     const name = picOf(o),
       raw = pic[name];
-    if (!raw?.complete || !raw.naturalWidth) return;
+    // A picture not (yet) there: a plain board with the name, so the object is never invisible.
+    if (!raw?.complete || !raw.naturalWidth) return o.kind === "bed" ? undefined : drawMissing(o, alpha);
     // Buildings and decorations stand with their shadows (baked once).
     const img = litSprite(`o:${name}`, raw, o.kind === "bed" ? 0 : (KINDS[o.kind].foot0 || KINDS[o.kind].foot)[0] * 2.3, o.kind !== "bed");
     if (!img) return;
@@ -1305,10 +1337,17 @@
     zq = null;
     const list = [
       ...animals,
-      ...placed.map((o) => (o.kind === "bed" ? { y: o.y - 44, draw: () => drawObject(o, now, 1, null, "warriors") } : { y: o.y, draw: () => (drawObject(o, now), drawSlotPlants(o, now), drawSmoke(o, now)) })),
+      ...placed.map((o) => (o.kind === "bed" ? { y: o.y - 44, draw: () => drawObject(o, now, 1, null, "warriors") } : { y: o.y, draw: () => (drawObject(o, now), drawSlotPlants(o, now)) })),
       ...walkers.map((w) => ({ y: w.y + 1, draw: () => drawWalker(w) })),
     ].sort((a, b) => a.y - b.y);
-    for (const it of list) it.draw();
+    // One object that fails to draw must never hide the rest (each is drawn on its own; the first failure is reported).
+    for (const it of list)
+      try {
+        it.draw();
+      } catch (e) {
+        g.restore?.();
+        if (!draw.failed) (draw.failed = true), console.error("[garden] drawing failed:", e);
+      }
     drawPests(now);
     drawDucks(now);
     drawPuffs(now);
@@ -2357,28 +2396,6 @@
       g.fillRect(x - bw / 2, top, bw, y - top);
       g.restore();
     });
-  }
-  // Smoke from a chimney (KINDS[…].smoke: its top in the picture's pixels): soft puffs rise, drift a little right,
-  // grow and fade over ~3 s, a new one every ~0.8 s. Drawn by code, so the pictures carry no smoke of their own.
-  function drawSmoke(o, now) {
-    const k = KINDS[o.kind];
-    if (!k.smoke) return;
-    const [l, t] = drawBox(o),
-      sc = k.sc || 1,
-      x0 = l + k.smoke[0] * sc,
-      y0 = t + k.smoke[1] * sc,
-      seed = (o.x * 7 + o.y * 13) % 1000;
-    g.save();
-    for (let i = 0; i < 4; i++) {
-      const a = ((now / 1000 + seed + i * 0.8) % 3.2) / 3.2,
-        r = (7 + a * 20) * sc * 1.4;
-      g.globalAlpha = 0.62 * (1 - a) * Math.min(1, a * 6);
-      g.fillStyle = "#eee9e0";
-      g.beginPath();
-      g.arc(x0 + a * 28 * sc + Math.sin(a * 5 + i) * 4, y0 - a * 110 * sc, r, 0, Math.PI * 2);
-      g.fill();
-    }
-    g.restore();
   }
   // Over a greenhouse on the field: a small badge a slot — the crop in its ring, the basket when ripe, a dim dot empty.
   function drawSlotBadges(now) {
