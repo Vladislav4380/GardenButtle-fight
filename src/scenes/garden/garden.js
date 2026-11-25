@@ -118,7 +118,7 @@
     "apiary": { name: "Пасека", pic: "apiary", sc: 0.95, foot: [154, 53], price: 0, fixed: true },
     "apiary-large": { name: "Большая пасека", pic: "apiary-large", sc: 0.83, foot: [289, 110], price: 0, fixed: true },
     "wind-rattle": { name: "Ветряная трещотка", pic: "wind-rattle", sc: 1.2, foot: [62, 80], price: 0, fixed: true },
-    "falcon-yard": { name: "Соколиный двор", pic: "falcon-yard", sc: 1.1, foot: [200, 80], price: 0, fixed: true },
+    "falcon-yard": { name: "Соколиный двор", pic: "falcon-yard", sc: 1.1, falcons: 2, foot: [200, 80], price: 0, fixed: true },
     "fruit-nursery": { name: "Плодовый питомник", pic: "fruit-nursery", foot: [148, 62], price: 0, fixed: true },
     "order-board": { name: "Доска заказов", pic: "order-board", foot: [70, 30], price: 30, unique: true, opens: "orders", level: 2 },
     // The gardener's dwelling, better with the gardener's glory: one on the plot, a new one replaces the old.
@@ -281,7 +281,7 @@
 
   // ---------- Pictures ----------
   const pic = {};
-  for (const name of [...new Set(Object.values(KINDS).filter((k) => k.pic).map((k) => k.pic)), ...STARTERS.flatMap((id) => [1, 2, 3].map((n) => `w-${id}-${n}`)), "tile-dirt", "tile-grass", "tile-grass2", "tile-dirt-stones", "tile-path", "tree", "bush-round", "hen", "dog", "duck"]) {
+  for (const name of [...new Set(Object.values(KINDS).filter((k) => k.pic).map((k) => k.pic)), ...STARTERS.flatMap((id) => [1, 2, 3].map((n) => `w-${id}-${n}`)), "tile-dirt", "tile-grass", "tile-grass2", "tile-dirt-stones", "tile-path", "tree", "bush-round", "hen", "dog", "duck", "falcon"]) {
     pic[name] = new Image();
     pic[name].src = `/assets/garden/obj/${name}.png`;
   }
@@ -1240,6 +1240,7 @@
     drawHens(now);
     drawDogs(now);
     drawDucks(now);
+    drawFalcons(now);
     // A building's name: a small plate under it only while it is pointed at (the mouse over it, or a finger just put
     // on it), and under the barracks while the keeper sends the newcomer there; no plates standing on the field.
     for (const o of state.objects) {
@@ -1565,6 +1566,89 @@
         const row = wet ? 1 : d.mode === "eat" || d.mode === "float" ? 2 : 0,
           col = wet ? Math.floor(now / 260 + d.ph) % 4 : d.mode === "eat" ? Math.floor(now / 300) % 2 : d.mode === "float" ? 2 : Math.floor(now / 130 + d.ph) % 4;
         sprite(img, DUCK_CELL, col, row, d, d.dir < 0);
+      }
+    }
+  }
+
+  // ---------- Falcons over the garden ----------
+  // The falcon yard keeps its falcons (falcons: how many). A falcon takes off from the yard and flies over the whole
+  // garden in smooth curves — over buildings too, it is in the air — with a soft shadow on the ground under it; now and
+  // then it glides, dives at a pest bird on a bed, and from time to time goes home and stays in the yard a while.
+  // falcon.png (25.11.2026): 5 views × 6 frames, 140×120 cells, the bird in the middle; rows toward the viewer, ¾
+  // toward (right), side (right), ¾ away (right), away; columns glide, 4 flaps, dive. Facing left is mirrored.
+  const FAL_W = 140,
+    FAL_H = 120,
+    FAL_ALT = 260; // how high it flies (world units above its shadow)
+  const falcons = new Map(); // object → [{ x, y, alt, vx, vy, tx, ty, mode, until, ph }]
+  function falconAim(f, o) {
+    // A dive at a pest bird, sometimes; else anywhere over the garden.
+    const birds = state.pests.filter((p) => p.kind === "bird").map(pestPlace).filter(Boolean);
+    if (birds.length && Math.random() < 0.3) {
+      const [x, y] = birds[Math.floor(Math.random() * birds.length)];
+      return [x, y, "dive"];
+    }
+    return [WORLD.x0 + 200 + Math.random() * (WORLD.x1 - WORLD.x0 - 400), WORLD.y0 + 200 + Math.random() * (WORLD.y1 - WORLD.y0 - 400), "fly"];
+  }
+  function drawFalcons(now) {
+    const img = pic.falcon;
+    if (!img?.naturalWidth) return;
+    for (const o of state.objects) {
+      const k = KINDS[o.kind];
+      if (!k.falcons || o === ghost?.moving) continue;
+      let flock = falcons.get(o);
+      if (!flock) {
+        flock = Array.from({ length: k.falcons }, (_, i) => ({ x: o.x, y: o.y, alt: 0, vx: 0, vy: 0, tx: o.x, ty: o.y, mode: "in", until: now + 1500 + i * 4000, ph: Math.random() * 10 }));
+        falcons.set(o, flock);
+      }
+      for (const f of flock) {
+        if (f.mode === "in") {
+          // In the yard: out again after a while, straight up and away.
+          if (now < f.until) continue;
+          (f.x = o.x), (f.y = o.y - 40), (f.alt = 60), (f.vx = 0), (f.vy = -1.5);
+          [f.tx, f.ty, f.mode] = falconAim(f, o);
+          f.until = now + 25000 + Math.random() * 20000; // then home
+        }
+        const home = f.mode === "home";
+        if (!home && now > f.until) (f.mode = "home"), (f.tx = o.x), (f.ty = o.y - 40);
+        // Steer: turn the velocity towards the target a little each frame (smooth curves), at a steady speed.
+        const dx = f.tx - f.x,
+          dy = f.ty - f.y,
+          d = Math.hypot(dx, dy) || 1,
+          speed = f.mode === "dive" ? 4.2 : f.mode === "glide" ? 2.4 : 2.8,
+          turn = f.mode === "dive" ? 0.08 : 0.035;
+        f.vx += ((dx / d) * speed - f.vx) * turn;
+        f.vy += ((dy / d) * speed - f.vy) * turn;
+        f.x += f.vx;
+        f.y += f.vy;
+        // Height: low over the bird it dives at, low over the yard coming home, else up high.
+        const wantAlt = f.mode === "dive" ? Math.min(FAL_ALT, d * 0.5) + 20 : home ? Math.min(FAL_ALT, d * 0.6) : FAL_ALT;
+        f.alt += (wantAlt - f.alt) * 0.03;
+        if (d < 60) {
+          if (home) {
+            (f.mode = "in"), (f.until = now + 6000 + Math.random() * 8000);
+            continue;
+          }
+          // Next: glide a stretch, or a new aim.
+          if (f.mode !== "glide" && Math.random() < 0.3) {
+            f.mode = "glide";
+            const a = Math.atan2(f.vy, f.vx) + (Math.random() - 0.5);
+            (f.tx = f.x + Math.cos(a) * 700), (f.ty = f.y + Math.sin(a) * 700);
+          } else [f.tx, f.ty, f.mode] = falconAim(f, o);
+          (f.tx = Math.max(WORLD.x0 + 150, Math.min(WORLD.x1 - 150, f.tx))), (f.ty = Math.max(WORLD.y0 + 150, Math.min(WORLD.y1 - 150, f.ty)));
+        }
+        // The shadow on the ground, smaller and fainter the higher it is.
+        const s = 1 - (f.alt / FAL_ALT) * 0.45;
+        g.fillStyle = `rgba(30,20,5,${0.28 * s})`;
+        g.beginPath();
+        g.ellipse(f.x, f.y, 46 * s, 14 * s, 0, 0, Math.PI * 2);
+        g.fill();
+        const view = viewOf(f.vx, f.vy),
+          col = f.mode === "dive" && d < 400 ? 5 : f.mode === "glide" ? 0 : 1 + (Math.floor(now / 110 + f.ph) % 4);
+        g.save();
+        g.translate(f.x, f.y - f.alt);
+        if (f.vx < 0) g.scale(-1, 1);
+        g.drawImage(img, col * FAL_W, view * FAL_H, FAL_W, FAL_H, -FAL_W / 2, -FAL_H / 2, FAL_W, FAL_H);
+        g.restore();
       }
     }
   }
@@ -3221,7 +3305,7 @@
     },
     screenOf: (x, y) => toScreen(x, y),
     // For tests from the console.
-    debug: { dogs, hens, ducks, clearAt, spawnPest, spawnWeed, water, hitPest, pestOn, beds, fertilize, emptyBag, labCard: () => open(labCard) },
+    debug: { dogs, hens, ducks, falcons, clearAt, spawnPest, spawnWeed, water, hitPest, pestOn, beds, fertilize, emptyBag, labCard: () => open(labCard) },
   };
   addEventListener("resize", resize);
   // The system's own long-press menus (Copy / Paste, the picture menu) would come up over the game's.
