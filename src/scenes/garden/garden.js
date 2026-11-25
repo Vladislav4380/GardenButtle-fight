@@ -1231,15 +1231,21 @@
     // grows on it stands up, and takes its place among the walkers by where it stands.
     const placed = state.objects.filter((o) => o !== ghost?.moving);
     for (const o of placed) if (o.kind === "bed") drawObject(o, now, 1, null, "box");
+    // Hens and dogs move here and are drawn among the objects by where they stand.
+    zq = [];
+    drawHens(now);
+    drawDogs(now);
+    const animals = zq;
+    zq = null;
     const list = [
+      ...animals,
       ...placed.map((o) => (o.kind === "bed" ? { y: o.y - 44, draw: () => drawObject(o, now, 1, null, "warriors") } : { y: o.y, draw: () => drawObject(o, now) })),
       ...walkers.map((w) => ({ y: w.y + 1, draw: () => drawWalker(w) })),
     ].sort((a, b) => a.y - b.y);
     for (const it of list) it.draw();
     drawPests(now);
-    drawHens(now);
-    drawDogs(now);
     drawDucks(now);
+    drawPuffs(now);
     drawFalcons(now);
     // A building's name: a small plate under it only while it is pointed at (the mouse over it, or a finger just put
     // on it), and under the barracks while the keeper sends the newcomer there; no plates standing on the field.
@@ -1423,6 +1429,107 @@
     g.drawImage(img, col * cell, row * cell, cell, cell, -cell / 2, -cell + 6, cell, cell);
     g.restore();
   }
+  // Hens and dogs walk the garden's paths like the gardener does: a way found round the beds and buildings (findPath
+  // on the walking grid), followed point by point. A hen goes to a bed anywhere in the garden (a sown one mostly),
+  // pecks by it 4–8 s, then on to another; a dog makes rounds between far points of the garden, and now and then runs
+  // to a sown bed and digs by it. They are drawn among the objects by where they stand (see draw()).
+  function walkTo(a, x, y) {
+    a.path = findPath(a.x, a.y, x, y);
+    [a.tx, a.ty] = a.path[0];
+  }
+  // One step along the path; true when its end is reached.
+  function follow(a, speed) {
+    for (;;) {
+      const dx = a.tx - a.x,
+        dy = a.ty - a.y,
+        d = Math.hypot(dx, dy);
+      if (d > speed) {
+        (a.x += (dx / d) * speed), (a.y += (dy / d) * speed);
+        if (Math.abs(dx) > 0.5) a.dir = dx < 0 ? -1 : 1;
+        a.view = viewOf(dx, dy);
+        return false;
+      }
+      (a.x = a.tx), (a.y = a.ty);
+      a.path.shift();
+      if (!a.path.length) return true;
+      [a.tx, a.ty] = a.path[0];
+      speed -= d;
+    }
+  }
+  // A free spot by a bed (on the path round it), the bed a sown one mostly.
+  function bedGoal(a, sownFirst = 0.7) {
+    const all = beds(),
+      sown = all.filter((b) => b.crop),
+      list = sown.length && Math.random() < sownFirst ? sown : all;
+    const b = list[Math.floor(Math.random() * list.length)];
+    if (!b) return null;
+    const s = pickSpot(b, { x: a.x + (Math.random() - 0.5) * 2000, y: a.y + (Math.random() - 0.5) * 2000 });
+    return [s.x, s.y];
+  }
+  // A free point anywhere on the clearing (a cell of the walking grid with nothing on it).
+  function freeGoal() {
+    const { x0, y0, w, h, cells } = navGrid();
+    for (let i = 0; i < 60; i++) {
+      const gx = Math.floor(Math.random() * w),
+        gy = Math.floor(Math.random() * h);
+      if (!cells[gy * w + gx]) return [(gx + x0) * CELL, (gy + y0) * CELL];
+    }
+    return null;
+  }
+  // Their jobs (25.11.2026): a hen goes first to a bed with a beetle, a dog to one with a mole, a falcon dives at a
+  // bird on a bed — and the pest is gone, its gold into the gnomes' bag as a watchman's catch. One animal a pest.
+  const claimed = new WeakMap(); // pest → the animal on its way to it
+  const pestBed = (p) => beds().find((q) => bedKey(q) === p.bed);
+  function takePest(a, kind) {
+    let best = null,
+      bd = Infinity;
+    for (const p of state.pests) {
+      if (p.kind !== kind || (claimed.has(p) && claimed.get(p) !== a)) continue;
+      const b = pestBed(p);
+      if (!b) continue;
+      const d = Math.hypot(b.x - a.x, b.y - a.y);
+      if (d < bd) (bd = d), (best = p);
+    }
+    if (best) claimed.set(best, a);
+    return best;
+  }
+  const puffs = []; // a little burst where a pest was caught: { x, y, t0 }
+  function catchPest(p) {
+    claimed.delete(p);
+    if (!state.pests.includes(p)) return false;
+    const b = pestBed(p);
+    state.pests.splice(state.pests.indexOf(p), 1);
+    state.bag.gold += PESTS[p.kind].gold[0];
+    state.bag.pest++;
+    if (b) puffs.push({ x: b.x, y: b.y - 60, t0: performance.now() });
+    save();
+    return true;
+  }
+  function drawPuffs(now) {
+    for (let i = puffs.length - 1; i >= 0; i--) {
+      const f = puffs[i],
+        k = (now - f.t0) / 700;
+      if (k >= 1) {
+        puffs.splice(i, 1);
+        continue;
+      }
+      g.fillStyle = `rgba(255,245,220,${0.85 * (1 - k)})`;
+      for (let j = 0; j < 7; j++) {
+        const a = (j / 7) * Math.PI * 2 + f.t0;
+        g.beginPath();
+        g.ellipse(f.x + Math.cos(a) * 60 * k, f.y + Math.sin(a) * 30 * k - 30 * k, 9 * (1 - k * 0.5), 5 * (1 - k * 0.5), a, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+  }
+  // To a pest's bed (a free spot by it).
+  function toPest(a, p) {
+    const s = pickSpot(pestBed(p), a);
+    walkTo(a, s.x, s.y);
+    a.pest = p;
+  }
+  let zq = null; // while drawing: the animals, to be drawn among the objects by where they stand
+  const paint = (y, fn) => (zq ? zq.push({ y, draw: fn }) : fn());
   function drawHens(now) {
     const img = pic.hen;
     if (!img?.naturalWidth) return;
@@ -1431,21 +1538,25 @@
       if (!k.hens || o === ghost?.moving) continue;
       for (const h of herdOf(hens, o, k.hens, "idle")) {
         if (h.mode === "walk") {
-          if (stepTo(h, 0.9, null)) (h.mode = Math.random() < 0.6 ? "peck" : "idle"), (h.until = now + 900 + Math.random() * 1800);
+          if (follow(h, 1.5)) (h.mode = "peck"), (h.until = now + (h.pest ? 1800 : 4000 + Math.random() * 4000));
         } else if (now > h.until) {
-          // Mostly a few steps about; now and then off across the garden.
-          const to = roamSpot(h, null, Math.random() < 0.15 ? 220 : 0, () => true);
-          if (to) ([h.tx, h.ty] = to), (h.mode = "walk");
-          else h.until = now + 1000;
+          // Pecked a beetle off its bed: it is gone.
+          if (h.pest) catchPest(h.pest), (h.pest = null);
+          const p = takePest(h, "bug"),
+            to = p ? null : bedGoal(h);
+          if (p) toPest(h, p), (h.mode = "walk");
+          else if (to) walkTo(h, ...to), (h.mode = "walk");
+          else h.until = now + 2000;
         }
-        // The view by the way it walks; standing or pecking it keeps the last one.
-        if (h.mode === "walk") h.view = viewOf(h.tx - h.x, h.ty - h.y);
-        const col = h.mode === "walk" ? 1 + (Math.floor(now / 120 + h.ph) % 4) : h.mode === "peck" ? (Math.floor(now / 260 + h.ph) % 2 ? 5 : 0) : 0;
-        g.save();
-        g.translate(h.x, h.y);
-        if (h.dir < 0) g.scale(-1, 1);
-        g.drawImage(img, col * HEN_C, (h.view ?? 2) * HEN_C, HEN_C, HEN_C, -(HEN_C / 2) * HEN_K, -HEN_FOOT * HEN_K, HEN_C * HEN_K, HEN_C * HEN_K);
-        g.restore();
+        const col = h.mode === "walk" ? 1 + (Math.floor(now / 100 + h.ph) % 4) : h.mode === "peck" ? (Math.floor(now / 260 + h.ph) % 3 ? 5 : 0) : 0,
+          { x, y, dir, view } = h;
+        paint(y, () => {
+          g.save();
+          g.translate(x, y);
+          if (dir < 0) g.scale(-1, 1);
+          g.drawImage(img, col * HEN_C, (view ?? 2) * HEN_C, HEN_C, HEN_C, -(HEN_C / 2) * HEN_K, -HEN_FOOT * HEN_K, HEN_C * HEN_K, HEN_C * HEN_K);
+          g.restore();
+        });
       }
     }
   }
@@ -1457,47 +1568,40 @@
       if (!k.dogs || o === ghost?.moving) continue;
       for (const d of herdOf(dogs, o, k.dogs, "sit")) {
         if (d.mode === "walk" || d.mode === "run") {
-          if (stepTo(d, d.mode === "walk" ? 1.1 : 3.2, null, true)) {
-            // Run to a sown bed — dig there for a mole; else sit a while.
-            const atBed = d.mode === "run" && beds().some((b) => b.crop && Math.hypot(b.x - d.x, b.y - d.y) < 260);
-            (d.mode = atBed ? "dig" : "sit"), (d.until = now + (atBed ? 2200 : 1500 + Math.random() * 3000));
-          }
+          if (follow(d, d.mode === "walk" ? 2 : 3.4)) (d.mode = d.mode === "run" ? "dig" : "sit"), (d.until = now + (d.mode === "dig" ? 3000 : 1500 + Math.random() * 2500));
         } else if (now > d.until) {
-          // Sometimes a run to a sown bed anywhere; else a trot about the garden.
-          const sown = beds().filter((b) => b.crop);
-          let to = null;
-          if (sown.length && Math.random() < 0.35) {
-            const b = sown[Math.floor(Math.random() * sown.length)];
-            to = roamSpot({ x: b.x, y: b.y + 50 }, null, 120, () => true, true);
-            if (to && !wayClear(d.x, d.y, to[0], to[1], null, true)) to = null;
-          }
-          if (to) d.mode = "run";
-          // Its rounds: mostly a long way across the yard, along the paths between the beds and the buildings.
-          else (to = roamSpot(d, null, Math.random() < 0.1 ? 400 : 0, () => true, true)), (d.mode = "walk");
-          if (to) [d.tx, d.ty] = to;
-          else (d.mode = "sit"), (d.until = now + 1000);
+          // Dug the mole out: it is gone.
+          if (d.pest) catchPest(d.pest), (d.pest = null);
+          // A mole first; else now and then a run to a sown bed to dig, else a round to a far point of the garden.
+          const p = takePest(d, "mole"),
+            dig = !p && beds().some((b) => b.crop) && Math.random() < 0.3,
+            to = p ? null : dig ? bedGoal(d, 1) : freeGoal();
+          if (p) toPest(d, p), (d.mode = "run");
+          else if (to) walkTo(d, ...to), (d.mode = dig ? "run" : "walk");
+          else d.until = now + 1000;
         }
-        // The view by the way it goes (down the screen is toward the viewer); standing, it keeps the last one.
-        if (d.mode === "walk" || d.mode === "run") d.view = viewOf(d.tx - d.x, d.ty - d.y);
         const moving = d.mode === "walk" || d.mode === "run",
-          col = moving ? 1 + (Math.floor(now / (d.mode === "run" ? 80 : 140) + d.ph) % 4) : d.mode === "dig" ? (Math.floor(now / 300) % 2 ? 5 : 0) : 0;
-        g.save();
-        g.translate(d.x, d.y);
-        if (d.dir < 0) g.scale(-1, 1);
-        g.drawImage(img, col * DOG_W, (d.view ?? 2) * DOG_H, DOG_W, DOG_H, -DOG_W / 2, -DOG_FOOT, DOG_W, DOG_H);
-        g.restore();
-        // Dirt flying while it digs.
-        if (d.mode === "dig") {
-          g.fillStyle = "#5a3a1e";
-          for (let i = 0; i < 4; i++) {
-            const t = (now / 400 + i / 4 + d.ph) % 1,
-              px = d.x - d.dir * (14 + t * 40) + (i - 1.5) * 6,
-              py = d.y - 6 - Math.sin(t * Math.PI) * 30;
-            g.beginPath();
-            g.arc(px, py, 3.5, 0, Math.PI * 2);
-            g.fill();
+          col = moving ? 1 + (Math.floor(now / (d.mode === "run" ? 80 : 120) + d.ph) % 4) : d.mode === "dig" ? (Math.floor(now / 300) % 2 ? 5 : 0) : 0,
+          { x, y, dir, view, mode, ph } = d;
+        paint(y, () => {
+          g.save();
+          g.translate(x, y);
+          if (dir < 0) g.scale(-1, 1);
+          g.drawImage(img, col * DOG_W, (view ?? 2) * DOG_H, DOG_W, DOG_H, -DOG_W / 2, -DOG_FOOT, DOG_W, DOG_H);
+          g.restore();
+          // Dirt flying while it digs.
+          if (mode === "dig") {
+            g.fillStyle = "#5a3a1e";
+            for (let i = 0; i < 4; i++) {
+              const t = (now / 400 + i / 4 + ph) % 1,
+                px = x - dir * (14 + t * 40) + (i - 1.5) * 6,
+                py = y - 6 - Math.sin(t * Math.PI) * 30;
+              g.beginPath();
+              g.arc(px, py, 3.5, 0, Math.PI * 2);
+              g.fill();
+            }
           }
-        }
+        });
       }
     }
   }
@@ -1610,10 +1714,12 @@
   const falcons = new Map(); // object → [{ x, y, alt, vx, vy, tx, ty, mode, until, ph }]
   function falconAim(f, o) {
     // A dive at a pest bird, sometimes; else anywhere over the garden.
-    const birds = state.pests.filter((p) => p.kind === "bird").map(pestPlace).filter(Boolean);
-    if (birds.length && Math.random() < 0.3) {
-      const [x, y] = birds[Math.floor(Math.random() * birds.length)];
-      return [x, y, "dive"];
+    // A bird on a bed: the falcon goes for it (one falcon a bird) and it flies away.
+    const p = takePest(f, "bird"),
+      at = p && pestPlace(p);
+    if (at) {
+      f.pest = p;
+      return [at[0], at[1], "dive"];
     }
     return [WORLD.x0 + 200 + Math.random() * (WORLD.x1 - WORLD.x0 - 400), WORLD.y0 + 200 + Math.random() * (WORLD.y1 - WORLD.y0 - 400), "fly"];
   }
@@ -1652,6 +1758,7 @@
         const wantAlt = f.mode === "dive" ? Math.min(FAL_ALT, d * 0.5) + 20 : home ? Math.min(FAL_ALT, d * 0.6) : FAL_ALT;
         f.alt += (wantAlt - f.alt) * 0.03;
         if (d < 60) {
+          if (f.pest) catchPest(f.pest), (f.pest = null);
           if (home) {
             (f.mode = "in"), (f.until = now + 6000 + Math.random() * 8000);
             continue;
