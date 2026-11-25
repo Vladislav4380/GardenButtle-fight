@@ -350,7 +350,7 @@
 
   // ---------- Pictures ----------
   const pic = {};
-  const ASSET_V = "20261125e"; // raise when pictures are redrawn under the same names
+  const ASSET_V = "20261125f"; // raise when pictures are redrawn under the same names
   for (const name of [...new Set(Object.values(KINDS).filter((k) => k.pic).map((k) => k.pic)), ...STARTERS.flatMap((id) => [1, 2, 3].map((n) => `w-${id}-${n}`)), "tile-dirt", "tile-grass", "tile-grass2", "tile-dirt-stones", "tile-path", "tree", "bush-round", "hen", "dog", "duck", "falcon", "falcon-perched"]) {
     pic[name] = new Image();
     // A version on the address, so a picture redrawn under the same name is not taken from an old cache; a picture
@@ -1438,7 +1438,8 @@
     HEN_FOOT = 114,
     HEN_K = 0.58, // a hen is smaller than the dog
     // dog.png (25.11.2026): 5 views × 6 frames, 140×160 cells, the feet at y 154. Rows: toward the viewer, ¾ toward
-    // (facing right), side (right), ¾ away (right), away; columns: stand, 4 trot frames, dig. Facing left is mirrored.
+    // (facing right), side (right), ¾ away (right), away; columns 0–3 a walk cycle (0 also the stand), 5 dig. Each
+    // frame keeps its place in its cell as drawn, so the walk does not jitter. Facing left is mirrored.
     DOG_W = 140,
     DOG_H = 160,
     DOG_FOOT = 154,
@@ -1821,7 +1822,8 @@
           else (d.until = now + 1000), p && claimed.delete(p);
         }
         const moving = d.mode === "walk" || d.mode === "run",
-          col = moving ? 1 + (Math.floor(now / (d.mode === "run" ? 80 : 120) + d.ph) % 4) : d.mode === "dig" ? (Math.floor(now / 300) % 2 ? 5 : 0) : 0,
+          // The walk is the row's first four frames, one full step cycle (Vlad, 25.11.2026); the dig is the last one.
+          col = moving ? Math.floor(now / (d.mode === "run" ? 90 : 130) + d.ph) % 4 : d.mode === "dig" ? (Math.floor(now / 300) % 2 ? 5 : 0) : 0,
           { x, y, dir, view, mode, ph } = d;
         paint(yd && (d.home || d.leaving || d.coming) && y < o.y + 10 ? o.y + 0.5 : y, () => {
           g.save();
