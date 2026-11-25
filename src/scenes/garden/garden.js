@@ -56,7 +56,7 @@
   const KINDS = {
     bed: { name: "Грядка", pic: "bed-empty", foot: [172, 150], price: 50, fixed: true },
     // The barracks (the armory's picture): fighters are made here from the harvest and wait for battle, no limit.
-    armory: { name: "Казарма", pic: "gathering-post", foot: [150, 130], price: 200, unique: true, fixed: true, opens: "barracks" },
+    armory: { name: "Сборный пункт", pic: "gathering-post", foot: [150, 130], price: 200, unique: true, fixed: true, opens: "barracks" },
     // The barn: what was grown (the harvest), by crop.
     barn: { name: "Амбар", pic: "barn", size: [290, 290], foot: [125, 95], price: 200, unique: true, fixed: true, opens: "barn" },
     "market-tent": { name: "Базар", pic: "bazaar-stall", foot: [140, 110], price: 150, unique: true, fixed: true, opens: "bazaar" },
@@ -2079,7 +2079,7 @@
     const n = Object.values(state.barn).reduce((a, b) => a + b, 0);
     if (n >= 6) return (state.tut = 0), save();
     e.preventDefault();
-    say(`Для боя нужно 6 бойцов, в казарме ${n}. Соберите урожай и закиньте его в Казарму.`);
+    say(`Для боя нужно 6 бойцов, в Сборном пункте ${n}. Соберите урожай и закиньте его в Сборный пункт.`);
   });
 
   // ---------- Panels ----------
@@ -2126,12 +2126,12 @@
   // The barn: the harvest by crop. Fighters are made of it in the barracks; orders take it too.
   function barnCard() {
     show(
-      `<h3><img src="/assets/garden/icon-barn.png" alt="">Амбар</h3><p>Здесь лежит собранный урожай. Из него в Казарме делают бойцов; его же просят заказы на доске.</p>
+      `<h3><img src="/assets/garden/icon-barn.png" alt="">Амбар</h3><p>Здесь лежит собранный урожай. Из него в Сборном пункте делают бойцов; его же просят заказы на доске.</p>
       ${Object.keys(CROPS)
         .filter((id) => opened(id) || state.crops[id] > 0)
         .map((id) => `<div class="row">${faceImg(id)}<div class="what"><b>${CROPS[id].name}</b><small>растёт ${clock(CROPS[id].grow * MINUTE)} · на бойца ${fighterCost(id)}</small></div><span class="n">${state.crops[id] || 0}</span></div>`)
         .join("")}
-      <button class="tobazaar" data-do="tobarracks">⚔ В Казарму — делать бойцов</button>`,
+      <button class="tobazaar" data-do="tobarracks">⚔ В Сборный пункт — делать бойцов</button>`,
     );
   }
   // The barracks' window: harvest is put in by crop; each full basket (the threshold) becomes a fighter, the extra
@@ -2151,7 +2151,7 @@
     };
     const army = Object.values(state.barn).reduce((a, b) => a + b, 0);
     show(
-      `<h3><img src="/assets/garden/obj/gathering-post.png" alt="">Казарма</h3><p>Закиньте урожай из амбара — когда корзина полна, выходит боец; лишнее идёт на следующего, недогруженное можно вернуть (↩). Бойцов в казарме сколько угодно, в бой берут отсюда. Сейчас: ${army}.</p>
+      `<h3><img src="/assets/garden/obj/gathering-post.png" alt="">Сборный пункт</h3><p>Закиньте урожай из амбара — когда корзина полна, выходит боец; лишнее идёт на следующего, недогруженное можно вернуть (↩). Бойцов в Сборном пункте сколько угодно, в бой берут отсюда. Сейчас: ${army}.</p>
       ${Object.keys(CROPS)
         .filter((id) => opened(id) || state.crops[id] > 0 || state.barn[id] > 0 || state.load[id] > 0)
         .map(row)
@@ -2208,10 +2208,10 @@
         )
         .join("")
               : bazaarTab === "fighters"
-                ? `<p>Готовые бойцы от Базара — сразу в Казарму. Дороже, чем вырастить самому.</p>` +
+                ? `<p>Готовые бойцы от Базара — сразу в Сборный пункт. Дороже, чем вырастить самому.</p>` +
                   STARTERS.map(
                     (id) =>
-                      `<div class="row">${faceImg(id)}<div class="what"><b>${CROPS[id].name}</b><small>${CROPS[id].words} · в казарме ${state.barn[id] || 0}</small></div>
+                      `<div class="row">${faceImg(id)}<div class="what"><b>${CROPS[id].name}</b><small>${CROPS[id].words} · в Сборном пункте ${state.barn[id] || 0}</small></div>
         <button class="buy" data-do="buyf" data-arg="${id}" ${state.gold < buyFighterPrice(id) ? "disabled" : ""}>${goldTag(buyFighterPrice(id))}</button></div>`,
                   ).join("")
                 : bazaarTab === "sell"
@@ -2229,7 +2229,7 @@
                       .filter((id) => state.barn[id] > 0)
                       .map(
                         (id) =>
-                          `<div class="row">${faceImg(id)}<div class="what"><b>${CROPS[id].name}</b><small>в казарме ${state.barn[id]}</small></div>
+                          `<div class="row">${faceImg(id)}<div class="what"><b>${CROPS[id].name}</b><small>в Сборном пункте ${state.barn[id]}</small></div>
         <button class="buy" data-do="sellf" data-arg="${id}">+${sellFighterPrice(id)}</button></div>`,
                       )
                       .join("")
@@ -2455,7 +2455,7 @@
       if (state.gold < p) return say("Не хватает золота.");
       state.gold -= p;
       state.barn[arg] = (state.barn[arg] || 0) + 1;
-      say(`Куплен боец: ${CROPS[arg].name.toLowerCase()} — он в Казарме.`);
+      say(`Куплен боец: ${CROPS[arg].name.toLowerCase()} — он в Сборном пункте.`);
       save();
       return show_(bazaarCard);
     }
@@ -2860,7 +2860,7 @@
     1: "Хранитель: посади семена — нажми на пустую грядку и выбери семя",
     2: "Хранитель: растёт! Первый урожай созреет за минуту-другую",
     3: "Хранитель: созрело — нажми на грядку и на корзину",
-    4: "Хранитель: отнеси урожай в Казарму — нажми на неё и «Всё»",
+    4: "Хранитель: отнеси урожай в Сборный пункт — нажми на него и «Всё»",
     5: "Хранитель: отряд готов! Жми «⚔ В бой»",
   };
   function stepTut() {
@@ -2997,7 +2997,7 @@
     open(() =>
       show(
         `<div class="keeper"><img src="/assets/ui/avatars/${face}-preview.webp" alt=""><div><h3>Добро пожаловать в огород${p?.name ? `, ${p.name}` : ""}!</h3>
-        <p>Вот мой сундук: в нём по семени каждой из шести культур. Посади их — первый урожай созреет быстро. Урожай отнесём в Казарму: из него выйдут бойцы, и сразу в бой!</p>
+        <p>Вот мой сундук: в нём по семени каждой из шести культур. Посади их — первый урожай созреет быстро. Урожай отнесём в Сборный пункт: из него выйдут бойцы, и сразу в бой!</p>
         <p class="seedsline">${STARTERS.map((id) => faceImg(id)).join("")}</p></div></div>`,
       ),
     );

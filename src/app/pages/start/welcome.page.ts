@@ -32,7 +32,7 @@ export class WelcomePage {
   private readonly router = inject(Router);
   readonly cards = [
     { image: 'assets/ui/welcome/grow.webp', title: 'Выращивай', text: 'Бойцы растут на грядках: посади семя — собери отряд.' },
-    { image: 'assets/ui/welcome/team.png', title: 'Собирай отряд', text: 'Шесть бойцов из своей казармы. Разные герои — сильнее бонусы.' },
+    { image: 'assets/ui/welcome/team.png', title: 'Собирай отряд', text: 'Шесть бойцов из своего Сборного пункта. Разные герои — сильнее бонусы.' },
     { image: 'assets/ui/welcome/battle.png', title: 'Сражайся', text: 'Бой честный: у всех одинаковые бойцы. Решают тактика и твой огород.' },
   ];
   start(): void {

@@ -97,7 +97,7 @@ export class DashboardPage implements OnInit, OnDestroy {
     this.teamCard = {
       title: 'АРМИЯ',
       iconSrc: 'assets/ui/hud/hud-battle-swords.png',
-      summaryText: `В казарме ${s.army}`,
+      summaryText: `В Сборном пункте ${s.army}`,
       members:
         s.army >= 6 && top.length === 3
           ? top.map(([crop, n], i) => ({ id: crop, slot: i + 1, state: 'empty', imageUrl: warrior(crop, 3), statusText: `${NAMES[crop] || crop} ×${n}` }))
