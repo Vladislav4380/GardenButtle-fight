@@ -90,9 +90,11 @@
     // No pictures yet either: drawn by code as a coloured board with a mark and a name.
     // Beetle protection (pictures of 25.11.2026; not yet offered in the shop — their place in the levels is to come):
     // hens (how many) come with them and roam the garden.
-    "chicken-coop": { name: "Курятник", pic: "chicken-coop", foot: [110, 70], price: 300, fixed: true, hens: 2 },
-    "poultry-house": { name: "Птичник", pic: "poultry-house", sc: 0.78, foot: [230, 90], price: 800, fixed: true, hens: 3 },
-    "poultry-farm": { name: "Птицеферма", pic: "poultry-farm", sc: 0.8, foot: [300, 120], price: 2000, fixed: true, hens: 4 },
+    // Redrawn 25.11.2026 with an open yard: yard — its floor [x0, y0, x1, y1], gate — the opening's middle at the
+    // front [x, y], in the picture's own pixels. Half the hens stay in the yard; the rest go out through the gate.
+    "chicken-coop": { name: "Курятник", pic: "chicken-coop", sc: 0.8, foot: [151, 62], price: 300, fixed: true, hens: 2, yard: [65, 200, 315, 300], gate: [190, 328] },
+    "poultry-house": { name: "Птичник", pic: "poultry-house", sc: 0.94, foot: [195, 70], price: 800, fixed: true, hens: 3, yard: [75, 220, 410, 320], gate: [247, 372] },
+    "poultry-farm": { name: "Птицеферма", pic: "poultry-farm", sc: 1.02, foot: [236, 81], price: 2000, fixed: true, hens: 4, yard: [80, 260, 540, 370], gate: [300, 428] },
     // Mole protection (pictures of 25.11.2026; not yet offered in the shop): dogs (how many) come with them, roam the
     // garden and dig for moles at sown beds.
     "dog-kennel": { name: "Будка с собакой", pic: "dog-kennel", sc: 1.45, foot: [70, 50], price: 300, fixed: true, dogs: 1 },
@@ -1598,16 +1600,59 @@
   }
   let zq = null; // while drawing: the animals, to be drawn among the objects by where they stand
   const paint = (y, fn) => (zq ? zq.push({ y, draw: fn }) : fn());
+  // A coop's yard in the world: its floor and the gate (just inside and just outside it).
+  function yardOf(o) {
+    const k = KINDS[o.kind],
+      [l, t] = drawBox(o),
+      sc = k.sc || 1,
+      [x0, y0, x1, y1] = k.yard,
+      gx = l + k.gate[0] * sc;
+    return { x0: l + x0 * sc, y0: t + y0 * sc, x1: l + x1 * sc, y1: t + y1 * sc, gin: [gx, t + (y1 - 8) * sc], gout: [gx, o.y + 46] };
+  }
+  const inYard = (yd) => [yd.x0 + Math.random() * (yd.x1 - yd.x0), yd.y0 + Math.random() * (yd.y1 - yd.y0)];
   function drawHens(now) {
     const img = pic.hen;
     if (!img?.naturalWidth) return;
     for (const o of state.objects) {
       const k = KINDS[o.kind];
       if (!k.hens || o === ghost?.moving) continue;
-      for (const h of herdOf(hens, o, k.hens, "idle")) {
+      const yd = k.yard && yardOf(o);
+      let herd = hens.get(o);
+      if (yd && (!herd || herd.ox !== o.x || herd.oy !== o.y)) {
+        // In a coop with a yard all start in the yard; every second one is a wanderer that goes out now and then.
+        herd = Array.from({ length: k.hens }, (_, i) => {
+          const [x, y] = inYard(yd);
+          return { x, y, tx: x, ty: y, mode: "idle", until: now + Math.random() * 3000, dir: Math.random() < 0.5 ? -1 : 1, ph: Math.random() * 10, home: true, roamer: i % 2 === 1 };
+        });
+        (herd.ox = o.x), (herd.oy = o.y);
+        hens.set(o, herd);
+      }
+      for (const h of yd ? herd : herdOf(hens, o, k.hens, "idle")) {
         if (h.mode === "walk") {
-          if (follow(h, 1.5)) (h.mode = "peck"), (h.until = now + (h.pest ? 1800 : 4000 + Math.random() * 4000));
+          if (follow(h, 1.5)) {
+            if (h.leaving) (h.leaving = false), (h.home = false), (h.trips = 2 + Math.floor(Math.random() * 3)), (h.until = 0), (h.mode = "idle");
+            else if (h.coming) (h.coming = false), (h.home = true), (h.until = now + 15000 + Math.random() * 15000), (h.mode = "idle");
+            else (h.mode = "peck"), (h.until = now + (h.pest ? 1800 : 4000 + Math.random() * 4000));
+          }
+        } else if (yd && h.home) {
+          // In the yard: a few steps about it; a wanderer goes out through the gate when it has been in a while.
+          if (now > h.until) {
+            if (h.roamer && h.until && Math.random() < 0.35) {
+              h.path = [yd.gin, yd.gout];
+              [h.tx, h.ty] = h.path[0];
+              (h.mode = "walk"), (h.leaving = true);
+            } else {
+              h.path = [inYard(yd)];
+              [h.tx, h.ty] = h.path[0];
+              h.mode = "walk";
+            }
+          }
+        } else if (yd && !h.home && !h.pest && h.trips <= 0 && now > h.until) {
+          // Back home: to the gate outside, in through it, into the yard.
+          if (walkTo(h, ...yd.gout)) h.path.push(yd.gin, inYard(yd)), (h.mode = "walk"), (h.coming = true);
+          else h.until = now + 1000;
         } else if (now > h.until) {
+          if (h.trips) h.trips--;
           // Pecked a beetle off its bed: it is gone.
           if (h.pest) catchPest(h.pest), (h.pest = null);
           const p = takePest(h, "bug"),
@@ -1618,7 +1663,7 @@
         }
         const col = h.mode === "walk" ? 1 + (Math.floor(now / 100 + h.ph) % 4) : h.mode === "peck" ? (Math.floor(now / 260 + h.ph) % 3 ? 5 : 0) : 0,
           { x, y, dir, view } = h;
-        paint(y, () => {
+        paint(yd && (h.home || h.leaving || h.coming) && y < o.y + 10 ? o.y + 0.5 : y, () => {
           g.save();
           g.translate(x, y);
           if (dir < 0) g.scale(-1, 1);
