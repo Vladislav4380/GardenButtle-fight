@@ -1322,7 +1322,11 @@
   // Frames: hen.png 96-px cells facing left (row 0: 0–4 walk, 5 peck); dog.png 112-px cells facing right (row 0 walk,
   // row 1 run, row 2 dig 0–1 and sit 2–3); duck.png 96-px cells facing right (row 0 walk, row 1 swim, row 2 eat).
   const HEN_CELL = 96,
-    DOG_CELL = 112,
+    // dog.png (25.11.2026): 5 views × 6 frames, 140×160 cells, the feet at y 154. Rows: toward the viewer, ¾ toward
+    // (facing right), side (right), ¾ away (right), away; columns: stand, 4 trot frames, dig. Facing left is mirrored.
+    DOG_W = 140,
+    DOG_H = 160,
+    DOG_FOOT = 154,
     DUCK_CELL = 96,
     DUCK_REACH = 650;
   // Is a ground point clear of every building and decoration (their pictures), but for `own`?
@@ -1396,6 +1400,11 @@
     if (Math.abs(dx) > 0.5) a.dir = dx < 0 ? -1 : 1;
     return false;
   }
+  // Of five views (toward, ¾ toward, side, ¾ away, away) the one for a way (dx, dy) on the screen.
+  function viewOf(dx, dy) {
+    const a = (Math.atan2(dy, Math.abs(dx)) * 180) / Math.PI;
+    return a > 62 ? 0 : a > 22 ? 1 : a > -22 ? 2 : a > -62 ? 3 : 4;
+  }
   function sprite(img, cell, col, row, a, flip) {
     g.save();
     g.translate(a.x, a.y);
@@ -1445,16 +1454,22 @@
           if (sown.length && Math.random() < 0.35) {
             const b = sown[Math.floor(Math.random() * sown.length)];
             to = roamSpot({ x: b.x, y: b.y + 50 }, null, 120, () => true);
-            if (to && !(SIDE(to[0] - d.x, to[1] - d.y) && wayClear(d.x, d.y, to[0], to[1], null))) to = null;
+            if (to && !wayClear(d.x, d.y, to[0], to[1], null)) to = null;
           }
           if (to) d.mode = "run";
-          else (to = roamSpot(d, null, Math.random() < 0.5 ? 400 : 0)), (d.mode = "walk");
+          else (to = roamSpot(d, null, Math.random() < 0.5 ? 400 : 0, () => true)), (d.mode = "walk");
           if (to) [d.tx, d.ty] = to;
           else (d.mode = "sit"), (d.until = now + 1000);
         }
-        const row = d.mode === "walk" ? 0 : d.mode === "run" ? 1 : 2,
-          col = d.mode === "walk" ? Math.floor(now / 130 + d.ph) % 4 : d.mode === "run" ? Math.floor(now / 90 + d.ph) % 4 : d.mode === "dig" ? Math.floor(now / 160) % 2 : 2 + (Math.floor(now / 1400 + d.ph) % 2);
-        sprite(img, DOG_CELL, col, row, d, d.dir < 0);
+        // The view by the way it goes (down the screen is toward the viewer); standing, it keeps the last one.
+        if (d.mode === "walk" || d.mode === "run") d.view = viewOf(d.tx - d.x, d.ty - d.y);
+        const moving = d.mode === "walk" || d.mode === "run",
+          col = moving ? 1 + (Math.floor(now / (d.mode === "run" ? 80 : 140) + d.ph) % 4) : d.mode === "dig" ? (Math.floor(now / 300) % 2 ? 5 : 0) : 0;
+        g.save();
+        g.translate(d.x, d.y);
+        if (d.dir < 0) g.scale(-1, 1);
+        g.drawImage(img, col * DOG_W, (d.view ?? 2) * DOG_H, DOG_W, DOG_H, -DOG_W / 2, -DOG_FOOT, DOG_W, DOG_H);
+        g.restore();
         // Dirt flying while it digs.
         if (d.mode === "dig") {
           g.fillStyle = "#5a3a1e";
