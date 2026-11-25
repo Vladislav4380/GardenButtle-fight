@@ -137,6 +137,11 @@
     "windmill": { name: "Ветряк", pic: "windmill", sc: 0.51, foot: [120, 60], price: 0, fixed: true },
     "solar-station": { name: "Солнечная станция", pic: "solar-station", sc: 0.59, foot: [264, 51], price: 0, fixed: true },
     "biogas": { name: "Биогазовая установка", pic: "biogas", sc: 0.649, foot: [247, 79], price: 0, fixed: true },
+    // Construction sites (sheet 16, 25.11.2026): to stand in a building's place while it is built or upgraded — small,
+    // medium, large by the building's size. Build timers are not in the game yet: on the test shelf to look at.
+    "site-small": { name: "Стройка (малая)", pic: "site-small", sc: 0.79, foot: [145, 122], price: 0, fixed: true },
+    "site-medium": { name: "Стройка (средняя)", pic: "site-medium", sc: 0.745, foot: [260, 133], price: 0, fixed: true },
+    "site-large": { name: "Стройка (большая)", pic: "site-large", sc: 0.709, foot: [393, 183], price: 0, fixed: true },
     "order-board": { name: "Доска заказов", pic: "order-board", foot: [70, 30], price: 30, unique: true, opens: "orders", level: 2 },
     // The gardener's dwelling, better with the gardener's glory: one on the plot, a new one replaces the old.
     "home-1": { name: "Палатка", emoji: "⛺", box: "#8a6d3b", foot: [90, 60], price: 0, dwelling: 1, size: [190, 160] },
@@ -154,6 +159,9 @@
   // What each building does, in plain words (shown in its card; Vlad reviews them in docs\Описания зданий.md):
   // [text, works yet, chain, step, steps].
   const ABOUT = {
+    "site-small": ["Здесь строится небольшое здание. Когда стройка закончится, на этом месте появится постройка.", false, null, 0, 0],
+    "site-medium": ["Здесь строится или улучшается здание среднего размера.", false, null, 0, 0],
+    "site-large": ["Здесь строится или улучшается большое здание.", false, null, 0, 0],
     "windmill": ["Ветер крутит колесо и качает воду в бочку для полива.", false, "Энергия", 0, 0],
     "solar-station": ["Солнечные панели дают энергию для машин и насосов в огороде.", false, "Энергия", 0, 0],
     "biogas": ["Из ботвы и сорняков получается газ и удобрение.", false, "Энергия", 0, 0],
@@ -357,6 +365,7 @@
     // that fails is asked for once more, then reported (the object is drawn as a plain board meanwhile).
     pic[name].onerror = function () {
       if (!this.retried) return (this.retried = true), (this.src = `/assets/garden/obj/${name}.png?v=${ASSET_V}-${Date.now()}`);
+      this.failed = true;
       console.warn(`[garden] picture not loaded: ${name}`);
     };
     pic[name].src = `/assets/garden/obj/${name}.png?v=${ASSET_V}`;
@@ -1265,8 +1274,9 @@
     if (KINDS[o.kind].emoji) return drawStandIn(o, alpha, glow, now);
     const name = picOf(o),
       raw = pic[name];
-    // A picture not (yet) there: a plain board with the name, so the object is never invisible.
-    if (!raw?.complete || !raw.naturalWidth) return o.kind === "bed" ? undefined : drawMissing(o, alpha);
+    // A picture that failed to load: a plain board with the name, so the object is never invisible (while it is
+    // still loading, nothing).
+    if (!raw?.complete || !raw.naturalWidth) return raw?.failed && o.kind !== "bed" ? drawMissing(o, alpha) : undefined;
     // Buildings and decorations stand with their shadows (baked once).
     const img = litSprite(`o:${name}`, raw, o.kind === "bed" ? 0 : (KINDS[o.kind].foot0 || KINDS[o.kind].foot)[0] * 2.3, o.kind !== "bed");
     if (!img) return;
@@ -3479,7 +3489,7 @@
   // ---------- The drawer: drag an object out of it onto the field ----------
   // Pressing an object in the drawer takes it in hand; it follows the finger over the field; let go on free ground
   // and it is bought and placed; let go over the drawer, or where it does not fit, and it is put back.
-  const TEST_KINDS = ["well", "well-pump", "water-tower", "drip-irrigation", "greenhouse", "greenhouse-heated", "orangery", "compost-pit", "compost-yard", "fertilizer-shop", "agro-workshop", "beehive", "apiary", "apiary-large", "scarecrow", "wind-rattle", "falcon-yard", "chicken-coop", "poultry-house", "poultry-farm", "duck-pond", "duck-farm", "dog-kennel", "kennel-yard", "dog-training", "laboratory", "breeding-station", "genetic-lab", "fruit-nursery", "tool-shed", "workshop", "machine-station", "gardener-hut", "gnome-house", "gnome-village", "windmill", "solar-station", "biogas", "order-board"];
+  const TEST_KINDS = ["well", "well-pump", "water-tower", "drip-irrigation", "greenhouse", "greenhouse-heated", "orangery", "compost-pit", "compost-yard", "fertilizer-shop", "agro-workshop", "beehive", "apiary", "apiary-large", "scarecrow", "wind-rattle", "falcon-yard", "chicken-coop", "poultry-house", "poultry-farm", "duck-pond", "duck-farm", "dog-kennel", "kennel-yard", "dog-training", "laboratory", "breeding-station", "genetic-lab", "fruit-nursery", "tool-shed", "workshop", "machine-station", "gardener-hut", "gnome-house", "gnome-village", "windmill", "solar-station", "biogas", "site-small", "site-medium", "site-large", "order-board"];
   const SHELVES = [
     ["Грядки", ["bed"]],
     ["Жилище", ["home-1", "home-2", "home-3", "home-4", "home-5"]],
