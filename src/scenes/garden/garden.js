@@ -56,15 +56,15 @@
   const KINDS = {
     bed: { name: "Грядка", pic: "bed-empty", foot: [172, 150], price: 50, fixed: true },
     // The barracks (the armory's picture): fighters are made here from the harvest and wait for battle, no limit.
-    armory: { name: "Сборный пункт", pic: "gathering-post", foot: [150, 130], price: 200, unique: true, fixed: true, opens: "barracks" },
+    armory: { name: "Сборный пункт", pic: "gathering-post", sc: 1.178, foot: [150, 130], price: 200, unique: true, fixed: true, opens: "barracks" },
     // The barn: what was grown (the harvest), by crop.
     barn: { name: "Амбар", pic: "barn", size: [290, 290], foot: [125, 95], price: 200, unique: true, fixed: true, opens: "barn" },
-    "market-tent": { name: "Базар", pic: "bazaar-stall", foot: [140, 110], price: 150, unique: true, fixed: true, opens: "bazaar" },
+    "market-tent": { name: "Базар", pic: "bazaar-stall", sc: 1.277, foot: [140, 110], price: 150, unique: true, fixed: true, opens: "bazaar" },
     well: { name: "Колодец", pic: "well", foot: [80, 70], price: 100, fixed: true, level: 2 },
     // Studies new crops (their seeds then come to the bazaar); from garden level 3. The study itself is still to come.
     // The seed lab (sheet 10, third try 25.11.2026: a building with a glass dome and flasks): step 1 of 3 — breeding station and genetic lab follow.
-    laboratory: { name: "Лаборатория", pic: "seed-lab-v2", sc: 0.8, foot: [149, 83], price: 500, unique: true, fixed: true, level: 3, opens: "lab" },
-    "trade-stall": { name: "Прилавок", pic: "trade-stall", foot: [105, 80], price: 120, fixed: true, level: 3 },
+    laboratory: { name: "Лаборатория", pic: "seed-lab-v2", sc: 0.643, foot: [149, 83], price: 500, unique: true, fixed: true, level: 3, opens: "lab" },
+    "trade-stall": { name: "Прилавок", pic: "trade-stall", sc: 1.129, foot: [105, 80], price: 120, fixed: true, level: 3 },
     palisade: { name: "Частокол", pic: "palisade", foot: [135, 30], price: 10 },
     "palisade-corner": { name: "Угол частокола", pic: "palisade-corner", foot: [65, 50], price: 10 },
     gate: { name: "Ворота", pic: "gate", foot: [115, 30], price: 30 },
@@ -93,36 +93,36 @@
     // hens (how many) come with them and roam the garden.
     // Redrawn 25.11.2026 with an open yard: yard — its floor [x0, y0, x1, y1], gate — the opening's middle at the
     // front [x, y], in the picture's own pixels. Half the hens stay in the yard; the rest go out through the gate.
-    "chicken-coop": { name: "Курятник", pic: "chicken-coop", sc: 0.87, foot: [137, 85], price: 300, fixed: true, hens: 2, yard: [45, 270, 300, 375], gate: [170, 452] },
-    "poultry-house": { name: "Птичник", pic: "poultry-house", sc: 0.77, foot: [239, 89], price: 800, fixed: true, hens: 3, yard: [55, 265, 555, 380], gate: [297, 488] },
-    "poultry-farm": { name: "Птицеферма", pic: "poultry-farm", sc: 0.78, foot: [318, 106], price: 2000, fixed: true, hens: 4, yard: [50, 370, 740, 480], gate: [390, 582] },
+    "chicken-coop": { name: "Курятник", pic: "chicken-coop", sc: 0.665, foot: [137, 85], price: 300, fixed: true, hens: 2, yard: [45, 270, 300, 375], gate: [170, 452] },
+    "poultry-house": { name: "Птичник", pic: "poultry-house", sc: 0.621, foot: [239, 89], price: 800, fixed: true, hens: 3, yard: [55, 265, 555, 380], gate: [297, 488] },
+    "poultry-farm": { name: "Птицеферма", pic: "poultry-farm", sc: 0.612, foot: [318, 106], price: 2000, fixed: true, hens: 4, yard: [50, 370, 740, 480], gate: [390, 582] },
     // Mole protection (pictures of 25.11.2026; not yet offered in the shop): dogs (how many) come with them, roam the
     // garden and dig for moles at sown beds.
     // Redrawn 25.11.2026 with an open yard (yard, gate as for the coops): some dogs stay in it, the rest go out.
-    "dog-kennel": { name: "Будка с собакой", pic: "dog-kennel-v3", sc: 0.71, foot: [146, 91], price: 300, fixed: true, dogs: 1, yard: [50, 275, 310, 390], gate: [180, 492] },
-    "kennel-yard": { name: "Псарня", pic: "kennel-yard-v3", sc: 0.78, foot: [240, 97], price: 800, fixed: true, dogs: 2, yard: [55, 290, 550, 410], gate: [302, 527] },
-    "dog-training": { name: "Кинологический центр", pic: "dog-training-v3", sc: 0.78, foot: [328, 108], price: 2000, fixed: true, dogs: 3, yard: [65, 350, 750, 460], gate: [408, 587] },
+    "dog-kennel": { name: "Будка с собакой", pic: "dog-kennel-v3", sc: 0.621, foot: [146, 91], price: 300, fixed: true, dogs: 1, yard: [50, 275, 310, 390], gate: [180, 492] },
+    "kennel-yard": { name: "Псарня", pic: "kennel-yard-v3", sc: 0.593, foot: [240, 97], price: 800, fixed: true, dogs: 2, yard: [55, 290, 550, 410], gate: [302, 527] },
+    "dog-training": { name: "Кинологический центр", pic: "dog-training-v3", sc: 0.599, foot: [328, 108], price: 2000, fixed: true, dogs: 3, yard: [65, 350, 750, 460], gate: [408, 587] },
     // Slug protection (pictures of 25.11.2026; not yet offered in the shop): ducks swim on the water (ducks: how many,
     // water: its middle and half-sizes as parts of the picture's width and height, from the bottom middle) and go out
     // to eat slugs on sown beds near by.
-    "duck-pond": { name: "Пруд с утками", pic: "duck-pond", sc: 1.05, foot: [150, 110], price: 300, fixed: true, ducks: 2, water: [0, 0.22, 0.27, 0.09] },
-    "duck-farm": { name: "Утиная ферма", pic: "duck-farm", sc: 0.9, foot: [280, 140], price: 800, fixed: true, ducks: 4, water: [-0.06, 0.29, 0.28, 0.08] },
+    "duck-pond": { name: "Пруд с утками", pic: "duck-pond", sc: 0.872, foot: [150, 110], price: 300, fixed: true, ducks: 2, water: [0, 0.22, 0.27, 0.09] },
+    "duck-farm": { name: "Утиная ферма", pic: "duck-farm", sc: 0.764, foot: [280, 140], price: 800, fixed: true, ducks: 4, water: [-0.06, 0.29, 0.28, 0.08] },
     // New buildings drawn 25.11.2026, set out to look at (no effect yet; their places in the levels are to come).
-    "well-pump": { name: "Колодец с насосом", pic: "well-pump", sc: 0.9, foot: [124, 56], price: 0, fixed: true },
-    "water-tower": { name: "Водонапорная башня", pic: "water-tower", sc: 0.95, foot: [160, 101], price: 0, fixed: true },
-    "drip-irrigation": { name: "Капельный полив", pic: "drip-irrigation", sc: 0.66, foot: [224, 101], price: 0, fixed: true },
-    "greenhouse-heated": { name: "Отапливаемая теплица", pic: "greenhouse-heated", sc: 0.85, slots: 6, speed: 1.35, opens: "greenhouse", beds: [[124, 342, 55], [221, 342, 80], [330, 342, 78], [105, 420, 88], [220, 420, 82], [332, 420, 84]], foot: [198, 93], price: 0, fixed: true },
-    "orangery": { name: "Оранжерея", pic: "orangery", sc: 1.05, slots: 8, speed: 1.6, opens: "greenhouse", beds: [[118, 386, 78], [219, 386, 76], [323, 386, 76], [429, 386, 78], [118, 462, 78], [219, 462, 76], [323, 462, 76], [429, 462, 78]], foot: [217, 101], price: 0, fixed: true },
-    "compost-pit": { name: "Компостная яма", pic: "compost-pit", sc: 1.1, foot: [76, 37], price: 0, fixed: true },
-    "compost-yard": { name: "Компостная площадка", pic: "compost-yard", sc: 1.05, foot: [157, 45], price: 0, fixed: true },
-    "fertilizer-shop": { name: "Малый цех удобрений", pic: "fertilizer-shop", sc: 0.95, foot: [176, 92], price: 0, fixed: true },
-    "agro-workshop": { name: "Агроцех", pic: "agro-workshop", sc: 0.95, foot: [241, 99], price: 0, fixed: true },
+    "well-pump": { name: "Колодец с насосом", pic: "well-pump", sc: 0.859, foot: [124, 56], price: 0, fixed: true },
+    "water-tower": { name: "Водонапорная башня", pic: "water-tower", sc: 0.712, foot: [160, 101], price: 0, fixed: true },
+    "drip-irrigation": { name: "Капельный полив", pic: "drip-irrigation", sc: 0.602, foot: [224, 101], price: 0, fixed: true },
+    "greenhouse-heated": { name: "Отапливаемая теплица", pic: "greenhouse-heated", sc: 0.668, slots: 6, speed: 1.35, opens: "greenhouse", beds: [[124, 342, 55], [221, 342, 80], [330, 342, 78], [105, 420, 88], [220, 420, 82], [332, 420, 84]], foot: [198, 93], price: 0, fixed: true },
+    "orangery": { name: "Оранжерея", pic: "orangery", sc: 0.761, slots: 8, speed: 1.6, opens: "greenhouse", beds: [[118, 386, 78], [219, 386, 76], [323, 386, 76], [429, 386, 78], [118, 462, 78], [219, 462, 76], [323, 462, 76], [429, 462, 78]], foot: [217, 101], price: 0, fixed: true },
+    "compost-pit": { name: "Компостная яма", pic: "compost-pit", sc: 1.346, foot: [76, 37], price: 0, fixed: true },
+    "compost-yard": { name: "Компостная площадка", pic: "compost-yard", sc: 1.08, foot: [157, 45], price: 0, fixed: true },
+    "fertilizer-shop": { name: "Малый цех удобрений", pic: "fertilizer-shop", sc: 0.712, foot: [176, 92], price: 0, fixed: true },
+    "agro-workshop": { name: "Агроцех", pic: "agro-workshop", sc: 0.729, foot: [241, 99], price: 0, fixed: true },
     "beehive": { name: "Улей", pic: "beehive", sc: 1.05, foot: [50, 35], price: 0, fixed: true },
-    "apiary": { name: "Пасека", pic: "apiary", sc: 0.78, foot: [154, 53], price: 0, fixed: true },
-    "apiary-large": { name: "Большая пасека", pic: "apiary-large", sc: 0.58, foot: [289, 110], price: 0, fixed: true },
+    "apiary": { name: "Пасека", pic: "apiary", sc: 1.009, foot: [154, 53], price: 0, fixed: true },
+    "apiary-large": { name: "Большая пасека", pic: "apiary-large", sc: 0.631, foot: [289, 110], price: 0, fixed: true },
     "wind-rattle": { name: "Ветряная трещотка", pic: "wind-rattle", sc: 0.56, foot: [62, 80], price: 0, fixed: true },
-    "falcon-yard": { name: "Соколиный двор", pic: "falcon-yard", sc: 1.1, falcons: 2, perches: [[293, 128], [145, 168]], foot: [200, 80], price: 0, fixed: true },
-    "fruit-nursery": { name: "Плодовый питомник", pic: "fruit-nursery-v2", sc: 0.47, foot: [360, 108], price: 0, fixed: true },
+    "falcon-yard": { name: "Соколиный двор", pic: "falcon-yard", sc: 0.892, falcons: 2, perches: [[293, 128], [145, 168]], foot: [200, 80], price: 0, fixed: true },
+    "fruit-nursery": { name: "Плодовый питомник", pic: "fruit-nursery-v2", sc: 0.459, foot: [360, 108], price: 0, fixed: true },
     // Tools and machinery (sheet 12, 25.11.2026): the shed, the workshop, the machine station (no effect yet).
     "tool-shed": { name: "Сарай", pic: "tool-shed", sc: 0.9, foot: [111, 53], price: 0, fixed: true },
     "workshop": { name: "Мастерская", pic: "workshop", sc: 0.82, foot: [210, 54], price: 0, fixed: true },
@@ -131,12 +131,12 @@
     "gardener-hut": { name: "Домик садовника", pic: "gardener-hut", sc: 0.85, foot: [124, 62], price: 0, fixed: true },
     "gnome-house": { name: "Дом гномов", pic: "gnome-house", sc: 0.82, foot: [212, 62], price: 0, fixed: true },
     "gnome-village": { name: "Посёлок гномов", pic: "gnome-village", sc: 0.82, foot: [304, 74], price: 0, fixed: true },
-    "breeding-station": { name: "Селекционная станция", pic: "breeding-station-v2", sc: 0.8, foot: [226, 87], price: 0, fixed: true },
-    "genetic-lab": { name: "Генная лаборатория", pic: "genetic-lab-v2", sc: 0.78, foot: [316, 97], price: 0, fixed: true },
+    "breeding-station": { name: "Селекционная станция", pic: "breeding-station-v2", sc: 0.646, foot: [226, 87], price: 0, fixed: true },
+    "genetic-lab": { name: "Генная лаборатория", pic: "genetic-lab-v2", sc: 0.642, foot: [316, 97], price: 0, fixed: true },
     // Energy (sheet 14, 25.11.2026): the windmill, the solar station, the biogas plant (no effect yet).
-    "windmill": { name: "Ветряк", pic: "windmill", sc: 0.87, foot: [120, 60], price: 0, fixed: true },
-    "solar-station": { name: "Солнечная станция", pic: "solar-station", sc: 0.61, foot: [264, 51], price: 0, fixed: true },
-    "biogas": { name: "Биогазовая установка", pic: "biogas", sc: 0.73, foot: [247, 79], price: 0, fixed: true },
+    "windmill": { name: "Ветряк", pic: "windmill", sc: 0.657, foot: [120, 60], price: 0, fixed: true },
+    "solar-station": { name: "Солнечная станция", pic: "solar-station", sc: 0.783, foot: [264, 51], price: 0, fixed: true },
+    "biogas": { name: "Биогазовая установка", pic: "biogas", sc: 0.649, foot: [247, 79], price: 0, fixed: true },
     "order-board": { name: "Доска заказов", pic: "order-board", foot: [70, 30], price: 30, unique: true, opens: "orders", level: 2 },
     // The gardener's dwelling, better with the gardener's glory: one on the plot, a new one replaces the old.
     "home-1": { name: "Палатка", emoji: "⛺", box: "#8a6d3b", foot: [90, 60], price: 0, dwelling: 1, size: [190, 160] },
@@ -145,7 +145,7 @@
     "home-4": { name: "Каменный дом", emoji: "🏡", box: "#6b6b70", foot: [130, 90], price: 0, dwelling: 4, size: [260, 220] },
     "home-5": { name: "Замок", emoji: "🏰", box: "#5a5f7a", foot: [150, 110], price: 0, dwelling: 5, size: [300, 260] },
     // Greenhouses hold their own beds (slots), sown in their window; under glass a crop grows `speed` times faster.
-    greenhouse: { name: "Теплица", pic: "greenhouse", foot: [130, 100], price: 800, fixed: true, max: 2, level: 4, slots: 4, speed: 1.2, opens: "greenhouse",
+    greenhouse: { name: "Теплица", pic: "greenhouse", sc: 0.788, foot: [130, 100], price: 800, fixed: true, max: 2, level: 4, slots: 4, speed: 1.2, opens: "greenhouse",
       // The beds drawn inside the picture, a slot each: [x of the middle, y of the front edge, width] in its pixels.
       beds: [[91, 240, 70], [187, 240, 70], [89, 322, 74], [188, 322, 74]] },
   };
@@ -222,7 +222,7 @@
     // and the player spreads them right and down as he likes.
     for (const [kind, x, y, flip] of [
       ["armory", -1500, -1560],
-      ["banner-stand", -1220, -1600],
+      ["banner-stand", -880, -1600],
       ["market-tent", -480, -1560],
       ["spear-rack", -1780, -1300],
       ["shield-rack", -1770, -1050],
@@ -276,7 +276,7 @@
     state.orders ||= [];
     if ((!state.newbie || state.level >= 2) && !state.objects.some((o) => o.kind === "order-board")) {
       const barn = state.objects.find((o) => o.kind === "armory");
-      state.objects.push({ kind: "order-board", x: barn ? barn.x + 300 : -1200, y: barn ? barn.y + 10 : -1550 });
+      state.objects.push({ kind: "order-board", x: barn ? barn.x + 420 : -1080, y: barn ? barn.y + 10 : -1550 });
     }
     // Gnomes are bought now (14.11.2026); a new garden, or an older save, starts with one water carrier.
     state.gnomes ||= ["water"];
