@@ -148,6 +148,50 @@
   };
   // sc: the picture drawn larger or smaller, so buildings keep one scale (25.11.2026); its footprint goes with it.
   for (const k of Object.values(KINDS)) if (k.sc) (k.foot0 = k.foot), (k.foot = k.foot.map((v) => Math.round(v * k.sc)));
+  // What each building does, in plain words (shown in its card; Vlad reviews them in docs\Описания зданий.md):
+  // [text, works yet, chain, step, steps].
+  const ABOUT = {
+    "armory": ["Собранный урожай сразу становится бойцами и ждёт здесь. Отсюда бойцы идут в бой, лишних можно продать.", true, null, 0, 0],
+    "market-tent": ["Здесь покупают семена, удобрения, гномов и готовых бойцов. Скупщик берёт лишних бойцов за золото.", true, null, 0, 0],
+    "order-board": ["Жители оставляют заказы: отдайте нужных бойцов и получите золото и опыт.", true, null, 0, 0],
+    "well": ["Вода для полива: грядки рядом поливаются сами.", false, "Вода", 1, 4],
+    "well-pump": ["Насос даёт больше воды: сами поливаются грядки на большем расстоянии.", false, "Вода", 2, 4],
+    "water-tower": ["Башня с запасом воды: сами поливаются все грядки в огороде.", false, "Вода", 3, 4],
+    "drip-irrigation": ["Трубки подают воду прямо к грядкам: политые грядки растут быстрее, поливать руками не нужно.", false, "Вода", 4, 4],
+    "greenhouse": ["Свои грядки под стеклом: всё растёт быстрее и не просит воды. Сажать и собирать — в окне теплицы.", true, "Теплицы", 1, 3],
+    "greenhouse-heated": ["Больше грядок под стеклом, с печкой: растёт ещё быстрее. Сажать и собирать — в окне теплицы.", true, "Теплицы", 2, 3],
+    "orangery": ["Самая большая теплица: больше всего грядок и самый быстрый рост.", true, "Теплицы", 3, 3],
+    "compost-pit": ["Из сорняков и ботвы получается компост — удобрение для урожая.", false, "Удобрения", 1, 4],
+    "compost-yard": ["Компоста получается больше и быстрее.", false, "Удобрения", 2, 4],
+    "fertilizer-shop": ["Делает удобрения для урожая и для роста.", false, "Удобрения", 3, 4],
+    "agro-workshop": ["Делает удобрения быстрее и больше за раз.", false, "Удобрения", 4, 4],
+    "beehive": ["Пчёлы опыляют грядки рядом: урожай немного больше.", false, "Опыление", 1, 3],
+    "apiary": ["Больше пчёл: опыляют грядки на большем расстоянии.", false, "Опыление", 2, 3],
+    "apiary-large": ["Пчёлы опыляют весь огород.", false, "Опыление", 3, 3],
+    "scarecrow": ["Птицы не садятся на грядки рядом с ним.", true, "Защита от птиц", 1, 3],
+    "wind-rattle": ["Трещит на ветру и отпугивает птиц с грядок на большем расстоянии.", false, "Защита от птиц", 2, 3],
+    "falcon-yard": ["Соколы летают над огородом и прогоняют птиц с грядок.", true, "Защита от птиц", 3, 3],
+    "chicken-coop": ["Куры ходят по огороду и склёвывают жуков с грядок.", true, "Защита от жуков", 1, 3],
+    "poultry-house": ["Больше кур: жуков с грядок склёвывают быстрее.", true, "Защита от жуков", 2, 3],
+    "poultry-farm": ["Много кур: жуки на грядках почти не задерживаются.", true, "Защита от жуков", 3, 3],
+    "duck-pond": ["Утки выходят к грядкам рядом с прудом и едят слизней. (Слизней в игре пока нет.)", true, "Защита от слизней", 1, 3],
+    "duck-farm": ["Больше уток: едят слизней на грядках рядом с фермой. (Слизней в игре пока нет.)", true, "Защита от слизней", 2, 3],
+    "bio-lab": ["Защищает все грядки от слизней.", false, "Защита от слизней", 3, 3],
+    "dog-kennel": ["Собака обходит огород и выкапывает кротов из грядок.", true, "Защита от кротов", 1, 3],
+    "kennel-yard": ["Больше собак: кротов выкапывают быстрее.", true, "Защита от кротов", 2, 3],
+    "dog-training": ["Обученные собаки: кроты в огороде почти не задерживаются.", true, "Защита от кротов", 3, 3],
+    "laboratory": ["Изучает новые культуры: их семена потом появляются на Базаре.", true, "Семена", 1, 3],
+    "breeding-station": ["Выводит новые сорта уже изученных культур.", false, "Семена", 2, 3],
+    "genetic-lab": ["Делает особые разновидности бойцов: они не сильнее, но воюют по-другому.", false, "Семена", 3, 3],
+    "fruit-nursery": ["Здесь растят саженцы плодовых деревьев.", false, "Плодовые", 1, 3],
+    "trade-stall": ["Здесь выставляют бойцов на продажу другим игрокам по своей цене.", false, null, 0, 0],
+    "tool-shed": ["Хранит инструменты: садовник работает быстрее.", false, "Инструменты и техника", 1, 3],
+    "workshop": ["Чинит и улучшает инструменты: садовник работает ещё быстрее.", false, "Инструменты и техника", 2, 3],
+    "machine-station": ["Трактор и машины: грядки засаживаются и убираются быстрее всего.", false, "Инструменты и техника", 3, 3],
+    "gardener-hut": ["Здесь живёт садовник.", false, "Помощники", 1, 3],
+    "gnome-house": ["Здесь живут гномы-помощники: можно нанять больше гномов.", false, "Помощники", 2, 3],
+    "gnome-village": ["Посёлок гномов: помощников можно нанять ещё больше.", false, "Помощники", 3, 3],
+  };
   // All prices are in tens of gold (decided 14.11.2026: the economy ×10, so earnings show in hundreds and thousands).
   for (const k of Object.values(KINDS)) if (k.price) k.price *= 10;
   // The paths left round every object, wide enough for a person.
@@ -2728,12 +2772,16 @@
     }
     const o = objectAt(sx, sy),
       opens = o && KINDS[o.kind].opens;
+    // A building's own window shows what it does on top (see show()).
+    aboutKind = o?.kind || null;
     if (opens === "shop") return toggleDrawer(true);
     if (opens === "barracks") return open(barracksCard);
     if (opens === "bazaar") return open(bazaarCard);
     if (opens === "lab") return open(labCard);
     if (opens === "orders") return open(ordersCard);
     if (opens === "greenhouse") return (greenObj = o), open(greenhouseCard);
+    // Any other building: its card — what it does, in plain words.
+    if (o && ABOUT[o.kind]) return (infoObj = o), open(infoCard);
     if (o) say(`${KINDS[o.kind].name}. ${KINDS[o.kind].fixed ? "Подержите палец, чтобы снести." : "Подержите палец, чтобы передвинуть."}`);
   }
   // A long press on an object opens a small menu of icons beside it: decor — «Передвинуть» and «Продать за N»; a bed
@@ -2932,13 +2980,35 @@
   }
   function close() {
     panel = null;
+    aboutKind = null;
     $("#sheet").hidden = true;
   }
   $("#sheet").addEventListener("click", (e) => {
     if (e.target === $("#sheet") && performance.now() - openedAt > 400) close();
   });
   const show_ = (card) => card();
+  // The building a window was opened from (by a tap on it): its description goes under the window's title.
+  let aboutKind = null,
+    infoObj = null;
+  function infoCard() {
+    const o = infoObj;
+    if (!o || !state.objects.includes(o)) return close();
+    const k = KINDS[o.kind],
+      [text, works, chain, step, steps] = ABOUT[o.kind],
+      nums = [];
+    if (k.hens) nums.push(`Кур: ${k.hens}`);
+    if (k.dogs) nums.push(`Собак: ${k.dogs}`);
+    if (k.ducks) nums.push(`Уток: ${k.ducks}`);
+    if (k.falcons) nums.push(`Соколов: ${k.falcons}`);
+    if (k.slots) nums.push(`Грядок внутри: ${k.slots}`, `растёт быстрее в ${String(k.speed).replace(".", ",")} раза`);
+    show(
+      `<h3><img src="/assets/garden/obj/${k.pic}.png" alt="" style="object-fit:contain">${k.name}</h3>${steps ? `<p><small>${chain} · ступень ${step} из ${steps}</small></p>` : ""}
+      <p>${text}${works ? "" : " <em>(пока не работает)</em>"}</p>${nums.length ? `<p><b>${nums.join(" · ")}</b></p>` : ""}
+      <p><small>${k.fixed ? "Подержите палец на здании, чтобы снести его." : "Подержите палец, чтобы передвинуть."}</small></p>`,
+    );
+  }
   function show(html) {
+    if (aboutKind && ABOUT[aboutKind] && panel !== infoCard && !KINDS[aboutKind].slots) html = html.replace("</h3>", `</h3><p>${ABOUT[aboutKind][0]}</p>`);
     const box = $("#sheet"),
       scrolled = box.firstElementChild?.scrollTop || 0;
     box.innerHTML = `<div class="card">${html}<div class="foot"><button class="back" data-do="close">← Назад</button></div></div>`;
@@ -2972,7 +3042,7 @@
         <div class="bbtns"><button class="buy" data-do="sellb" data-arg="${id}:1" ${n ? "" : "disabled"}>+${sellFighterPrice(id)}</button><button class="buy" data-do="sellb" data-arg="${id}:all" ${n ? "" : "disabled"}>Всё</button></div></div>`;
     };
     show(
-      `<h3><img src="/assets/garden/obj/gathering-post.png" alt="">Сборный пункт</h3><p>Собранный урожай сразу становится бойцами — они ждут здесь, сколько угодно. В бой берут шестерых. Сейчас: ${army}.</p>
+      `<h3><img src="/assets/garden/obj/gathering-post.png" alt="">Сборный пункт</h3><p>Бойцов здесь сколько угодно, в бой берут шестерых. Сейчас: ${army}.</p>
       ${Object.keys(CROPS)
         .filter((id) => opened(id) || state.barn[id] > 0)
         .map(row)
