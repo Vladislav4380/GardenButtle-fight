@@ -155,7 +155,6 @@
     for (const [kind, x, y, flip] of [
       ["armory", -1500, -1560],
       ["banner-stand", -1220, -1600],
-      ["barn", -900, -1560],
       ["market-tent", -480, -1560],
       ["spear-rack", -1780, -1300],
       ["shield-rack", -1770, -1050],
@@ -181,7 +180,9 @@
   function mend() {
     // The training dummy is the scarecrow now (14.11.2026): the same picture on the same spot.
     for (const o of state.objects || []) if (o.kind === "dummy") o.kind = "scarecrow";
-    state.objects = (state.objects || []).filter((o) => KINDS[o.kind]);
+    // No barn since 25.11.2026 (Vlad): the harvest goes straight into the Сборный пункт as fighters, one crop — one
+    // fighter. An older save loses the barn building; what lay in it and in the baskets becomes fighters.
+    state.objects = (state.objects || []).filter((o) => KINDS[o.kind] && o.kind !== "barn");
     for (const o of state.objects) if (o.kind === "bed" && o.crop && !CROPS[o.crop]) (o.crop = null), (o.at = 0);
     state.barn ||= {};
     for (const id of Object.keys(CROPS)) state.barn[id] ??= 0;
@@ -192,7 +193,12 @@
     // Beds (15.11.2026): six to start; one free every two levels; any more bought, each dearer than the last.
     state.bedsBought ??= Math.max(0, (state.objects || []).filter((o) => o.kind === "bed").length - 6);
     state.freeBeds ??= 0;
-    for (const id of Object.keys(CROPS)) (state.crops[id] ??= 0), (state.load[id] ??= 0);
+    for (const id of Object.keys(CROPS)) {
+      const left = (state.crops[id] || 0) + (state.load[id] || 0);
+      if (left > 0) state.barn[id] = (state.barn[id] || 0) + left;
+      state.crops[id] = 0;
+      state.load[id] = 0;
+    }
     for (const id of Object.keys(state.barn)) if (!CROPS[id]) delete state.barn[id];
     // Seeds came in with the bazaar (14.11.2026): an older save gets the starting ones.
     state.seeds ||= Object.fromEntries(STARTERS.map((id) => [id, START_SEEDS]));
@@ -1733,8 +1739,8 @@
       n = CROPS[b.crop].yield + (b.boost || 0) + (twin ? 1 : 0);
     gloryHarvest(b.crop, n);
     if (twin) say(`Мутация! Урожай больше: ${CROPS[b.crop].name.toLowerCase()} +1.`);
-    // Into the barn as harvest; fighters are made of it in the barracks.
-    state.crops[b.crop] = (state.crops[b.crop] || 0) + n;
+    // Straight into the Сборный пункт: one crop — one fighter (25.11.2026, no barn).
+    state.barn[b.crop] = (state.barn[b.crop] || 0) + n;
     floaters.push({ b, text: `+${n}`, t0: performance.now() });
     const [sx, sy] = toScreen(b.x, b.y - 80);
     for (let i = 0; i < n; i++) flyers.push({ crop: b.crop, x: sx + i * 14, y: sy, t0: performance.now() + i * 120 });
@@ -1849,8 +1855,8 @@
   function drawFlyers(now) {
     if (!flyers.length) return;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    // Into the barn (the building on the field).
-    const barnObj = state.objects.find((o) => o.kind === "barn"),
+    // Into the Сборный пункт (the building on the field).
+    const barnObj = state.objects.find((o) => o.kind === "armory"),
       [tx, ty] = barnObj ? toScreen(barnObj.x, barnObj.y - 120) : [W / 2, 0];
     for (let i = flyers.length - 1; i >= 0; i--) {
       const f = flyers[i],
@@ -1933,7 +1939,7 @@
     );
   }
   function sickleMenu(sx, sy) {
-    showMenu(sx, sy, `<p>Нажмите на корзину — урожай с этой грядки уйдёт в амбар. Или ведите её пальцем по готовым грядкам, чтобы собрать сразу несколько</p><div class="seeds"><button class="seed sickle" data-sickle="1"><img class="face" src="/assets/garden/icon-basket.png" alt=""></button></div>`);
+    showMenu(sx, sy, `<p>Нажмите на корзину — урожай с этой грядки станет бойцами в Сборном пункте. Или ведите её пальцем по готовым грядкам, чтобы собрать сразу несколько</p><div class="seeds"><button class="seed sickle" data-sickle="1"><img class="face" src="/assets/garden/icon-basket.png" alt=""></button></div>`);
   }
   function growingTip(sx, sy, b) {
     const pest = pestOn(b);
@@ -2129,7 +2135,6 @@
     const o = objectAt(sx, sy),
       opens = o && KINDS[o.kind].opens;
     if (opens === "shop") return toggleDrawer(true);
-    if (opens === "barn") return open(barnCard);
     if (opens === "barracks") return open(barracksCard);
     if (opens === "bazaar") return open(bazaarCard);
     if (opens === "lab") return open(labCard);
@@ -2140,7 +2145,7 @@
   // or a building is not moved — «Снести» (half its price back). Selling and razing ask once more: the first tap turns
   // the button into «Точно?», the second does it. A tap anywhere else closes the menu and nothing happens.
   let holdObj = null;
-  const CORE = ["armory", "barn", "market-tent"];
+  const CORE = ["armory", "market-tent"];
   const backPrice = (o) => Math.floor((KINDS[o.kind].price || 0) / 2);
   function pickUp(o) {
     pressAt = null;
@@ -2361,39 +2366,23 @@
       <h4>Декор</h4>${["crates-barrels", "hay-sacks", "rocks-big", "rocks-small", "rock-moss", "bush", "bush-berries", "bush-white", "bush-yellow", "fern", "fern2", "stump", "logs"].map(row).join("")}`,
     );
   }
-  // The barn: the harvest by crop. Fighters are made of it in the barracks; orders take it too.
-  function barnCard() {
-    show(
-      `<h3><img src="/assets/garden/icon-barn.png" alt="">Амбар</h3><p>Здесь лежит собранный урожай. Из него в Сборном пункте делают бойцов; его же просят заказы на доске.</p>
-      ${Object.keys(CROPS)
-        .filter((id) => opened(id) || state.crops[id] > 0)
-        .map((id) => `<div class="row">${faceImg(id)}<div class="what"><b>${CROPS[id].name}</b><small>растёт ${clock(CROPS[id].grow * MINUTE)} · на бойца ${fighterCost(id)}</small></div><span class="n">${state.crops[id] || 0}</span></div>`)
-        .join("")}
-      <button class="tobazaar" data-do="tobarracks">⚔ В Сборный пункт — делать бойцов</button>`,
-    );
-  }
-  // The barracks' window: harvest is put in by crop; each full basket (the threshold) becomes a fighter, the extra
-  // stays in the basket for the next; what is in a basket can be taken back to the barn. Fighters wait here for
-  // battle, as many as there are.
-  const fighterCost = (id) => CROPS[id].yield;
+  // The Сборный пункт (25.11.2026, no barn): the harvest comes here as fighters, one crop — one fighter. They wait
+  // for battle, as many as there are; any of them can be sold here at the merchant's price.
+  const fighterCost = () => 1;
   function barracksCard() {
-    const row = (id) => {
-      const have = state.crops[id] || 0,
-        put = state.load[id] || 0,
-        need = fighterCost(id);
-      return `<div class="row brow">${faceImg(id)}<div class="what"><b>${CROPS[id].name}</b>
-        <small>бойцов ${state.barn[id] || 0} · в амбаре ${have}</small><i class="basket"><i style="width:${Math.min(100, (put / need) * 100)}%"></i><em>${put} / ${need}</em></i></div>
-        <div class="bbtns"><button class="buy" data-do="load" data-arg="${id}:1" ${have ? "" : "disabled"}>+1</button><button class="buy" data-do="load" data-arg="${id}:all" ${have ? "" : "disabled"}>Всё</button>${
-          put ? `<button class="back mini" data-do="unload" data-arg="${id}">↩</button>` : ""
-        }</div></div>`;
-    };
     const army = Object.values(state.barn).reduce((a, b) => a + b, 0);
+    const row = (id) => {
+      const n = state.barn[id] || 0;
+      return `<div class="row brow">${faceImg(id)}<div class="what"><b>${CROPS[id].name}</b><small>бойцов ${n} · продать по ${sellFighterPrice(id)}</small></div>
+        <div class="bbtns"><button class="buy" data-do="sellb" data-arg="${id}:1" ${n ? "" : "disabled"}>+${sellFighterPrice(id)}</button><button class="buy" data-do="sellb" data-arg="${id}:all" ${n ? "" : "disabled"}>Всё</button></div></div>`;
+    };
     show(
-      `<h3><img src="/assets/garden/obj/gathering-post.png" alt="">Сборный пункт</h3><p>Закиньте урожай из амбара — когда корзина полна, выходит боец; лишнее идёт на следующего, недогруженное можно вернуть (↩). Бойцов в Сборном пункте сколько угодно, в бой берут отсюда. Сейчас: ${army}.</p>
+      `<h3><img src="/assets/garden/obj/gathering-post.png" alt="">Сборный пункт</h3><p>Собранный урожай сразу становится бойцами — они ждут здесь, сколько угодно. В бой берут шестерых. Сейчас: ${army}.</p>
       ${Object.keys(CROPS)
-        .filter((id) => opened(id) || state.crops[id] > 0 || state.barn[id] > 0 || state.load[id] > 0)
+        .filter((id) => opened(id) || state.barn[id] > 0)
         .map(row)
-        .join("")}`,
+        .join("")}
+      <button class="tobazaar" data-do="tofight" ${army ? "" : "disabled"}>⚔ В бой</button>`,
     );
   }
   // The bazaar: seeds of the starting crops, fertilizers and gnome helpers from the game; seeds of new crops and
@@ -2453,15 +2442,7 @@
         <button class="buy" data-do="buyf" data-arg="${id}" ${state.gold < buyFighterPrice(id) ? "disabled" : ""}>${goldTag(buyFighterPrice(id))}</button></div>`,
                   ).join("")
                 : bazaarTab === "sell"
-                  ? `<p>Скупщик Базара берёт сразу, по своей твёрдой цене. Хотите дороже — выставьте товар другим игрокам во вкладке «Игроки», цену там ставите вы.</p><h4>Урожай</h4>` +
-                    Object.keys(CROPS)
-                      .filter((id) => state.crops[id] > 0 || STARTERS.includes(id))
-                      .map(
-                        (id) =>
-                          `<div class="row">${faceImg(id)}<div class="what"><b>${CROPS[id].name}</b><small>в амбаре ${state.crops[id] || 0} · за штуку ${sellCropPrice(id)}</small></div>
-        <div class="bbtns"><button class="buy" data-do="sellc" data-arg="${id}:1" ${state.crops[id] > 0 ? "" : "disabled"}>+${sellCropPrice(id)}</button><button class="buy" data-do="sellc" data-arg="${id}:all" ${state.crops[id] > 0 ? "" : "disabled"}>Всё</button></div></div>`,
-                      )
-                      .join("") +
+                  ? `<p>Скупщик Базара берёт бойцов сразу, по своей твёрдой цене. Хотите дороже — выставьте их другим игрокам во вкладке «Игроки», цену там ставите вы.</p>` +
                     `<h4>Бойцы</h4>` +
                     Object.keys(CROPS)
                       .filter((id) => state.barn[id] > 0)
@@ -2581,17 +2562,17 @@
       if (t.textContent !== c) t.textContent = c;
     }
   }
-  // Orders ask for harvest from the barn (not fighters).
-  const canDo = (o) => Object.entries(o.items).every(([id, n]) => (state.crops[id] || 0) >= n);
+  // Orders ask for harvest — since 25.11.2026 (no barn) that is fighters from the Сборный пункт.
+  const canDo = (o) => Object.entries(o.items).every(([id, n]) => (state.barn[id] || 0) >= n);
   function ordersCard() {
     const note = (o, i) =>
       `<div class="note${o.done ? " done" : ""}" style="--tilt:${[-1.6, 1.2, -0.8, 1.8, -1.2][i % 5]}deg"><i class="pin"></i>${Object.entries(o.items)
-        .map(([id, n]) => `<div class="want"><b>${CROPS[id].name} ×${n}</b><small>в амбаре ${state.crops[id] || 0}</small></div>`)
+        .map(([id, n]) => `<div class="want"><b>${CROPS[id].name} ×${n}</b><small>в Сборном пункте ${state.barn[id] || 0}</small></div>`)
         .join("")}<div class="pay">${goldTag(o.gold)}</div>${
         o.done ? `<span class="stamp">Выполнено</span>` : `<button class="buy" data-do="order" data-arg="${i}" ${canDo(o) ? "" : "disabled"}>Выполнить</button>`
       }</div>`;
     show(
-      `<h3>📋 Доска заказов</h3><p>Отдайте урожай из амбара — получите золото. Брать заказы не обязательно.</p>
+      `<h3>📋 Доска заказов</h3><p>Отдайте бойцов из Сборного пункта — получите золото. Брать заказы не обязательно.</p>
       <div class="board">${state.orders.map(note).join("")}</div>
       <p class="otime">Новое объявление через <b id="otimer">${clock(Math.max(0, state.nextOrder - state.time))}</b></p>`,
     );
@@ -2657,8 +2638,8 @@
     if (what === "close") return close();
     if (what === "order") {
       const o = state.orders[+arg];
-      if (!o || o.done || !canDo(o)) return say("Не хватает урожая в амбаре.");
-      for (const [id, n] of Object.entries(o.items)) state.crops[id] -= n;
+      if (!o || o.done || !canDo(o)) return say("Не хватает бойцов в Сборном пункте.");
+      for (const [id, n] of Object.entries(o.items)) state.barn[id] -= n;
       state.gold += o.gold;
       // Stays pinned with the stamp till the next notice comes in its place.
       o.done = true;
@@ -2687,23 +2668,13 @@
       return show_(labCard);
     }
     if (what === "btab") return show_(() => bazaarCard(arg));
-    if (what === "tobarracks") return open(barracksCard);
+    if (what === "tofight") return close(), $("#fight").click();
     if (what === "buyf") {
       const p = buyFighterPrice(arg);
       if (state.gold < p) return say("Не хватает золота.");
       state.gold -= p;
       state.barn[arg] = (state.barn[arg] || 0) + 1;
       say(`Куплен боец: ${CROPS[arg].name.toLowerCase()} — он в Сборном пункте.`);
-      save();
-      return show_(bazaarCard);
-    }
-    if (what === "sellc") {
-      const [id, n] = arg.split(":"),
-        m = n === "all" ? state.crops[id] || 0 : Math.min(1, state.crops[id] || 0);
-      if (!m) return;
-      state.crops[id] -= m;
-      state.gold += m * sellCropPrice(id);
-      say(`Продано: ${CROPS[id].name.toLowerCase()} ×${m} · +${m * sellCropPrice(id)}`);
       save();
       return show_(bazaarCard);
     }
@@ -2720,22 +2691,19 @@
       save();
       return show_(bazaarCard);
     }
-    if (what === "load") {
+    if (what === "sellb") {
       const [id, n] = arg.split(":"),
-        m = n === "all" ? state.crops[id] || 0 : Math.min(1, state.crops[id] || 0);
-      if (!m) return say("В амбаре нет такого урожая.");
-      state.crops[id] -= m;
-      state.load[id] = (state.load[id] || 0) + m;
-      let made = 0;
-      while (state.load[id] >= fighterCost(id)) (state.load[id] -= fighterCost(id)), (state.barn[id] = (state.barn[id] || 0) + 1), made++;
-      if (made) gain(5 * made, "fighter", id);
-      if (made) window.Telegram?.WebApp?.HapticFeedback?.impactOccurred?.("medium"), say(`Готово: ${CROPS[id].name.toLowerCase()} — бойцов +${made}.`);
-      save();
-      return show_(barracksCard);
-    }
-    if (what === "unload") {
-      state.crops[arg] = (state.crops[arg] || 0) + (state.load[arg] || 0);
-      state.load[arg] = 0;
+        m = n === "all" ? state.barn[id] || 0 : Math.min(1, state.barn[id] || 0);
+      if (!m) return;
+      const army = Object.values(state.barn).reduce((a, b) => a + b, 0);
+      if (army - m < 6 && !confirmSellf) {
+        confirmSellf = true;
+        return say("После продажи в отряде будет меньше шести. Нажмите ещё раз, чтобы продать.");
+      }
+      confirmSellf = false;
+      state.barn[id] -= m;
+      state.gold += m * sellFighterPrice(id);
+      say(`Продано: ${CROPS[id].name.toLowerCase()} ×${m} · +${m * sellFighterPrice(id)}`);
       save();
       return show_(barracksCard);
     }
@@ -3101,19 +3069,16 @@
     1: "Хранитель: посади семена — нажми на пустую грядку и выбери семя",
     2: "Хранитель: растёт! Первый урожай созреет за минуту-другую",
     3: "Хранитель: созрело — нажми на грядку и на корзину",
-    4: "Хранитель: отнеси урожай в Сборный пункт — нажми на него и «Всё»",
     5: "Хранитель: отряд готов! Жми «⚔ В бой»",
   };
   function stepTut() {
     if (!state.tut) return;
     const bs = beds(),
       army = Object.values(state.barn).reduce((a, b) => a + b, 0),
-      harvest = Object.values(state.crops).reduce((a, b) => a + b, 0) + Object.values(state.load).reduce((a, b) => a + b, 0),
       seeds = STARTERS.reduce((a, id) => a + (state.seeds[id] || 0), 0);
     let t = state.tut;
     if (t === 1 && (!seeds || !bs.some((b) => !b.crop))) t = 2;
     if (t === 2 && bs.some((b) => ripe(b))) t = 3;
-    if (t === 3 && !bs.some((b) => ripe(b)) && harvest) t = 4;
     if (t <= 4 && army >= 6) t = 5;
     if (t !== state.tut) (state.tut = t), save();
     $("#fight").classList.toggle("tut", t === 5);
@@ -3123,7 +3088,6 @@
     const t = state.tut;
     if (t === 1) return beds().find((b) => !b.crop);
     if (t === 3) return beds().find((b) => ripe(b));
-    if (t === 4) return state.objects.find((o) => o.kind === "armory");
     return null;
   }
   function drawTut(now) {
@@ -3210,7 +3174,7 @@
   addEventListener("pagehide", save);
   // In Telegram on Android the page is often only hidden, never unloaded: save then too.
   document.addEventListener("visibilitychange", () => document.hidden && save());
-  // The core buildings (the barracks, the barn, the bazaar) are always in the garden, ready from the start: they are
+  // The core buildings (the Сборный пункт, the bazaar) are always in the garden, ready from the start: they are
   // not bought and not razed. A garden without one (an older save, or one razed before this rule) gets it back on the
   // first free spot near the others.
   for (const kind of CORE) {
@@ -3238,7 +3202,7 @@
     open(() =>
       show(
         `<div class="keeper"><img src="/assets/ui/avatars/${face}-preview.webp" alt=""><div><h3>Добро пожаловать в огород${p?.name ? `, ${p.name}` : ""}!</h3>
-        <p>Вот мой сундук: в нём по семени каждой из шести культур. Посади их — первый урожай созреет быстро. Урожай отнесём в Сборный пункт: из него выйдут бойцы, и сразу в бой!</p>
+        <p>Вот мой сундук: в нём по семени каждой из шести культур. Посади их — первый урожай созреет быстро. Урожай сразу станет бойцами в Сборном пункте — и в бой!</p>
         <p class="seedsline">${STARTERS.map((id) => faceImg(id)).join("")}</p></div></div>`,
       ),
     );
@@ -3251,7 +3215,7 @@
         `<h3>Пока тебя не было…</h3><p>Прошло ${hours}.</p><ul class="away">${line(a.water, `Водонос полил грядок: ${a.water}`)}${line(a.weed, `Полольщик вырвал сорняков: ${a.weed}`)}${line(a.pest, `Сторож прогнал вредителей: ${a.pest}`)}${line(
           a.pestsLeft,
           `На грядках вредители: ${a.pestsLeft} — прогоните (или наймите сторожа на Базаре)`,
-        )}${line(a.weedsLeft, `Выросли сорняки: ${a.weedsLeft} — проведите по ним пальцем`)}</ul>${state.bag.gold ? `<p>В мешочке у Амбара 💰 ${state.bag.gold} золота — нажмите на него.</p>` : ""}`,
+        )}${line(a.weedsLeft, `Выросли сорняки: ${a.weedsLeft} — проведите по ним пальцем`)}</ul>${state.bag.gold ? `<p>В мешочке у Сборного пункта 💰 ${state.bag.gold} золота — нажмите на него.</p>` : ""}`,
       ),
     );
   }
