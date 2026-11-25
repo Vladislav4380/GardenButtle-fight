@@ -98,6 +98,12 @@
     "dog-kennel": { name: "Будка с собакой", pic: "dog-kennel", foot: [70, 50], price: 300, fixed: true, dogs: 1, pen: [0.45, 0.12, 0.0] },
     "kennel-yard": { name: "Псарня", pic: "kennel-yard", foot: [200, 110], price: 800, fixed: true, dogs: 2, pen: [0.36, 0.3, 0.1] },
     "dog-training": { name: "Кинологический центр", pic: "dog-training", foot: [280, 150], price: 2000, fixed: true, dogs: 3, pen: [0.4, 0.3, 0.1] },
+    // Slug protection (pictures of 25.11.2026; not yet offered in the shop): ducks swim on the water (ducks: how many,
+    // water: its middle and half-sizes as parts of the picture's width and height, from the bottom middle) and go out
+    // to eat slugs on sown beds near by.
+    "duck-pond": { name: "Пруд с утками", pic: "duck-pond", foot: [150, 110], price: 300, fixed: true, ducks: 2, water: [0, 0.22, 0.27, 0.09] },
+    "duck-farm": { name: "Утиная ферма", pic: "duck-farm", foot: [280, 140], price: 800, fixed: true, ducks: 4, water: [-0.06, 0.29, 0.28, 0.08] },
+    "bio-lab": { name: "Биолаборатория", pic: "bio-lab", foot: [300, 120], price: 2000, fixed: true },
     "order-board": { name: "Доска заказов", pic: "order-board", foot: [70, 30], price: 30, unique: true, opens: "orders", level: 2 },
     // The gardener's dwelling, better with the gardener's glory: one on the plot, a new one replaces the old.
     "home-1": { name: "Палатка", emoji: "⛺", box: "#8a6d3b", foot: [90, 60], price: 0, dwelling: 1, size: [190, 160] },
@@ -251,7 +257,7 @@
 
   // ---------- Pictures ----------
   const pic = {};
-  for (const name of [...new Set(Object.values(KINDS).filter((k) => k.pic).map((k) => k.pic)), ...STARTERS.flatMap((id) => [1, 2, 3].map((n) => `w-${id}-${n}`)), "tile-dirt", "tile-grass", "tile-grass2", "tile-dirt-stones", "tile-path", "tree", "bush-round", "hen", "dog"]) {
+  for (const name of [...new Set(Object.values(KINDS).filter((k) => k.pic).map((k) => k.pic)), ...STARTERS.flatMap((id) => [1, 2, 3].map((n) => `w-${id}-${n}`)), "tile-dirt", "tile-grass", "tile-grass2", "tile-dirt-stones", "tile-path", "tree", "bush-round", "hen", "dog", "duck"]) {
     pic[name] = new Image();
     pic[name].src = `/assets/garden/obj/${name}.png`;
   }
@@ -1208,6 +1214,7 @@
     drawPests(now);
     drawHens(now);
     drawDogs(now);
+    drawDucks(now);
     // A building's name: a small plate under it only while it is pointed at (the mouse over it, or a finger just put
     // on it), and under the barracks while the keeper sends the newcomer there; no plates standing on the field.
     for (const o of state.objects) {
@@ -1405,6 +1412,81 @@
             g.fill();
           }
         }
+      }
+    }
+  }
+
+  // ---------- Ducks on their ponds ----------
+  // A duck swims about the water; now and then it waddles out to a sown bed near by (within DUCK_REACH), eats slugs
+  // there and waddles back into the water. Frames from duck.png: 96-px cells, the foot at the bottom middle, facing
+  // right; row 0 walk (4), row 1 swim (4), row 2 eat (2), stand, quack. Facing left is mirrored.
+  const DUCK_CELL = 96,
+    DUCK_REACH = 650;
+  const ducks = new Map(); // object → [{ x, y, tx, ty, mode, until, dir, ph }]
+  function waterOf(o) {
+    const k = KINDS[o.kind],
+      img = pic[k.pic],
+      w = img?.naturalWidth || 300,
+      h = img?.naturalHeight || 300,
+      [cx, cy, rx, ry] = k.water;
+    return { x: o.x + w * cx, y: o.y - h * cy, rx: w * rx, ry: h * ry };
+  }
+  const inWater = (wt) => {
+    const a = Math.random() * Math.PI * 2,
+      r = Math.sqrt(Math.random());
+    return [wt.x + Math.cos(a) * wt.rx * r, wt.y + Math.sin(a) * wt.ry * r];
+  };
+  function drawDucks(now) {
+    const img = pic.duck;
+    if (!img?.naturalWidth) return;
+    for (const o of state.objects) {
+      const k = KINDS[o.kind];
+      if (!k.ducks || o === ghost?.moving) continue;
+      const wt = waterOf(o);
+      let flock = ducks.get(o);
+      if (!flock || flock.wt?.x !== wt.x || flock.wt?.y !== wt.y) {
+        flock = Array.from({ length: k.ducks }, () => {
+          const [x, y] = inWater(wt);
+          return { x, y, tx: x, ty: y, mode: "float", until: now + Math.random() * 3000, dir: Math.random() < 0.5 ? -1 : 1, ph: Math.random() * 10 };
+        });
+        flock.wt = wt;
+        ducks.set(o, flock);
+      }
+      for (const d of [...flock].sort((a, b) => a.y - b.y)) {
+        if (d.mode === "swim" || d.mode === "out" || d.mode === "home") {
+          const dx = d.tx - d.x,
+            dy = d.ty - d.y,
+            dist = Math.hypot(dx, dy),
+            step = d.mode === "swim" ? 0.5 : 1.0;
+          if (dist < step) {
+            if (d.mode === "out") (d.mode = "eat"), (d.until = now + 2500);
+            else (d.mode = "float"), (d.until = now + 1500 + Math.random() * 3000);
+          } else (d.x += (dx / dist) * step), (d.y += (dy / dist) * step), Math.abs(dx) > 0.3 && (d.dir = dx < 0 ? -1 : 1);
+        } else if (now > d.until) {
+          if (d.mode === "eat") {
+            [d.tx, d.ty] = inWater(wt);
+            d.mode = "home";
+          } else {
+            const near = Math.random() < 0.25 && beds().filter((b) => b.crop && Math.hypot(b.x - o.x, b.y - o.y) < DUCK_REACH);
+            if (near && near.length) {
+              const b = near[Math.floor(Math.random() * near.length)];
+              (d.tx = b.x + (Math.random() - 0.5) * 180), (d.ty = b.y + 25);
+              d.mode = "out";
+            } else {
+              [d.tx, d.ty] = inWater(wt);
+              d.mode = "swim";
+            }
+          }
+        }
+        // On the water it swims (row 1); on land it walks, eats or stands.
+        const wet = Math.hypot((d.x - wt.x) / wt.rx, (d.y - wt.y) / wt.ry) <= 1.05;
+        const row = wet ? 1 : d.mode === "eat" ? 2 : d.mode === "float" ? 2 : 0,
+          col = wet ? Math.floor(now / 260 + d.ph) % 4 : d.mode === "eat" ? Math.floor(now / 300) % 2 : d.mode === "float" ? 2 : Math.floor(now / 130 + d.ph) % 4;
+        g.save();
+        g.translate(d.x, d.y);
+        if (d.dir < 0) g.scale(-1, 1);
+        g.drawImage(img, col * DUCK_CELL, row * DUCK_CELL, DUCK_CELL, DUCK_CELL, -DUCK_CELL / 2, -DUCK_CELL + 6, DUCK_CELL, DUCK_CELL);
+        g.restore();
       }
     }
   }
@@ -3099,7 +3181,7 @@
     },
     screenOf: (x, y) => toScreen(x, y),
     // For tests from the console.
-    debug: { dogs, hens, spawnPest, spawnWeed, water, hitPest, pestOn, beds, fertilize, emptyBag, labCard: () => open(labCard) },
+    debug: { dogs, hens, ducks, spawnPest, spawnWeed, water, hitPest, pestOn, beds, fertilize, emptyBag, labCard: () => open(labCard) },
   };
   addEventListener("resize", resize);
   // The system's own long-press menus (Copy / Paste, the picture menu) would come up over the game's.
