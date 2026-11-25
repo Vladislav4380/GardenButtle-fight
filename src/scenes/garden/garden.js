@@ -93,6 +93,11 @@
     "chicken-coop": { name: "Курятник", pic: "chicken-coop", foot: [110, 70], price: 300, fixed: true, hens: 2, pen: [0.36, 0.34, 0.06] },
     "poultry-house": { name: "Птичник", pic: "poultry-house", foot: [230, 90], price: 800, fixed: true, hens: 3, pen: [0.42, 0.3, 0.06] },
     "poultry-farm": { name: "Птицеферма", pic: "poultry-farm", foot: [300, 120], price: 2000, fixed: true, hens: 4, pen: [0.44, 0.28, 0.05] },
+    // Mole protection (pictures of 25.11.2026; not yet offered in the shop): dogs live in their yards (dogs: how many,
+    // pen: the yard's floor as parts of the picture's width and height) and run out to dig for moles.
+    "dog-kennel": { name: "Будка с собакой", pic: "dog-kennel", foot: [70, 50], price: 300, fixed: true, dogs: 1, pen: [0.45, 0.12, 0.0] },
+    "kennel-yard": { name: "Псарня", pic: "kennel-yard", foot: [200, 110], price: 800, fixed: true, dogs: 2, pen: [0.36, 0.3, 0.1] },
+    "dog-training": { name: "Кинологический центр", pic: "dog-training", foot: [280, 150], price: 2000, fixed: true, dogs: 3, pen: [0.4, 0.3, 0.1] },
     "order-board": { name: "Доска заказов", pic: "order-board", foot: [70, 30], price: 30, unique: true, opens: "orders", level: 2 },
     // The gardener's dwelling, better with the gardener's glory: one on the plot, a new one replaces the old.
     "home-1": { name: "Палатка", emoji: "⛺", box: "#8a6d3b", foot: [90, 60], price: 0, dwelling: 1, size: [190, 160] },
@@ -246,7 +251,7 @@
 
   // ---------- Pictures ----------
   const pic = {};
-  for (const name of [...new Set(Object.values(KINDS).filter((k) => k.pic).map((k) => k.pic)), ...STARTERS.flatMap((id) => [1, 2, 3].map((n) => `w-${id}-${n}`)), "tile-dirt", "tile-grass", "tile-grass2", "tile-dirt-stones", "tile-path", "tree", "bush-round", "hen"]) {
+  for (const name of [...new Set(Object.values(KINDS).filter((k) => k.pic).map((k) => k.pic)), ...STARTERS.flatMap((id) => [1, 2, 3].map((n) => `w-${id}-${n}`)), "tile-dirt", "tile-grass", "tile-grass2", "tile-dirt-stones", "tile-path", "tree", "bush-round", "hen", "dog"]) {
     pic[name] = new Image();
     pic[name].src = `/assets/garden/obj/${name}.png`;
   }
@@ -1202,6 +1207,7 @@
     for (const it of list) it.draw();
     drawPests(now);
     drawHens(now);
+    drawDogs(now);
     // A building's name: a small plate under it only while it is pointed at (the mouse over it, or a finger just put
     // on it), and under the barracks while the keeper sends the newcomer there; no plates standing on the field.
     for (const o of state.objects) {
@@ -1325,6 +1331,80 @@
         if (h.dir > 0) g.scale(-1, 1);
         g.drawImage(img, col * HEN_CELL, 0, HEN_CELL, HEN_CELL, -HEN_CELL / 2, -HEN_CELL + 6, HEN_CELL, HEN_CELL);
         g.restore();
+      }
+    }
+  }
+
+  // ---------- Dogs by their kennels ----------
+  // A dog walks about its yard, sits a while, and now and then runs to a sown bed near by (within DOG_REACH) and digs
+  // there (hunting moles), then trots back. Frames from dog.png: 112-px cells, the foot at the bottom middle, facing
+  // right; row 0 walk (4), row 1 run (4), row 2 dig (2) and sit (2). Facing left is mirrored.
+  const DOG_CELL = 112,
+    DOG_REACH = 700;
+  const dogs = new Map(); // object → [{ x, y, tx, ty, mode, until, dir, ph }]
+  function drawDogs(now) {
+    const img = pic.dog;
+    if (!img?.naturalWidth) return;
+    for (const o of state.objects) {
+      const k = KINDS[o.kind];
+      if (!k.dogs || o === ghost?.moving) continue;
+      const pen = penOf(o);
+      let pack = dogs.get(o);
+      if (!pack || pack.pen?.x0 !== pen.x0 || pack.pen?.y0 !== pen.y0) {
+        pack = Array.from({ length: k.dogs }, () => {
+          const [x, y] = spot(pen);
+          return { x, y, tx: x, ty: y, mode: "sit", until: now + 1000 + Math.random() * 3000, dir: 1, ph: Math.random() * 10 };
+        });
+        pack.pen = pen;
+        dogs.set(o, pack);
+      }
+      for (const d of [...pack].sort((a, b) => a.y - b.y)) {
+        if (d.mode === "walk" || d.mode === "run" || d.mode === "back") {
+          const dx = d.tx - d.x,
+            dy = d.ty - d.y,
+            dist = Math.hypot(dx, dy),
+            step = d.mode === "walk" ? 1.1 : 3.2;
+          if (dist < step) {
+            if (d.mode === "run") (d.mode = "dig"), (d.until = now + 2200);
+            else (d.mode = "sit"), (d.until = now + 1500 + Math.random() * 3000);
+          } else (d.x += (dx / dist) * step), (d.y += (dy / dist) * step), Math.abs(dx) > 0.5 && (d.dir = dx < 0 ? -1 : 1);
+        } else if (now > d.until) {
+          if (d.mode === "dig") {
+            // Back home.
+            [d.tx, d.ty] = spot(pen);
+            d.mode = "back";
+          } else {
+            // Mostly a stroll in the yard; sometimes off to a sown bed near by to dig for a mole.
+            const near = Math.random() < 0.35 && beds().filter((b) => b.crop && Math.hypot(b.x - o.x, b.y - o.y) < DOG_REACH);
+            if (near && near.length) {
+              const b = near[Math.floor(Math.random() * near.length)];
+              (d.tx = b.x + (Math.random() - 0.5) * 160), (d.ty = b.y + 30);
+              d.mode = "run";
+            } else {
+              [d.tx, d.ty] = spot(pen);
+              d.mode = "walk";
+            }
+          }
+        }
+        const row = d.mode === "walk" ? 0 : d.mode === "run" || d.mode === "back" ? 1 : 2,
+          col = d.mode === "walk" ? Math.floor(now / 130 + d.ph) % 4 : d.mode === "run" || d.mode === "back" ? Math.floor(now / 90 + d.ph) % 4 : d.mode === "dig" ? Math.floor(now / 160) % 2 : 2 + (Math.floor(now / 1400 + d.ph) % 2);
+        g.save();
+        g.translate(d.x, d.y);
+        if (d.dir < 0) g.scale(-1, 1);
+        g.drawImage(img, col * DOG_CELL, row * DOG_CELL, DOG_CELL, DOG_CELL, -DOG_CELL / 2, -DOG_CELL + 6, DOG_CELL, DOG_CELL);
+        g.restore();
+        // Dirt flying while it digs.
+        if (d.mode === "dig") {
+          g.fillStyle = "#5a3a1e";
+          for (let i = 0; i < 4; i++) {
+            const t = ((now / 400 + i / 4 + d.ph) % 1),
+              px = d.x - d.dir * (14 + t * 40) + (i - 1.5) * 6,
+              py = d.y - 6 - Math.sin(t * Math.PI) * 30;
+            g.beginPath();
+            g.arc(px, py, 3.5, 0, Math.PI * 2);
+            g.fill();
+          }
+        }
       }
     }
   }
@@ -3019,7 +3099,7 @@
     },
     screenOf: (x, y) => toScreen(x, y),
     // For tests from the console.
-    debug: { spawnPest, spawnWeed, water, hitPest, pestOn, beds, fertilize, emptyBag, labCard: () => open(labCard) },
+    debug: { dogs, hens, spawnPest, spawnWeed, water, hitPest, pestOn, beds, fertilize, emptyBag, labCard: () => open(labCard) },
   };
   addEventListener("resize", resize);
   // The system's own long-press menus (Copy / Paste, the picture menu) would come up over the game's.
