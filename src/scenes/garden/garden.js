@@ -118,7 +118,7 @@
     "apiary": { name: "Пасека", pic: "apiary", sc: 0.78, foot: [154, 53], price: 0, fixed: true },
     "apiary-large": { name: "Большая пасека", pic: "apiary-large", sc: 0.58, foot: [289, 110], price: 0, fixed: true },
     "wind-rattle": { name: "Ветряная трещотка", pic: "wind-rattle", sc: 1.2, foot: [62, 80], price: 0, fixed: true },
-    "falcon-yard": { name: "Соколиный двор", pic: "falcon-yard", sc: 1.1, falcons: 2, foot: [200, 80], price: 0, fixed: true },
+    "falcon-yard": { name: "Соколиный двор", pic: "falcon-yard", sc: 1.1, falcons: 2, perches: [[293, 128], [145, 168]], foot: [200, 80], price: 0, fixed: true },
     "fruit-nursery": { name: "Плодовый питомник", pic: "fruit-nursery", foot: [148, 62], price: 0, fixed: true },
     "order-board": { name: "Доска заказов", pic: "order-board", foot: [70, 30], price: 30, unique: true, opens: "orders", level: 2 },
     // The gardener's dwelling, better with the gardener's glory: one on the plot, a new one replaces the old.
@@ -1771,9 +1771,23 @@
   const FAL_W = 140,
     FAL_H = 120,
     FAL_ALT = 260; // how high it flies (world units above its shadow)
-  const falcons = new Map(); // object → [{ x, y, alt, vx, vy, tx, ty, mode, until, ph }]
-  function falconAim(f, o) {
-    // A dive at a pest bird, sometimes; else anywhere over the garden.
+  // The falcons take turns: one sits on the yard's perch while the other is out. The one out circles over the garden
+  // for a while, dives at pest birds on beds (the bird flies away), then flies back, slows down and lands on the
+  // perch (wings up); after 8–15 s there the other takes off. Perches: KINDS[…].perches, points in the picture's
+  // pixels (the tall T-perch, the tower's window). Sitting uses a stand-in frame until the perched sheet comes.
+  const falcons = new Map(); // object → [{ x, y, alt, vx, vy, tx, ty, mode, until, ph, seat }]
+  function perchAt(o, i) {
+    const k = KINDS[o.kind],
+      [l, t] = drawBox(o),
+      sc = k.sc || 1,
+      [px, py] = k.perches[i % k.perches.length];
+    // The ground under it (a little in front of the building's back) and how high it is above that.
+    const x = l + px * sc,
+      y = t + py * sc,
+      gy = o.y - 40;
+    return { x, y, gy, alt: gy - y };
+  }
+  function falconAim(f) {
     // A bird on a bed: the falcon goes for it (one falcon a bird) and it flies away.
     const p = takePest(f, "bird"),
       at = p && pestPlace(p);
@@ -1790,59 +1804,73 @@
       const k = KINDS[o.kind];
       if (!k.falcons || o === ghost?.moving) continue;
       let flock = falcons.get(o);
-      if (!flock) {
-        flock = Array.from({ length: k.falcons }, (_, i) => ({ x: o.x, y: o.y, alt: 0, vx: 0, vy: 0, tx: o.x, ty: o.y, mode: "in", until: now + 1500 + i * 4000, ph: Math.random() * 10 }));
+      if (!flock || flock.ox !== o.x || flock.oy !== o.y) {
+        // The first sits on the perch; the others are out.
+        flock = Array.from({ length: k.falcons }, (_, i) => {
+          const p = perchAt(o, i);
+          return { x: p.x, y: p.gy, alt: p.alt, vx: 0, vy: 0, tx: p.x, ty: p.gy, mode: i ? "takeoff" : "perch", until: now + 8000 + Math.random() * 7000, ph: Math.random() * 10, seat: i };
+        });
+        (flock.ox = o.x), (flock.oy = o.y);
         falcons.set(o, flock);
       }
       for (const f of flock) {
-        if (f.mode === "in") {
-          // In the yard: out again after a while, straight up and away.
-          if (now < f.until) continue;
-          (f.x = o.x), (f.y = o.y - 40), (f.alt = 60), (f.vx = 0), (f.vy = -1.5);
-          [f.tx, f.ty, f.mode] = falconAim(f, o);
-          f.until = now + 25000 + Math.random() * 20000; // then home
-        }
-        const home = f.mode === "home";
-        if (!home && now > f.until) (f.mode = "home"), (f.tx = o.x), (f.ty = o.y - 40);
-        // Steer: turn the velocity towards the target a little each frame (smooth curves), at a steady speed.
-        const dx = f.tx - f.x,
-          dy = f.ty - f.y,
-          d = Math.hypot(dx, dy) || 1,
-          speed = f.mode === "dive" ? 4.2 : f.mode === "glide" ? 2.4 : 2.8,
-          turn = f.mode === "dive" ? 0.08 : 0.035;
-        f.vx += ((dx / d) * speed - f.vx) * turn;
-        f.vy += ((dy / d) * speed - f.vy) * turn;
-        f.x += f.vx;
-        f.y += f.vy;
-        // Height: low over the bird it dives at, low over the yard coming home, else up high.
-        const wantAlt = f.mode === "dive" ? Math.min(FAL_ALT, d * 0.5) + 20 : home ? Math.min(FAL_ALT, d * 0.6) : FAL_ALT;
-        f.alt += (wantAlt - f.alt) * 0.03;
-        if (d < 60) {
-          if (f.pest) catchPest(f.pest), (f.pest = null);
-          if (home) {
-            (f.mode = "in"), (f.until = now + 6000 + Math.random() * 8000);
+        const seat = perchAt(o, f.seat);
+        if (f.mode === "perch") {
+          (f.x = seat.x), (f.y = seat.gy), (f.alt = seat.alt);
+          // Its turn is over when the one out is back on its perch (or there is no other).
+          const out = flock.find((q) => q !== f && q.mode !== "perch");
+          if (now > f.until && !out) (f.mode = "takeoff"), (f.vx = (Math.random() - 0.5) * 2), (f.vy = 1);
+        } else {
+          if (f.mode === "takeoff") {
+            [f.tx, f.ty, f.mode] = falconAim(f);
+            f.until = now + 25000 + Math.random() * 15000; // then home
+          }
+          if (f.mode !== "home" && f.mode !== "land" && now > f.until) (f.mode = "home"), f.pest && claimed.delete(f.pest), (f.pest = null);
+          if (f.mode === "home" || f.mode === "land") (f.tx = seat.x), (f.ty = seat.gy);
+          const dx = f.tx - f.x,
+            dy = f.ty - f.y,
+            d = Math.hypot(dx, dy) || 1;
+          // Coming in to land: slower the nearer, down to the perch's height.
+          if (f.mode === "home" && d < 260) f.mode = "land";
+          const speed = f.mode === "dive" ? 4.2 : f.mode === "glide" ? 2.4 : f.mode === "land" ? Math.max(0.6, d / 80) : 2.8,
+            turn = f.mode === "dive" || f.mode === "land" ? 0.1 : 0.035;
+          f.vx += ((dx / d) * speed - f.vx) * turn;
+          f.vy += ((dy / d) * speed - f.vy) * turn;
+          f.x += f.vx;
+          f.y += f.vy;
+          const wantAlt = f.mode === "dive" ? Math.min(FAL_ALT, d * 0.5) + 20 : f.mode === "land" ? seat.alt : FAL_ALT;
+          f.alt += (wantAlt - f.alt) * (f.mode === "land" ? 0.08 : 0.03);
+          if (f.mode === "land" && d < 6 && Math.abs(f.alt - seat.alt) < 8) {
+            (f.mode = "perch"), (f.until = now + 8000 + Math.random() * 7000), (f.vx = Math.abs(f.vx) > 0 ? f.vx : 1);
             continue;
           }
-          // Next: glide a stretch, or a new aim.
-          if (f.mode !== "glide" && Math.random() < 0.3) {
-            f.mode = "glide";
-            const a = Math.atan2(f.vy, f.vx) + (Math.random() - 0.5);
-            (f.tx = f.x + Math.cos(a) * 700), (f.ty = f.y + Math.sin(a) * 700);
-          } else [f.tx, f.ty, f.mode] = falconAim(f, o);
-          (f.tx = Math.max(WORLD.x0 + 150, Math.min(WORLD.x1 - 150, f.tx))), (f.ty = Math.max(WORLD.y0 + 150, Math.min(WORLD.y1 - 150, f.ty)));
+          if (d < 60 && f.mode !== "land" && f.mode !== "home") {
+            if (f.pest) catchPest(f.pest), (f.pest = null);
+            // Next: glide a stretch, or a new aim.
+            if (f.mode !== "glide" && Math.random() < 0.3) {
+              f.mode = "glide";
+              const a = Math.atan2(f.vy, f.vx) + (Math.random() - 0.5);
+              (f.tx = f.x + Math.cos(a) * 700), (f.ty = f.y + Math.sin(a) * 700);
+            } else [f.tx, f.ty, f.mode] = falconAim(f);
+            (f.tx = Math.max(WORLD.x0 + 150, Math.min(WORLD.x1 - 150, f.tx))), (f.ty = Math.max(WORLD.y0 + 150, Math.min(WORLD.y1 - 150, f.ty)));
+          }
+          // The shadow on the ground, smaller and fainter the higher it is.
+          const s = 1 - Math.min(1, f.alt / FAL_ALT) * 0.45;
+          g.fillStyle = `rgba(30,20,5,${0.28 * s})`;
+          g.beginPath();
+          g.ellipse(f.x, f.y, 46 * s, 14 * s, 0, 0, Math.PI * 2);
+          g.fill();
         }
-        // The shadow on the ground, smaller and fainter the higher it is.
-        const s = 1 - (f.alt / FAL_ALT) * 0.45;
-        g.fillStyle = `rgba(30,20,5,${0.28 * s})`;
-        g.beginPath();
-        g.ellipse(f.x, f.y, 46 * s, 14 * s, 0, 0, Math.PI * 2);
-        g.fill();
-        const view = viewOf(f.vx, f.vy),
-          col = f.mode === "dive" && d < 400 ? 5 : f.mode === "glide" ? 0 : 1 + (Math.floor(now / 110 + f.ph) % 4);
+        const perched = f.mode === "perch",
+          view = perched ? 2 : viewOf(f.vx, f.vy),
+          // Sitting: the side view with the wings down (a stand-in); landing: wings up; diving close: the dive.
+          col = perched ? 3 : f.mode === "land" ? 1 : f.mode === "dive" && Math.hypot(f.tx - f.x, f.ty - f.y) < 400 ? 5 : f.mode === "glide" ? 0 : 1 + (Math.floor(now / 110 + f.ph) % 4),
+          size = perched ? 0.62 : f.mode === "land" ? 0.62 + 0.38 * Math.min(1, Math.hypot(f.tx - f.x, f.ty - f.y) / 260) : 1;
         g.save();
         g.translate(f.x, f.y - f.alt);
         if (f.vx < 0) g.scale(-1, 1);
-        g.drawImage(img, col * FAL_W, view * FAL_H, FAL_W, FAL_H, -FAL_W / 2, -FAL_H / 2, FAL_W, FAL_H);
+        // Perched: its feet on the perch (the frame's lower part), not its middle.
+        g.drawImage(img, col * FAL_W, view * FAL_H, FAL_W, FAL_H, (-FAL_W / 2) * size, perched ? -FAL_H * 0.78 * size : -FAL_H / 2, FAL_W * size, FAL_H * size);
         g.restore();
       }
     }
