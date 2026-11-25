@@ -86,39 +86,39 @@
     stump: { name: "Пень", pic: "stump", foot: [48, 26], price: 5 },
     logs: { name: "Брёвна", pic: "logs", foot: [58, 32], price: 10 },
     // The scarecrow (the training dummy's picture): birds do not land on beds near it.
-    scarecrow: { name: "Чучело", pic: "scarecrow", foot: [25, 18], price: 15 },
+    scarecrow: { name: "Чучело", pic: "scarecrow", sc: 1.3, foot: [25, 18], price: 15 },
     // No pictures yet either: drawn by code as a coloured board with a mark and a name.
     // Beetle protection (pictures of 25.11.2026; not yet offered in the shop — their place in the levels is to come):
-    // hens live in their pens (hens: how many, pen: the pen's floor as parts of the picture's width and height).
-    "chicken-coop": { name: "Курятник", pic: "chicken-coop", foot: [110, 70], price: 300, fixed: true, hens: 2, pen: [0.36, 0.34, 0.06] },
-    "poultry-house": { name: "Птичник", pic: "poultry-house", foot: [230, 90], price: 800, fixed: true, hens: 3, pen: [0.42, 0.3, 0.06] },
-    "poultry-farm": { name: "Птицеферма", pic: "poultry-farm", foot: [300, 120], price: 2000, fixed: true, hens: 4, pen: [0.44, 0.28, 0.05] },
-    // Mole protection (pictures of 25.11.2026; not yet offered in the shop): dogs live in their yards (dogs: how many,
-    // pen: the yard's floor as parts of the picture's width and height) and run out to dig for moles.
-    "dog-kennel": { name: "Будка с собакой", pic: "dog-kennel", foot: [70, 50], price: 300, fixed: true, dogs: 1, pen: [0.45, 0.12, 0.0] },
-    "kennel-yard": { name: "Псарня", pic: "kennel-yard", foot: [200, 110], price: 800, fixed: true, dogs: 2, pen: [0.36, 0.3, 0.1] },
-    "dog-training": { name: "Кинологический центр", pic: "dog-training", foot: [280, 150], price: 2000, fixed: true, dogs: 3, pen: [0.4, 0.3, 0.1] },
+    // hens (how many) come with them and roam the garden.
+    "chicken-coop": { name: "Курятник", pic: "chicken-coop", foot: [110, 70], price: 300, fixed: true, hens: 2 },
+    "poultry-house": { name: "Птичник", pic: "poultry-house", sc: 0.78, foot: [230, 90], price: 800, fixed: true, hens: 3 },
+    "poultry-farm": { name: "Птицеферма", pic: "poultry-farm", sc: 0.8, foot: [300, 120], price: 2000, fixed: true, hens: 4 },
+    // Mole protection (pictures of 25.11.2026; not yet offered in the shop): dogs (how many) come with them, roam the
+    // garden and dig for moles at sown beds.
+    "dog-kennel": { name: "Будка с собакой", pic: "dog-kennel", sc: 1.45, foot: [70, 50], price: 300, fixed: true, dogs: 1 },
+    "kennel-yard": { name: "Псарня", pic: "kennel-yard", sc: 1.15, foot: [200, 110], price: 800, fixed: true, dogs: 2 },
+    "dog-training": { name: "Кинологический центр", pic: "dog-training", sc: 1.0, foot: [280, 150], price: 2000, fixed: true, dogs: 3 },
     // Slug protection (pictures of 25.11.2026; not yet offered in the shop): ducks swim on the water (ducks: how many,
     // water: its middle and half-sizes as parts of the picture's width and height, from the bottom middle) and go out
     // to eat slugs on sown beds near by.
-    "duck-pond": { name: "Пруд с утками", pic: "duck-pond", foot: [150, 110], price: 300, fixed: true, ducks: 2, water: [0, 0.22, 0.27, 0.09] },
-    "duck-farm": { name: "Утиная ферма", pic: "duck-farm", foot: [280, 140], price: 800, fixed: true, ducks: 4, water: [-0.06, 0.29, 0.28, 0.08] },
-    "bio-lab": { name: "Биолаборатория", pic: "bio-lab", foot: [300, 120], price: 2000, fixed: true },
+    "duck-pond": { name: "Пруд с утками", pic: "duck-pond", sc: 1.05, foot: [150, 110], price: 300, fixed: true, ducks: 2, water: [0, 0.22, 0.27, 0.09] },
+    "duck-farm": { name: "Утиная ферма", pic: "duck-farm", sc: 0.9, foot: [280, 140], price: 800, fixed: true, ducks: 4, water: [-0.06, 0.29, 0.28, 0.08] },
+    "bio-lab": { name: "Биолаборатория", pic: "bio-lab", sc: 0.8, foot: [300, 120], price: 2000, fixed: true },
     // New buildings drawn 25.11.2026, set out to look at (no effect yet; their places in the levels are to come).
-    "well-pump": { name: "Колодец с насосом", pic: "well-pump", foot: [124, 56], price: 0, fixed: true },
-    "water-tower": { name: "Водонапорная башня", pic: "water-tower", foot: [160, 101], price: 0, fixed: true },
-    "drip-irrigation": { name: "Капельный полив", pic: "drip-irrigation", foot: [224, 101], price: 0, fixed: true },
-    "greenhouse-heated": { name: "Отапливаемая теплица", pic: "greenhouse-heated", foot: [198, 93], price: 0, fixed: true },
-    "orangery": { name: "Оранжерея", pic: "orangery", foot: [217, 101], price: 0, fixed: true },
-    "compost-pit": { name: "Компостная яма", pic: "compost-pit", foot: [76, 37], price: 0, fixed: true },
-    "compost-yard": { name: "Компостная площадка", pic: "compost-yard", foot: [157, 45], price: 0, fixed: true },
-    "fertilizer-shop": { name: "Малый цех удобрений", pic: "fertilizer-shop", foot: [176, 92], price: 0, fixed: true },
-    "agro-workshop": { name: "Агроцех", pic: "agro-workshop", foot: [241, 99], price: 0, fixed: true },
-    "beehive": { name: "Улей", pic: "beehive", foot: [50, 35], price: 0, fixed: true },
-    "apiary": { name: "Пасека", pic: "apiary", foot: [154, 53], price: 0, fixed: true },
-    "apiary-large": { name: "Большая пасека", pic: "apiary-large", foot: [289, 110], price: 0, fixed: true },
-    "wind-rattle": { name: "Ветряная трещотка", pic: "wind-rattle", foot: [62, 80], price: 0, fixed: true },
-    "falcon-yard": { name: "Соколиный двор", pic: "falcon-yard", foot: [200, 80], price: 0, fixed: true },
+    "well-pump": { name: "Колодец с насосом", pic: "well-pump", sc: 0.9, foot: [124, 56], price: 0, fixed: true },
+    "water-tower": { name: "Водонапорная башня", pic: "water-tower", sc: 0.95, foot: [160, 101], price: 0, fixed: true },
+    "drip-irrigation": { name: "Капельный полив", pic: "drip-irrigation", sc: 0.66, foot: [224, 101], price: 0, fixed: true },
+    "greenhouse-heated": { name: "Отапливаемая теплица", pic: "greenhouse-heated", sc: 0.85, foot: [198, 93], price: 0, fixed: true },
+    "orangery": { name: "Оранжерея", pic: "orangery", sc: 1.05, foot: [217, 101], price: 0, fixed: true },
+    "compost-pit": { name: "Компостная яма", pic: "compost-pit", sc: 1.3, foot: [76, 37], price: 0, fixed: true },
+    "compost-yard": { name: "Компостная площадка", pic: "compost-yard", sc: 1.05, foot: [157, 45], price: 0, fixed: true },
+    "fertilizer-shop": { name: "Малый цех удобрений", pic: "fertilizer-shop", sc: 0.95, foot: [176, 92], price: 0, fixed: true },
+    "agro-workshop": { name: "Агроцех", pic: "agro-workshop", sc: 0.95, foot: [241, 99], price: 0, fixed: true },
+    "beehive": { name: "Улей", pic: "beehive", sc: 1.4, foot: [50, 35], price: 0, fixed: true },
+    "apiary": { name: "Пасека", pic: "apiary", sc: 0.95, foot: [154, 53], price: 0, fixed: true },
+    "apiary-large": { name: "Большая пасека", pic: "apiary-large", sc: 0.83, foot: [289, 110], price: 0, fixed: true },
+    "wind-rattle": { name: "Ветряная трещотка", pic: "wind-rattle", sc: 1.2, foot: [62, 80], price: 0, fixed: true },
+    "falcon-yard": { name: "Соколиный двор", pic: "falcon-yard", sc: 1.1, foot: [200, 80], price: 0, fixed: true },
     "fruit-nursery": { name: "Плодовый питомник", pic: "fruit-nursery", foot: [148, 62], price: 0, fixed: true },
     "order-board": { name: "Доска заказов", pic: "order-board", foot: [70, 30], price: 30, unique: true, opens: "orders", level: 2 },
     // The gardener's dwelling, better with the gardener's glory: one on the plot, a new one replaces the old.
@@ -129,6 +129,8 @@
     "home-5": { name: "Замок", emoji: "🏰", box: "#5a5f7a", foot: [150, 110], price: 0, dwelling: 5, size: [300, 260] },
     greenhouse: { name: "Теплица", pic: "greenhouse", foot: [130, 100], price: 800, fixed: true, max: 2, level: 4 },
   };
+  // sc: the picture drawn larger or smaller, so buildings keep one scale (25.11.2026); its footprint goes with it.
+  for (const k of Object.values(KINDS)) if (k.sc) (k.foot0 = k.foot), (k.foot = k.foot.map((v) => Math.round(v * k.sc)));
   // All prices are in tens of gold (decided 14.11.2026: the economy ×10, so earnings show in hundreds and thousands).
   for (const k of Object.values(KINDS)) if (k.price) k.price *= 10;
   // The paths left round every object, wide enough for a person.
@@ -991,7 +993,8 @@
   function drawBox(o) {
     // Every stage of a bed is drawn in the empty bed's box, so a bed keeps its shape as it grows.
     const img = pic[o.kind === "bed" ? "bed-empty" : picOf(o)],
-      [w, h] = KINDS[o.kind].size || [img?.naturalWidth || 100, img?.naturalHeight || 100];
+      sc = KINDS[o.kind].sc || 1,
+      [w, h] = KINDS[o.kind].size || [(img?.naturalWidth || 100) * sc, (img?.naturalHeight || 100) * sc];
     return [o.x - w / 2, o.y - h + footPad(o), w, h];
   }
   // The picture's bottom edge stands a little below the footprint's front (its own soft shadow).
@@ -1167,7 +1170,7 @@
       raw = pic[name];
     if (!raw?.complete || !raw.naturalWidth) return;
     // Buildings and decorations stand with their shadows (baked once).
-    const img = litSprite(`o:${name}`, raw, o.kind === "bed" ? 0 : KINDS[o.kind].foot[0] * 2.3, o.kind !== "bed");
+    const img = litSprite(`o:${name}`, raw, o.kind === "bed" ? 0 : (KINDS[o.kind].foot0 || KINDS[o.kind].foot)[0] * 2.3, o.kind !== "bed");
     if (!img) return;
     const [l, t] = drawBox(o);
     g.save();
@@ -1184,8 +1187,8 @@
     }
     // A bed's picture fitted to the empty bed's size (the ripe one was drawn a little taller and more from the front).
     const [, , bw, bh] = drawBox(o),
-      sx = o.kind === "bed" ? bw / raw.naturalWidth : 1,
-      sy = o.kind === "bed" ? bh / raw.naturalHeight : 1;
+      sx = o.kind === "bed" ? bw / raw.naturalWidth : KINDS[o.kind].sc || 1,
+      sy = o.kind === "bed" ? bh / raw.naturalHeight : KINDS[o.kind].sc || 1;
     if (glow) {
       // The haze: the object's outline filled with the colour, blurred and a little larger than the object.
       const sil = silhouette(img, glow),
@@ -1311,122 +1314,151 @@
     }
   }
 
-  // ---------- Hens in their pens ----------
-  // Each pen keeps its hens (made on first sight): they walk to a spot on the pen's floor, peck or stand a little, and
-  // walk on. Frames from hen.png: 96-px cells, the foot at the bottom middle; row 0 — side view facing left (0–4 walk,
-  // 5 peck), row 1 — front view; facing right is the side view mirrored.
-  const HEN_CELL = 96;
-  const hens = new Map(); // object → [{ x, y, tx, ty, mode, until, dir, ph }]
-  function penOf(o) {
-    const k = KINDS[o.kind],
-      img = pic[k.pic],
-      w = img?.naturalWidth || 300,
-      h = img?.naturalHeight || 300,
-      [hw, top, bottom] = k.pen;
-    return { x0: o.x - w * hw, x1: o.x + w * hw, y0: o.y - h * top, y1: o.y - h * bottom };
+  // ---------- Animals about the garden ----------
+  // Hens, dogs and ducks come with their buildings (as many as the building says) but do not stay inside them: hens
+  // and dogs roam the whole garden between the buildings and the beds; ducks swim on their pond and go out to beds near
+  // it for slugs. No animal walks over a building or a decoration (only over beds and open ground): a spot or a way
+  // that crosses one is not taken. Each animal starts on the ground in front of its building.
+  // Frames: hen.png 96-px cells facing left (row 0: 0–4 walk, 5 peck); dog.png 112-px cells facing right (row 0 walk,
+  // row 1 run, row 2 dig 0–1 and sit 2–3); duck.png 96-px cells facing right (row 0 walk, row 1 swim, row 2 eat).
+  const HEN_CELL = 96,
+    DOG_CELL = 112,
+    DUCK_CELL = 96,
+    DUCK_REACH = 650;
+  // Is a ground point clear of every building and decoration (their pictures), but for `own`?
+  function clearAt(x, y, own) {
+    for (const o of state.objects) {
+      if (o.kind === "bed" || o === own || o === ghost?.moving) continue;
+      const [l, t, w, h] = drawBox(o);
+      if (x > l + w * 0.08 && x < l + w * 0.92 && y > t + h * 0.1 && y < t + h + 14) return false;
+    }
+    return x > WORLD.x0 + 60 && x < WORLD.x1 - 60 && y > WORLD.y0 + 60 && y < WORLD.y1 - 20;
   }
-  const spot = (pen) => [pen.x0 + Math.random() * (pen.x1 - pen.x0), pen.y0 + Math.random() * (pen.y1 - pen.y0)];
+  function wayClear(x0, y0, x1, y1, own) {
+    const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 40);
+    for (let i = 1; i <= n; i++) if (!clearAt(x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n, own)) return false;
+    return true;
+  }
+  // Somewhere to go: beside a bed or by another object, anywhere in the garden; or (near) near the given point.
+  // The sheets have only side views (the dog and the duck facing right, the hen facing left) and, for the hen, a
+  // front view: so an animal goes only where its picture faces the way — sideways (a gentle slope at most), and the
+  // hen also straight down towards us (the front view). No way up: there is no back view yet.
+  const SIDE = (dx, dy) => Math.abs(dy) <= Math.abs(dx) * 0.35;
+  const HEN_WAY = (dx, dy) => SIDE(dx, dy) || (dy > 0 && Math.abs(dx) < dy * 0.4);
+  function roamSpot(a, own, near = 0, way = SIDE) {
+    for (let i = 0; i < 12; i++) {
+      let x, y;
+      if (near) {
+        const r = near * Math.sqrt(Math.random()),
+          f = Math.random() * Math.PI * 2;
+        (x = a.x + Math.cos(f) * r), (y = a.y + Math.sin(f) * r * 0.6);
+      } else {
+        const list = Math.random() < 0.6 ? beds() : state.objects,
+          b = list[Math.floor(Math.random() * list.length)];
+        if (!b) continue;
+        (x = b.x + (Math.random() - 0.5) * 360), (y = b.y + 20 + Math.random() * 90);
+      }
+      if (way(x - a.x, y - a.y) && clearAt(x, y, own) && wayClear(a.x, a.y, x, y, own)) return [x, y];
+    }
+    return null;
+  }
+  // In front of the building: the first clear spot below its picture.
+  function doorOf(o) {
+    for (const dy of [40, 90, 150, 220])
+      for (const dx of [0, -120, 120, -240, 240]) if (clearAt(o.x + dx, o.y + dy, o)) return [o.x + dx, o.y + dy];
+    return [o.x, o.y + 40];
+  }
+  const hens = new Map(), // object → [{ x, y, tx, ty, mode, until, dir, ph }]
+    dogs = new Map();
+  // The animals of one building, made on first sight (and anew when the building is moved).
+  function herdOf(map, o, n, mode) {
+    let herd = map.get(o);
+    if (!herd || herd.ox !== o.x || herd.oy !== o.y) {
+      const [x, y] = doorOf(o);
+      herd = Array.from({ length: n }, (_, i) => ({ x: x + (i - (n - 1) / 2) * 40, y: y + (i % 2) * 20, tx: x, ty: y, mode, until: 0, dir: Math.random() < 0.5 ? -1 : 1, ph: Math.random() * 10 }));
+      (herd.ox = o.x), (herd.oy = o.y);
+      map.set(o, herd);
+    }
+    return herd;
+  }
+  // One step towards the target; true when there.
+  function stepTo(a, speed, own) {
+    const dx = a.tx - a.x,
+      dy = a.ty - a.y,
+      d = Math.hypot(dx, dy);
+    if (d < speed) return true;
+    const nx = a.x + (dx / d) * speed,
+      ny = a.y + (dy / d) * speed;
+    // Something was put in the way since: stop here and choose again.
+    if (!clearAt(nx, ny, own)) return (a.tx = a.x), (a.ty = a.y), true;
+    (a.x = nx), (a.y = ny);
+    if (Math.abs(dx) > 0.5) a.dir = dx < 0 ? -1 : 1;
+    return false;
+  }
+  function sprite(img, cell, col, row, a, flip) {
+    g.save();
+    g.translate(a.x, a.y);
+    if (flip) g.scale(-1, 1);
+    g.drawImage(img, col * cell, row * cell, cell, cell, -cell / 2, -cell + 6, cell, cell);
+    g.restore();
+  }
   function drawHens(now) {
     const img = pic.hen;
     if (!img?.naturalWidth) return;
     for (const o of state.objects) {
       const k = KINDS[o.kind];
       if (!k.hens || o === ghost?.moving) continue;
-      const pen = penOf(o);
-      let flock = hens.get(o);
-      if (!flock || flock.pen?.x0 !== pen.x0 || flock.pen?.y0 !== pen.y0) {
-        flock = Array.from({ length: k.hens }, () => {
-          const [x, y] = spot(pen);
-          return { x, y, tx: x, ty: y, mode: "idle", until: now + Math.random() * 2000, dir: Math.random() < 0.5 ? -1 : 1, ph: Math.random() * 10 };
-        });
-        flock.pen = pen;
-        hens.set(o, flock);
-      }
-      for (const h of [...flock].sort((a, b) => a.y - b.y)) {
+      for (const h of herdOf(hens, o, k.hens, "idle")) {
         if (h.mode === "walk") {
-          const dx = h.tx - h.x,
-            dy = h.ty - h.y,
-            d = Math.hypot(dx, dy),
-            step = 0.9;
-          if (d < step) (h.mode = Math.random() < 0.6 ? "peck" : "idle"), (h.until = now + 900 + Math.random() * 1800);
-          else (h.x += (dx / d) * step), (h.y += (dy / d) * step), Math.abs(dx) > 0.5 && (h.dir = dx < 0 ? -1 : 1);
+          if (stepTo(h, 0.9, null)) (h.mode = Math.random() < 0.6 ? "peck" : "idle"), (h.until = now + 900 + Math.random() * 1800);
         } else if (now > h.until) {
-          [h.tx, h.ty] = spot(pen);
-          h.mode = "walk";
+          // Mostly a few steps about; now and then off across the garden.
+          const to = roamSpot(h, null, Math.random() < 0.7 ? 220 : 0, HEN_WAY);
+          if (to) ([h.tx, h.ty] = to), (h.mode = "walk");
+          else h.until = now + 1000;
         }
-        const col = h.mode === "walk" ? Math.floor(now / 110 + h.ph) % 5 : h.mode === "peck" ? (Math.floor(now / 260 + h.ph) % 2 ? 5 : 0) : 0;
-        g.save();
-        g.translate(h.x, h.y);
-        if (h.dir > 0) g.scale(-1, 1);
-        g.drawImage(img, col * HEN_CELL, 0, HEN_CELL, HEN_CELL, -HEN_CELL / 2, -HEN_CELL + 6, HEN_CELL, HEN_CELL);
-        g.restore();
+        // Walking down towards us: the front view (row 1); else the side view.
+        const front = h.mode === "walk" && !SIDE(h.tx - h.x, h.ty - h.y),
+          col = h.mode === "walk" ? Math.floor(now / 110 + h.ph) % 5 : h.mode === "peck" ? (Math.floor(now / 260 + h.ph) % 2 ? 5 : 0) : 0;
+        sprite(img, HEN_CELL, col, front ? 1 : 0, h, !front && h.dir > 0);
       }
     }
   }
-
-  // ---------- Dogs by their kennels ----------
-  // A dog walks about its yard, sits a while, and now and then runs to a sown bed near by (within DOG_REACH) and digs
-  // there (hunting moles), then trots back. Frames from dog.png: 112-px cells, the foot at the bottom middle, facing
-  // right; row 0 walk (4), row 1 run (4), row 2 dig (2) and sit (2). Facing left is mirrored.
-  const DOG_CELL = 112,
-    DOG_REACH = 700;
-  const dogs = new Map(); // object → [{ x, y, tx, ty, mode, until, dir, ph }]
   function drawDogs(now) {
     const img = pic.dog;
     if (!img?.naturalWidth) return;
     for (const o of state.objects) {
       const k = KINDS[o.kind];
       if (!k.dogs || o === ghost?.moving) continue;
-      const pen = penOf(o);
-      let pack = dogs.get(o);
-      if (!pack || pack.pen?.x0 !== pen.x0 || pack.pen?.y0 !== pen.y0) {
-        pack = Array.from({ length: k.dogs }, () => {
-          const [x, y] = spot(pen);
-          return { x, y, tx: x, ty: y, mode: "sit", until: now + 1000 + Math.random() * 3000, dir: 1, ph: Math.random() * 10 };
-        });
-        pack.pen = pen;
-        dogs.set(o, pack);
-      }
-      for (const d of [...pack].sort((a, b) => a.y - b.y)) {
-        if (d.mode === "walk" || d.mode === "run" || d.mode === "back") {
-          const dx = d.tx - d.x,
-            dy = d.ty - d.y,
-            dist = Math.hypot(dx, dy),
-            step = d.mode === "walk" ? 1.1 : 3.2;
-          if (dist < step) {
-            if (d.mode === "run") (d.mode = "dig"), (d.until = now + 2200);
-            else (d.mode = "sit"), (d.until = now + 1500 + Math.random() * 3000);
-          } else (d.x += (dx / dist) * step), (d.y += (dy / dist) * step), Math.abs(dx) > 0.5 && (d.dir = dx < 0 ? -1 : 1);
-        } else if (now > d.until) {
-          if (d.mode === "dig") {
-            // Back home.
-            [d.tx, d.ty] = spot(pen);
-            d.mode = "back";
-          } else {
-            // Mostly a stroll in the yard; sometimes off to a sown bed near by to dig for a mole.
-            const near = Math.random() < 0.35 && beds().filter((b) => b.crop && Math.hypot(b.x - o.x, b.y - o.y) < DOG_REACH);
-            if (near && near.length) {
-              const b = near[Math.floor(Math.random() * near.length)];
-              (d.tx = b.x + (Math.random() - 0.5) * 160), (d.ty = b.y + 30);
-              d.mode = "run";
-            } else {
-              [d.tx, d.ty] = spot(pen);
-              d.mode = "walk";
-            }
+      for (const d of herdOf(dogs, o, k.dogs, "sit")) {
+        if (d.mode === "walk" || d.mode === "run") {
+          if (stepTo(d, d.mode === "walk" ? 1.1 : 3.2, null)) {
+            // Run to a sown bed — dig there for a mole; else sit a while.
+            const atBed = d.mode === "run" && beds().some((b) => b.crop && Math.hypot(b.x - d.x, b.y - d.y) < 260);
+            (d.mode = atBed ? "dig" : "sit"), (d.until = now + (atBed ? 2200 : 1500 + Math.random() * 3000));
           }
+        } else if (now > d.until) {
+          // Sometimes a run to a sown bed anywhere; else a trot about the garden.
+          const sown = beds().filter((b) => b.crop);
+          let to = null;
+          if (sown.length && Math.random() < 0.35) {
+            const b = sown[Math.floor(Math.random() * sown.length)];
+            to = roamSpot({ x: b.x, y: b.y + 50 }, null, 120, () => true);
+            if (to && !(SIDE(to[0] - d.x, to[1] - d.y) && wayClear(d.x, d.y, to[0], to[1], null))) to = null;
+          }
+          if (to) d.mode = "run";
+          else (to = roamSpot(d, null, Math.random() < 0.5 ? 400 : 0)), (d.mode = "walk");
+          if (to) [d.tx, d.ty] = to;
+          else (d.mode = "sit"), (d.until = now + 1000);
         }
-        const row = d.mode === "walk" ? 0 : d.mode === "run" || d.mode === "back" ? 1 : 2,
-          col = d.mode === "walk" ? Math.floor(now / 130 + d.ph) % 4 : d.mode === "run" || d.mode === "back" ? Math.floor(now / 90 + d.ph) % 4 : d.mode === "dig" ? Math.floor(now / 160) % 2 : 2 + (Math.floor(now / 1400 + d.ph) % 2);
-        g.save();
-        g.translate(d.x, d.y);
-        if (d.dir < 0) g.scale(-1, 1);
-        g.drawImage(img, col * DOG_CELL, row * DOG_CELL, DOG_CELL, DOG_CELL, -DOG_CELL / 2, -DOG_CELL + 6, DOG_CELL, DOG_CELL);
-        g.restore();
+        const row = d.mode === "walk" ? 0 : d.mode === "run" ? 1 : 2,
+          col = d.mode === "walk" ? Math.floor(now / 130 + d.ph) % 4 : d.mode === "run" ? Math.floor(now / 90 + d.ph) % 4 : d.mode === "dig" ? Math.floor(now / 160) % 2 : 2 + (Math.floor(now / 1400 + d.ph) % 2);
+        sprite(img, DOG_CELL, col, row, d, d.dir < 0);
         // Dirt flying while it digs.
         if (d.mode === "dig") {
           g.fillStyle = "#5a3a1e";
           for (let i = 0; i < 4; i++) {
-            const t = ((now / 400 + i / 4 + d.ph) % 1),
+            const t = (now / 400 + i / 4 + d.ph) % 1,
               px = d.x - d.dir * (14 + t * 40) + (i - 1.5) * 6,
               py = d.y - 6 - Math.sin(t * Math.PI) * 30;
             g.beginPath();
@@ -1437,19 +1469,14 @@
       }
     }
   }
-
-  // ---------- Ducks on their ponds ----------
-  // A duck swims about the water; now and then it waddles out to a sown bed near by (within DUCK_REACH), eats slugs
-  // there and waddles back into the water. Frames from duck.png: 96-px cells, the foot at the bottom middle, facing
-  // right; row 0 walk (4), row 1 swim (4), row 2 eat (2), stand, quack. Facing left is mirrored.
-  const DUCK_CELL = 96,
-    DUCK_REACH = 650;
-  const ducks = new Map(); // object → [{ x, y, tx, ty, mode, until, dir, ph }]
+  // Ducks: the water is given as parts of the picture (its middle and half-sizes, from the bottom middle).
+  const ducks = new Map();
   function waterOf(o) {
     const k = KINDS[o.kind],
       img = pic[k.pic],
-      w = img?.naturalWidth || 300,
-      h = img?.naturalHeight || 300,
+      sc = k.sc || 1,
+      w = (img?.naturalWidth || 300) * sc,
+      h = (img?.naturalHeight || 300) * sc,
       [cx, cy, rx, ry] = k.water;
     return { x: o.x + w * cx, y: o.y - h * cy, rx: w * rx, ry: h * ry };
   }
@@ -1458,6 +1485,14 @@
       r = Math.sqrt(Math.random());
     return [wt.x + Math.cos(a) * wt.rx * r, wt.y + Math.sin(a) * wt.ry * r];
   };
+  // A spot on the water to swim to sideways.
+  function sideIn(wt, d) {
+    for (let i = 0; i < 8; i++) {
+      const [x, y] = inWater(wt);
+      if (SIDE(x - d.x, y - d.y)) return [x, y];
+    }
+    return [d.x, d.y];
+  }
   function drawDucks(now) {
     const img = pic.duck;
     if (!img?.naturalWidth) return;
@@ -1466,12 +1501,12 @@
       if (!k.ducks || o === ghost?.moving) continue;
       const wt = waterOf(o);
       let flock = ducks.get(o);
-      if (!flock || flock.wt?.x !== wt.x || flock.wt?.y !== wt.y) {
+      if (!flock || flock.ox !== o.x || flock.oy !== o.y) {
         flock = Array.from({ length: k.ducks }, () => {
           const [x, y] = inWater(wt);
           return { x, y, tx: x, ty: y, mode: "float", until: now + Math.random() * 3000, dir: Math.random() < 0.5 ? -1 : 1, ph: Math.random() * 10 };
         });
-        flock.wt = wt;
+        (flock.ox = o.x), (flock.oy = o.y);
         ducks.set(o, flock);
       }
       for (const d of [...flock].sort((a, b) => a.y - b.y)) {
@@ -1486,29 +1521,28 @@
           } else (d.x += (dx / dist) * step), (d.y += (dy / dist) * step), Math.abs(dx) > 0.3 && (d.dir = dx < 0 ? -1 : 1);
         } else if (now > d.until) {
           if (d.mode === "eat") {
-            [d.tx, d.ty] = inWater(wt);
+            // Back the way it came, to where it left the water.
+            [d.tx, d.ty] = [d.hx ?? wt.x, d.hy ?? wt.y];
             d.mode = "home";
           } else {
-            const near = Math.random() < 0.25 && beds().filter((b) => b.crop && Math.hypot(b.x - o.x, b.y - o.y) < DUCK_REACH);
-            if (near && near.length) {
-              const b = near[Math.floor(Math.random() * near.length)];
-              (d.tx = b.x + (Math.random() - 0.5) * 180), (d.ty = b.y + 25);
-              d.mode = "out";
-            } else {
-              [d.tx, d.ty] = inWater(wt);
-              d.mode = "swim";
+            // Often out to a sown bed near the pond (over open ground only), else a swim.
+            const near = Math.random() < 0.45 ? beds().filter((b) => b.crop && Math.hypot(b.x - o.x, b.y - o.y) < DUCK_REACH) : [];
+            let to = null;
+            for (let i = 0; i < 4 && near.length && !to; i++) {
+              const b = near[Math.floor(Math.random() * near.length)],
+                x = b.x + (Math.random() - 0.5) * 180,
+                y = b.y + 25;
+              if (SIDE(x - d.x, y - d.y) && clearAt(x, y, o) && wayClear(d.x, d.y, x, y, o)) to = [x, y];
             }
+            if (to) ([d.tx, d.ty] = to), (d.hx = d.x), (d.hy = d.y), (d.mode = "out");
+            else ([d.tx, d.ty] = sideIn(wt, d)), (d.mode = "swim");
           }
         }
         // On the water it swims (row 1); on land it walks, eats or stands.
         const wet = Math.hypot((d.x - wt.x) / wt.rx, (d.y - wt.y) / wt.ry) <= 1.05;
-        const row = wet ? 1 : d.mode === "eat" ? 2 : d.mode === "float" ? 2 : 0,
+        const row = wet ? 1 : d.mode === "eat" || d.mode === "float" ? 2 : 0,
           col = wet ? Math.floor(now / 260 + d.ph) % 4 : d.mode === "eat" ? Math.floor(now / 300) % 2 : d.mode === "float" ? 2 : Math.floor(now / 130 + d.ph) % 4;
-        g.save();
-        g.translate(d.x, d.y);
-        if (d.dir < 0) g.scale(-1, 1);
-        g.drawImage(img, col * DUCK_CELL, row * DUCK_CELL, DUCK_CELL, DUCK_CELL, -DUCK_CELL / 2, -DUCK_CELL + 6, DUCK_CELL, DUCK_CELL);
-        g.restore();
+        sprite(img, DUCK_CELL, col, row, d, d.dir < 0);
       }
     }
   }
