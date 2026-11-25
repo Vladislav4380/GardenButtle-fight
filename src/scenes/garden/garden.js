@@ -104,6 +104,22 @@
     "duck-pond": { name: "Пруд с утками", pic: "duck-pond", foot: [150, 110], price: 300, fixed: true, ducks: 2, water: [0, 0.22, 0.27, 0.09] },
     "duck-farm": { name: "Утиная ферма", pic: "duck-farm", foot: [280, 140], price: 800, fixed: true, ducks: 4, water: [-0.06, 0.29, 0.28, 0.08] },
     "bio-lab": { name: "Биолаборатория", pic: "bio-lab", foot: [300, 120], price: 2000, fixed: true },
+    // New buildings drawn 25.11.2026, set out to look at (no effect yet; their places in the levels are to come).
+    "well-pump": { name: "Колодец с насосом", pic: "well-pump", foot: [124, 56], price: 0, fixed: true },
+    "water-tower": { name: "Водонапорная башня", pic: "water-tower", foot: [160, 101], price: 0, fixed: true },
+    "drip-irrigation": { name: "Капельный полив", pic: "drip-irrigation", foot: [224, 101], price: 0, fixed: true },
+    "greenhouse-heated": { name: "Отапливаемая теплица", pic: "greenhouse-heated", foot: [198, 93], price: 0, fixed: true },
+    "orangery": { name: "Оранжерея", pic: "orangery", foot: [217, 101], price: 0, fixed: true },
+    "compost-pit": { name: "Компостная яма", pic: "compost-pit", foot: [76, 37], price: 0, fixed: true },
+    "compost-yard": { name: "Компостная площадка", pic: "compost-yard", foot: [157, 45], price: 0, fixed: true },
+    "fertilizer-shop": { name: "Малый цех удобрений", pic: "fertilizer-shop", foot: [176, 92], price: 0, fixed: true },
+    "agro-workshop": { name: "Агроцех", pic: "agro-workshop", foot: [241, 99], price: 0, fixed: true },
+    "beehive": { name: "Улей", pic: "beehive", foot: [50, 35], price: 0, fixed: true },
+    "apiary": { name: "Пасека", pic: "apiary", foot: [154, 53], price: 0, fixed: true },
+    "apiary-large": { name: "Большая пасека", pic: "apiary-large", foot: [289, 110], price: 0, fixed: true },
+    "wind-rattle": { name: "Ветряная трещотка", pic: "wind-rattle", foot: [62, 80], price: 0, fixed: true },
+    "falcon-yard": { name: "Соколиный двор", pic: "falcon-yard", foot: [200, 80], price: 0, fixed: true },
+    "fruit-nursery": { name: "Плодовый питомник", pic: "fruit-nursery", foot: [148, 62], price: 0, fixed: true },
     "order-board": { name: "Доска заказов", pic: "order-board", foot: [70, 30], price: 30, unique: true, opens: "orders", level: 2 },
     // The gardener's dwelling, better with the gardener's glory: one on the plot, a new one replaces the old.
     "home-1": { name: "Палатка", emoji: "⛺", box: "#8a6d3b", foot: [90, 60], price: 0, dwelling: 1, size: [190, 160] },
@@ -2239,7 +2255,8 @@
     return `<p class="soon">С ${at} уровня: ${next.filter((k) => k.level === at).map((k) => k.name).join(", ")}.</p>`;
   }
   // What a bed costs now: free while a level's gift lasts, else 500 and 100 more for each bed bought before.
-  const priceOf = (kind) => (kind === "bed" ? (state.freeBeds > 0 ? 0 : 500 + 100 * (state.bedsBought || 0)) : KINDS[kind].price);
+  const priceOf = (kind) => (TEST_KINDS.includes(kind) ? 0 : priceOf0(kind));
+  const priceOf0 = (kind) => (kind === "bed" ? (state.freeBeds > 0 ? 0 : 500 + 100 * (state.bedsBought || 0)) : KINDS[kind].price);
   function paidFor(kind) {
     if (kind !== "bed") return;
     if (state.freeBeds > 0) state.freeBeds--;
@@ -2768,10 +2785,13 @@
   // ---------- The drawer: drag an object out of it onto the field ----------
   // Pressing an object in the drawer takes it in hand; it follows the finger over the field; let go on free ground
   // and it is bought and placed; let go over the drawer, or where it does not fit, and it is put back.
+  const TEST_KINDS = ["well", "well-pump", "water-tower", "drip-irrigation", "greenhouse", "greenhouse-heated", "orangery", "compost-pit", "compost-yard", "fertilizer-shop", "agro-workshop", "beehive", "apiary", "apiary-large", "scarecrow", "wind-rattle", "falcon-yard", "chicken-coop", "poultry-house", "poultry-farm", "duck-pond", "duck-farm", "bio-lab", "dog-kennel", "kennel-yard", "dog-training", "laboratory", "fruit-nursery", "order-board"];
   const SHELVES = [
     ["Грядки", ["bed"]],
     ["Жилище", ["home-1", "home-2", "home-3", "home-4", "home-5"]],
     ["Постройки", ["order-board", "well", "laboratory", "trade-stall", "greenhouse"]],
+    // TEMPORARY (Vlad, 25.11.2026): every new building, free and at any level, to set out and look at.
+    ["Новые постройки (тест)", TEST_KINDS],
     ["Лагерь", ["palisade", "palisade-corner", "gate", "banner-stand", "banner", "spear-rack", "shield-rack"]],
     ["Декор", ["scarecrow", "crates-barrels", "barrels", "hay-sacks", "rocks-big", "rocks-small", "rock-moss", "bush", "bush-berries", "bush-white", "bush-yellow", "fern", "fern2", "stump", "logs"]],
   ];
@@ -2786,7 +2806,7 @@
           .filter((kind) => !KINDS[kind].dwelling || (KINDS[kind].dwelling === homeAllowed() && KINDS[kind].dwelling > homeStanding()))
           .map((kind) => {
             const k = KINDS[kind],
-              locked = k.level > state.level;
+              locked = k.level > state.level && !TEST_KINDS.includes(kind);
             const price = priceOf(kind);
             return `<div class="item${state.gold < price || locked ? " poor" : ""}" data-kind="${kind}">${k.emoji ? `<i class="emo">${k.emoji}</i>` : `<img src="/assets/garden/obj/${k.pic}.png" alt="">`}<span>${k.name}${locked ? `<br>с ${k.level} уровня` : ""}</span><b>${price || "даром"}</b></div>`;
           })
@@ -2826,7 +2846,7 @@
       if (dx > -14) return;
       const kind = maybe.kind;
       maybe = null;
-      if (KINDS[kind].level > state.level) return say(`${KINDS[kind].name} откроется с ${KINDS[kind].level} уровня огорода.`);
+      if (KINDS[kind].level > state.level && !TEST_KINDS.includes(kind)) return say(`${KINDS[kind].name} откроется с ${KINDS[kind].level} уровня огорода.`);
       if (state.gold < priceOf(kind)) return say(`Не хватает золота: ${KINDS[kind].name.toLowerCase()} стоит ${priceOf(kind)}.`);
       carry = { id: e.pointerId, kind };
       ghost = { kind, x: 0, y: 0, fromDrawer: true };
