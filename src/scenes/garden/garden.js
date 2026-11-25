@@ -1331,21 +1331,23 @@
     DOG_W = 140,
     DOG_H = 160,
     DOG_FOOT = 154,
-    DUCK_CELL = 96,
+    DUCK_C = 120,
+    DUCK_FOOT = 114,
+    DUCK_K = 0.85,
     DUCK_REACH = 650;
   // Is a ground point clear of every building and decoration (their pictures), but for `own`?
-  function clearAt(x, y, own) {
+  function clearAt(x, y, own, noBeds = false) {
     for (const o of state.objects) {
-      if (o.kind === "bed" || o === own || o === ghost?.moving) continue;
+      if ((o.kind === "bed" && !noBeds) || o === own || o === ghost?.moving) continue;
       const [l, t, w, h] = drawBox(o);
       // With a margin for the animal's own body (it is drawn round its foot point).
       if (x > l - 25 && x < l + w + 25 && y > t + h * 0.1 && y < t + h + 30) return false;
     }
     return x > WORLD.x0 + 60 && x < WORLD.x1 - 60 && y > WORLD.y0 + 60 && y < WORLD.y1 - 20;
   }
-  function wayClear(x0, y0, x1, y1, own) {
+  function wayClear(x0, y0, x1, y1, own, noBeds = false) {
     const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 40);
-    for (let i = 1; i <= n; i++) if (!clearAt(x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n, own)) return false;
+    for (let i = 1; i <= n; i++) if (!clearAt(x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n, own, noBeds)) return false;
     return true;
   }
   // Somewhere to go: beside a bed or by another object, anywhere in the garden; or (near) near the given point.
@@ -1353,7 +1355,7 @@
   // front view: so an animal goes only where its picture faces the way — sideways (a gentle slope at most), and the
   // hen also straight down towards us (the front view). No way up: there is no back view yet.
   const SIDE = (dx, dy) => Math.abs(dy) <= Math.abs(dx) * 0.35;
-  function roamSpot(a, own, near = 0, way = SIDE) {
+  function roamSpot(a, own, near = 0, way = SIDE, noBeds = false) {
     for (let i = 0; i < 12; i++) {
       let x, y;
       if (near) {
@@ -1366,7 +1368,7 @@
         if (!b) continue;
         (x = b.x + (Math.random() - 0.5) * 360), (y = b.y + 20 + Math.random() * 90);
       }
-      if (way(x - a.x, y - a.y) && clearAt(x, y, own) && wayClear(a.x, a.y, x, y, own)) return [x, y];
+      if (way(x - a.x, y - a.y) && clearAt(x, y, own, noBeds) && wayClear(a.x, a.y, x, y, own, noBeds)) return [x, y];
     }
     return null;
   }
@@ -1390,7 +1392,7 @@
     return herd;
   }
   // One step towards the target; true when there.
-  function stepTo(a, speed, own) {
+  function stepTo(a, speed, own, noBeds = false) {
     const dx = a.tx - a.x,
       dy = a.ty - a.y,
       d = Math.hypot(dx, dy);
@@ -1398,7 +1400,7 @@
     const nx = a.x + (dx / d) * speed,
       ny = a.y + (dy / d) * speed;
     // Something was put in the way since: stop here and choose again.
-    if (!clearAt(nx, ny, own)) return (a.tx = a.x), (a.ty = a.y), true;
+    if (!clearAt(nx, ny, own, noBeds)) return (a.tx = a.x), (a.ty = a.y), true;
     (a.x = nx), (a.y = ny);
     if (Math.abs(dx) > 0.5) a.dir = dx < 0 ? -1 : 1;
     return false;
@@ -1449,7 +1451,7 @@
       if (!k.dogs || o === ghost?.moving) continue;
       for (const d of herdOf(dogs, o, k.dogs, "sit")) {
         if (d.mode === "walk" || d.mode === "run") {
-          if (stepTo(d, d.mode === "walk" ? 1.1 : 3.2, null)) {
+          if (stepTo(d, d.mode === "walk" ? 1.1 : 3.2, null, true)) {
             // Run to a sown bed — dig there for a mole; else sit a while.
             const atBed = d.mode === "run" && beds().some((b) => b.crop && Math.hypot(b.x - d.x, b.y - d.y) < 260);
             (d.mode = atBed ? "dig" : "sit"), (d.until = now + (atBed ? 2200 : 1500 + Math.random() * 3000));
@@ -1460,11 +1462,12 @@
           let to = null;
           if (sown.length && Math.random() < 0.35) {
             const b = sown[Math.floor(Math.random() * sown.length)];
-            to = roamSpot({ x: b.x, y: b.y + 50 }, null, 120, () => true);
-            if (to && !wayClear(d.x, d.y, to[0], to[1], null)) to = null;
+            to = roamSpot({ x: b.x, y: b.y + 50 }, null, 120, () => true, true);
+            if (to && !wayClear(d.x, d.y, to[0], to[1], null, true)) to = null;
           }
           if (to) d.mode = "run";
-          else (to = roamSpot(d, null, Math.random() < 0.5 ? 400 : 0, () => true)), (d.mode = "walk");
+          // Its rounds: mostly a long way across the yard, along the paths between the beds and the buildings.
+          else (to = roamSpot(d, null, Math.random() < 0.25 ? 400 : 0, () => true, true)), (d.mode = "walk");
           if (to) [d.tx, d.ty] = to;
           else (d.mode = "sit"), (d.until = now + 1000);
         }
@@ -1508,13 +1511,28 @@
       r = Math.sqrt(Math.random());
     return [wt.x + Math.cos(a) * wt.rx * r, wt.y + Math.sin(a) * wt.ry * r];
   };
-  // A spot on the water to swim to sideways.
-  function sideIn(wt, d) {
-    for (let i = 0; i < 8; i++) {
-      const [x, y] = inWater(wt);
-      if (SIDE(x - d.x, y - d.y)) return [x, y];
+  // A duck spends most of its time on land by the beds nearest its pond (DUCK_BEDS of them, sown ones first): it
+  // waddles out, eats slugs by one bed, often goes on to another of them, and only now and then back to the water for
+  // a swim. It keeps off buildings (but for its own pond) and goes any way, in the view of that way.
+  // duck.png (25.11.2026, a mallard): 5 views × 6 frames as the dog's, 120×120 cells, feet at 114; on the water the
+  // same frames, sunk to the waterline, with ripples.
+  const DUCK_BEDS = 3;
+  function duckBeds(o) {
+    const near = beds()
+      .filter((b) => Math.hypot(b.x - o.x, b.y - o.y) < DUCK_REACH)
+      .sort((a, b) => !!b.crop - !!a.crop || Math.hypot(a.x - o.x, a.y - o.y) - Math.hypot(b.x - o.x, b.y - o.y));
+    return near.slice(0, DUCK_BEDS);
+  }
+  // A spot by one of those beds (in front of it) it can waddle to from where it is.
+  function duckSpot(d, o) {
+    const bs = duckBeds(o);
+    for (let i = 0; i < 6 && bs.length; i++) {
+      const b = bs[Math.floor(Math.random() * bs.length)],
+        x = b.x + (Math.random() - 0.5) * 300,
+        y = b.y + 45 + Math.random() * 30;
+      if (clearAt(x, y, o) && wayClear(d.x, d.y, x, y, o)) return [x, y];
     }
-    return [d.x, d.y];
+    return null;
   }
   function drawDucks(now) {
     const img = pic.duck;
@@ -1533,39 +1551,43 @@
         ducks.set(o, flock);
       }
       for (const d of [...flock].sort((a, b) => a.y - b.y)) {
-        if (d.mode === "swim" || d.mode === "out" || d.mode === "home") {
-          const dx = d.tx - d.x,
-            dy = d.ty - d.y,
-            dist = Math.hypot(dx, dy),
-            step = d.mode === "swim" ? 0.5 : 1.0;
-          if (dist < step) {
-            if (d.mode === "out") (d.mode = "eat"), (d.until = now + 2500);
-            else (d.mode = "float"), (d.until = now + 1500 + Math.random() * 3000);
-          } else (d.x += (dx / dist) * step), (d.y += (dy / dist) * step), Math.abs(dx) > 0.3 && (d.dir = dx < 0 ? -1 : 1);
-        } else if (now > d.until) {
-          if (d.mode === "eat") {
-            // Back the way it came, to where it left the water.
-            [d.tx, d.ty] = [d.hx ?? wt.x, d.hy ?? wt.y];
-            d.mode = "home";
-          } else {
-            // Often out to a sown bed near the pond (over open ground only), else a swim.
-            const near = Math.random() < 0.45 ? beds().filter((b) => b.crop && Math.hypot(b.x - o.x, b.y - o.y) < DUCK_REACH) : [];
-            let to = null;
-            for (let i = 0; i < 4 && near.length && !to; i++) {
-              const b = near[Math.floor(Math.random() * near.length)],
-                x = b.x + (Math.random() - 0.5) * 180,
-                y = b.y + 25;
-              if (SIDE(x - d.x, y - d.y) && clearAt(x, y, o) && wayClear(d.x, d.y, x, y, o)) to = [x, y];
-            }
-            if (to) ([d.tx, d.ty] = to), (d.hx = d.x), (d.hy = d.y), (d.mode = "out");
-            else ([d.tx, d.ty] = sideIn(wt, d)), (d.mode = "swim");
+        const moving = d.mode === "swim" || d.mode === "out" || d.mode === "home";
+        if (moving) {
+          if (stepTo(d, d.mode === "swim" ? 0.5 : 0.9, o)) {
+            if (d.mode === "out") (d.mode = "eat"), (d.until = now + 4000 + Math.random() * 4000);
+            else (d.mode = "float"), (d.until = now + 2000 + Math.random() * 3000);
           }
+        } else if (now > d.until) {
+          const to = d.mode === "eat" ? (Math.random() < 0.7 ? duckSpot(d, o) : null) : Math.random() < 0.8 ? duckSpot(d, o) : null;
+          if (to) ([d.tx, d.ty] = to), (d.mode = "out");
+          else if (d.mode === "eat") {
+            // Back to the water: the nearest edge of it it can reach.
+            const ways = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [wt.x + Math.cos((i * Math.PI) / 4) * wt.rx * 0.7, wt.y + Math.sin((i * Math.PI) / 4) * wt.ry * 0.7]).sort((a, b) => Math.hypot(a[0] - d.x, a[1] - d.y) - Math.hypot(b[0] - d.x, b[1] - d.y));
+            const back = ways.find(([x, y]) => wayClear(d.x, d.y, x, y, o)) || ways[0];
+            [d.tx, d.ty] = back;
+            d.mode = "home";
+          } else ([d.tx, d.ty] = inWater(wt)), (d.mode = "swim");
         }
-        // On the water it swims (row 1); on land it walks, eats or stands.
-        const wet = Math.hypot((d.x - wt.x) / wt.rx, (d.y - wt.y) / wt.ry) <= 1.05;
-        const row = wet ? 1 : d.mode === "eat" || d.mode === "float" ? 2 : 0,
-          col = wet ? Math.floor(now / 260 + d.ph) % 4 : d.mode === "eat" ? Math.floor(now / 300) % 2 : d.mode === "float" ? 2 : Math.floor(now / 130 + d.ph) % 4;
-        sprite(img, DUCK_CELL, col, row, d, d.dir < 0);
+        if (moving) d.view = viewOf(d.tx - d.x, d.ty - d.y);
+        const wet = Math.hypot((d.x - wt.x) / wt.rx, (d.y - wt.y) / wt.ry) <= 1.0;
+        const col = d.mode === "eat" ? (Math.floor(now / 400 + d.ph) % 3 ? 5 : 0) : moving && !wet ? 1 + (Math.floor(now / 130 + d.ph) % 4) : 0;
+        g.save();
+        g.translate(d.x, d.y);
+        if (wet) {
+          // Sunk to the waterline: only what is above it shows; ripples round.
+          g.strokeStyle = "rgba(255,255,255,0.55)";
+          g.lineWidth = 2;
+          g.beginPath();
+          g.ellipse(0, -2, 30 + Math.sin(now / 300 + d.ph) * 3, 8, 0, 0, Math.PI * 2);
+          g.stroke();
+          g.beginPath();
+          g.rect(-80, -120, 160, 118);
+          g.clip();
+          g.translate(0, 16 + Math.sin(now / 400 + d.ph) * 1.5);
+        }
+        if (d.dir < 0) g.scale(-1, 1);
+        g.drawImage(img, col * DUCK_C, (d.view ?? 2) * DUCK_C, DUCK_C, DUCK_C, -(DUCK_C / 2) * DUCK_K, -DUCK_FOOT * DUCK_K, DUCK_C * DUCK_K, DUCK_C * DUCK_K);
+        g.restore();
       }
     }
   }
