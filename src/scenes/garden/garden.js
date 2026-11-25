@@ -134,8 +134,8 @@
     "breeding-station": { name: "Селекционная станция", pic: "breeding-station-v2", sc: 0.646, foot: [226, 87], price: 0, fixed: true },
     "genetic-lab": { name: "Генная лаборатория", pic: "genetic-lab-v2", sc: 0.642, foot: [316, 97], price: 0, fixed: true },
     // Energy (sheet 14, 25.11.2026): the windmill, the solar station, the biogas plant (no effect yet).
-    "windmill": { name: "Ветряк", pic: "windmill", sc: 0.539, foot: [120, 60], price: 0, fixed: true },
-    "solar-station": { name: "Солнечная станция", pic: "solar-station", sc: 0.626, foot: [264, 51], price: 0, fixed: true },
+    "windmill": { name: "Ветряк", pic: "windmill", sc: 0.51, foot: [120, 60], price: 0, fixed: true },
+    "solar-station": { name: "Солнечная станция", pic: "solar-station", sc: 0.59, foot: [264, 51], price: 0, fixed: true },
     "biogas": { name: "Биогазовая установка", pic: "biogas", sc: 0.649, foot: [247, 79], price: 0, fixed: true },
     "order-board": { name: "Доска заказов", pic: "order-board", foot: [70, 30], price: 30, unique: true, opens: "orders", level: 2 },
     // The gardener's dwelling, better with the gardener's glory: one on the plot, a new one replaces the old.
