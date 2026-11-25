@@ -56,10 +56,10 @@
   const KINDS = {
     bed: { name: "Грядка", pic: "bed-empty", foot: [172, 150], price: 50, fixed: true },
     // The barracks (the armory's picture): fighters are made here from the harvest and wait for battle, no limit.
-    armory: { name: "Казарма", pic: "armory", foot: [150, 130], price: 200, unique: true, fixed: true, opens: "barracks" },
+    armory: { name: "Казарма", pic: "gathering-post", foot: [150, 130], price: 200, unique: true, fixed: true, opens: "barracks" },
     // The barn: what was grown (the harvest), by crop.
     barn: { name: "Амбар", pic: "barn", size: [290, 290], foot: [125, 95], price: 200, unique: true, fixed: true, opens: "barn" },
-    "market-tent": { name: "Базар", pic: "market-tent", foot: [140, 110], price: 150, unique: true, fixed: true, opens: "bazaar" },
+    "market-tent": { name: "Базар", pic: "bazaar-stall", foot: [140, 110], price: 150, unique: true, fixed: true, opens: "bazaar" },
     well: { name: "Колодец", pic: "well", foot: [80, 70], price: 100, fixed: true, level: 2 },
     // Studies new crops (their seeds then come to the bazaar); from garden level 3. The study itself is still to come.
     laboratory: { name: "Лаборатория", pic: "laboratory", foot: [165, 110], price: 500, unique: true, fixed: true, level: 3, opens: "lab" },
@@ -88,7 +88,7 @@
     // The scarecrow (the training dummy's picture): birds do not land on beds near it.
     scarecrow: { name: "Чучело", pic: "dummy", foot: [25, 18], price: 15 },
     // No pictures yet either: drawn by code as a coloured board with a mark and a name.
-    "order-board": { name: "Доска заказов", emoji: "📋", box: "#7a5530", foot: [70, 30], price: 30, unique: true, size: [150, 150], opens: "orders", level: 2 },
+    "order-board": { name: "Доска заказов", pic: "order-board", foot: [70, 30], price: 30, unique: true, opens: "orders", level: 2 },
     // The gardener's dwelling, better with the gardener's glory: one on the plot, a new one replaces the old.
     "home-1": { name: "Палатка", emoji: "⛺", box: "#8a6d3b", foot: [90, 60], price: 0, dwelling: 1, size: [190, 160] },
     "home-2": { name: "Шалаш", emoji: "🛖", box: "#6f5a2e", foot: [100, 70], price: 0, dwelling: 2, size: [210, 180] },
@@ -2151,7 +2151,7 @@
     };
     const army = Object.values(state.barn).reduce((a, b) => a + b, 0);
     show(
-      `<h3><img src="/assets/garden/obj/armory.png" alt="">Казарма</h3><p>Закиньте урожай из амбара — когда корзина полна, выходит боец; лишнее идёт на следующего, недогруженное можно вернуть (↩). Бойцов в казарме сколько угодно, в бой берут отсюда. Сейчас: ${army}.</p>
+      `<h3><img src="/assets/garden/obj/gathering-post.png" alt="">Казарма</h3><p>Закиньте урожай из амбара — когда корзина полна, выходит боец; лишнее идёт на следующего, недогруженное можно вернуть (↩). Бойцов в казарме сколько угодно, в бой берут отсюда. Сейчас: ${army}.</p>
       ${Object.keys(CROPS)
         .filter((id) => opened(id) || state.crops[id] > 0 || state.barn[id] > 0 || state.load[id] > 0)
         .map(row)
