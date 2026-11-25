@@ -86,7 +86,7 @@
     stump: { name: "Пень", pic: "stump", foot: [48, 26], price: 5 },
     logs: { name: "Брёвна", pic: "logs", foot: [58, 32], price: 10 },
     // The scarecrow (the training dummy's picture): birds do not land on beds near it.
-    scarecrow: { name: "Чучело", pic: "dummy", foot: [25, 18], price: 15 },
+    scarecrow: { name: "Чучело", pic: "scarecrow", foot: [25, 18], price: 15 },
     // No pictures yet either: drawn by code as a coloured board with a mark and a name.
     "order-board": { name: "Доска заказов", pic: "order-board", foot: [70, 30], price: 30, unique: true, opens: "orders", level: 2 },
     // The gardener's dwelling, better with the gardener's glory: one on the plot, a new one replaces the old.
