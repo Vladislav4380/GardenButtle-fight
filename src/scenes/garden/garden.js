@@ -62,8 +62,8 @@
     "market-tent": { name: "Базар", pic: "bazaar-stall", foot: [140, 110], price: 150, unique: true, fixed: true, opens: "bazaar" },
     well: { name: "Колодец", pic: "well", foot: [80, 70], price: 100, fixed: true, level: 2 },
     // Studies new crops (their seeds then come to the bazaar); from garden level 3. The study itself is still to come.
-    // The seed lab machine (sheet 10 redone 25.11.2026): step 1 of 3 — breeding station and genetic lab follow.
-    laboratory: { name: "Лаборатория", pic: "seed-lab", sc: 0.91, foot: [132, 62], price: 500, unique: true, fixed: true, level: 3, opens: "lab" },
+    // The seed lab (sheet 10, third try 25.11.2026: a building with a glass dome and flasks): step 1 of 3 — breeding station and genetic lab follow.
+    laboratory: { name: "Лаборатория", pic: "seed-lab-v2", sc: 0.8, foot: [149, 83], price: 500, unique: true, fixed: true, level: 3, opens: "lab" },
     "trade-stall": { name: "Прилавок", pic: "trade-stall", foot: [105, 80], price: 120, fixed: true, level: 3 },
     palisade: { name: "Частокол", pic: "palisade", foot: [135, 30], price: 10 },
     "palisade-corner": { name: "Угол частокола", pic: "palisade-corner", foot: [65, 50], price: 10 },
@@ -131,8 +131,8 @@
     "gardener-hut": { name: "Домик садовника", pic: "gardener-hut", sc: 0.85, foot: [124, 62], price: 0, fixed: true },
     "gnome-house": { name: "Дом гномов", pic: "gnome-house", sc: 0.82, foot: [212, 62], price: 0, fixed: true },
     "gnome-village": { name: "Посёлок гномов", pic: "gnome-village", sc: 0.82, foot: [304, 74], price: 0, fixed: true },
-    "breeding-station": { name: "Селекционная станция", pic: "breeding-station", sc: 0.83, foot: [216, 77], price: 0, fixed: true },
-    "genetic-lab": { name: "Генная лаборатория", pic: "genetic-lab", sc: 0.8, foot: [308, 96], price: 0, fixed: true },
+    "breeding-station": { name: "Селекционная станция", pic: "breeding-station-v2", sc: 0.8, foot: [226, 87], price: 0, fixed: true },
+    "genetic-lab": { name: "Генная лаборатория", pic: "genetic-lab-v2", sc: 0.78, foot: [316, 97], price: 0, fixed: true },
     "order-board": { name: "Доска заказов", pic: "order-board", foot: [70, 30], price: 30, unique: true, opens: "orders", level: 2 },
     // The gardener's dwelling, better with the gardener's glory: one on the plot, a new one replaces the old.
     "home-1": { name: "Палатка", emoji: "⛺", box: "#8a6d3b", foot: [90, 60], price: 0, dwelling: 1, size: [190, 160] },
