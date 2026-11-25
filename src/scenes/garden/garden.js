@@ -1330,7 +1330,8 @@
     for (const o of state.objects) {
       if (o.kind === "bed" || o === own || o === ghost?.moving) continue;
       const [l, t, w, h] = drawBox(o);
-      if (x > l + w * 0.08 && x < l + w * 0.92 && y > t + h * 0.1 && y < t + h + 14) return false;
+      // With a margin for the animal's own body (it is drawn round its foot point).
+      if (x > l - 25 && x < l + w + 25 && y > t + h * 0.1 && y < t + h + 30) return false;
     }
     return x > WORLD.x0 + 60 && x < WORLD.x1 - 60 && y > WORLD.y0 + 60 && y < WORLD.y1 - 20;
   }
@@ -3199,7 +3200,7 @@
     },
     screenOf: (x, y) => toScreen(x, y),
     // For tests from the console.
-    debug: { dogs, hens, ducks, spawnPest, spawnWeed, water, hitPest, pestOn, beds, fertilize, emptyBag, labCard: () => open(labCard) },
+    debug: { dogs, hens, ducks, clearAt, spawnPest, spawnWeed, water, hitPest, pestOn, beds, fertilize, emptyBag, labCard: () => open(labCard) },
   };
   addEventListener("resize", resize);
   // The system's own long-press menus (Copy / Paste, the picture menu) would come up over the game's.
