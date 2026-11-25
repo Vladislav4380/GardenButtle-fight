@@ -95,7 +95,7 @@
     "home-3": { name: "Бревенчатый дом", emoji: "🏠", box: "#7a4a24", foot: [120, 80], price: 0, dwelling: 3, size: [240, 200] },
     "home-4": { name: "Каменный дом", emoji: "🏡", box: "#6b6b70", foot: [130, 90], price: 0, dwelling: 4, size: [260, 220] },
     "home-5": { name: "Замок", emoji: "🏰", box: "#5a5f7a", foot: [150, 110], price: 0, dwelling: 5, size: [300, 260] },
-    greenhouse: { name: "Теплица", emoji: "🌱", box: "#5f8f8a", foot: [130, 100], price: 800, fixed: true, max: 2, size: [280, 220], level: 4 },
+    greenhouse: { name: "Теплица", pic: "greenhouse", foot: [130, 100], price: 800, fixed: true, max: 2, level: 4 },
   };
   // All prices are in tens of gold (decided 14.11.2026: the economy ×10, so earnings show in hundreds and thousands).
   for (const k of Object.values(KINDS)) if (k.price) k.price *= 10;
