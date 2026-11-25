@@ -1436,15 +1436,16 @@
   // hen.png (25.11.2026): the same 5 views × 6 frames as the dog (stand, 4 walk, peck), 120×120 cells, feet at 114.
   const HEN_C = 120,
     HEN_FOOT = 114,
-    HEN_K = 0.72, // a hen is smaller than the dog
+    HEN_K = 0.58, // a hen is smaller than the dog
     // dog.png (25.11.2026): 5 views × 6 frames, 140×160 cells, the feet at y 154. Rows: toward the viewer, ¾ toward
     // (facing right), side (right), ¾ away (right), away; columns: stand, 4 trot frames, dig. Facing left is mirrored.
     DOG_W = 140,
     DOG_H = 160,
     DOG_FOOT = 154,
+    DOG_K = 0.8, // drawn a little smaller than the sheet
     DUCK_C = 120,
     DUCK_FOOT = 114,
-    DUCK_K = 0.85,
+    DUCK_K = 0.68,
     DUCK_REACH = 650;
   // Is a ground point clear of every building and decoration (their pictures), but for `own`?
   function clearAt(x, y, own, noBeds = false) {
@@ -1826,7 +1827,7 @@
           g.save();
           g.translate(x, y);
           if (dir < 0) g.scale(-1, 1);
-          g.drawImage(img, col * DOG_W, (view ?? 2) * DOG_H, DOG_W, DOG_H, -DOG_W / 2, -DOG_FOOT, DOG_W, DOG_H);
+          g.drawImage(img, col * DOG_W, (view ?? 2) * DOG_H, DOG_W, DOG_H, (-DOG_W / 2) * DOG_K, -DOG_FOOT * DOG_K, DOG_W * DOG_K, DOG_H * DOG_K);
           g.restore();
           // Dirt flying while it digs.
           if (mode === "dig") {
@@ -1949,7 +1950,8 @@
   // toward (right), side (right), ¾ away (right), away; columns glide, 4 flaps, dive. Facing left is mirrored.
   const FAL_W = 140,
     FAL_H = 120,
-    FAL_ALT = 260; // how high it flies (world units above its shadow)
+    FAL_ALT = 260,
+    FAL_K = 0.8; // drawn a little smaller than the sheet // how high it flies (world units above its shadow)
   // The falcons take turns: one sits on the yard's perch while the other is out. The one out circles over the garden
   // for a while, dives at pest birds on beds (the bird flies away), then flies back, slows down and lands on the
   // perch (wings up); after 8–15 s there the other takes off. Perches: KINDS[…].perches, points in the picture's
@@ -2053,7 +2055,7 @@
           g.save();
           g.translate(f.x, f.y - f.alt);
           if (f.vx < 0) g.scale(-1, 1);
-          g.drawImage(pic["falcon-perched"], fr * 180, 0, 180, 112, -90, -108, 180, 112);
+          g.drawImage(pic["falcon-perched"], fr * 180, 0, 180, 112, -90 * FAL_K, -108 * FAL_K, 180 * FAL_K, 112 * FAL_K);
           g.restore();
           continue;
         }
@@ -2066,7 +2068,7 @@
         g.translate(f.x, f.y - f.alt);
         if (f.vx < 0) g.scale(-1, 1);
         // Perched: its feet on the perch (the frame's lower part), not its middle.
-        g.drawImage(img, col * FAL_W, view * FAL_H, FAL_W, FAL_H, (-FAL_W / 2) * size, perched ? -FAL_H * 0.78 * size : -FAL_H / 2, FAL_W * size, FAL_H * size);
+        g.drawImage(img, col * FAL_W, view * FAL_H, FAL_W, FAL_H, (-FAL_W / 2) * size * FAL_K, (perched ? -FAL_H * 0.78 * size : -FAL_H / 2) * FAL_K, FAL_W * size * FAL_K, FAL_H * size * FAL_K);
         g.restore();
       }
     }
