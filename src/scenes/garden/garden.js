@@ -107,7 +107,6 @@
     // to eat slugs on sown beds near by.
     "duck-pond": { name: "Пруд с утками", pic: "duck-pond", sc: 1.05, foot: [150, 110], price: 300, fixed: true, ducks: 2, water: [0, 0.22, 0.27, 0.09] },
     "duck-farm": { name: "Утиная ферма", pic: "duck-farm", sc: 0.9, foot: [280, 140], price: 800, fixed: true, ducks: 4, water: [-0.06, 0.29, 0.28, 0.08] },
-    "bio-lab": { name: "Биолаборатория", pic: "bio-lab", sc: 0.8, foot: [300, 120], price: 2000, fixed: true },
     // New buildings drawn 25.11.2026, set out to look at (no effect yet; their places in the levels are to come).
     "well-pump": { name: "Колодец с насосом", pic: "well-pump", sc: 0.9, foot: [124, 56], price: 0, fixed: true },
     "water-tower": { name: "Водонапорная башня", pic: "water-tower", sc: 0.95, foot: [160, 101], price: 0, fixed: true },
@@ -174,9 +173,8 @@
     "chicken-coop": ["Куры ходят по огороду и склёвывают жуков с грядок.", true, "Защита от жуков", 1, 3],
     "poultry-house": ["Больше кур: жуков с грядок склёвывают быстрее.", true, "Защита от жуков", 2, 3],
     "poultry-farm": ["Много кур: жуки на грядках почти не задерживаются.", true, "Защита от жуков", 3, 3],
-    "duck-pond": ["Утки выходят к грядкам рядом с прудом и едят слизней. (Слизней в игре пока нет.)", true, "Защита от слизней", 1, 3],
-    "duck-farm": ["Больше уток: едят слизней на грядках рядом с фермой. (Слизней в игре пока нет.)", true, "Защита от слизней", 2, 3],
-    "bio-lab": ["Защищает все грядки от слизней.", false, "Защита от слизней", 3, 3],
+    "duck-pond": ["Утки выходят к грядкам рядом с прудом и едят слизней. (Слизней в игре пока нет.)", true, "Защита от слизней", 1, 2],
+    "duck-farm": ["Больше уток: едят слизней на грядках рядом с фермой. (Слизней в игре пока нет.)", true, "Защита от слизней", 2, 2],
     "dog-kennel": ["Собака обходит огород и выкапывает кротов из грядок.", true, "Защита от кротов", 1, 3],
     "kennel-yard": ["Больше собак: кротов выкапывают быстрее.", true, "Защита от кротов", 2, 3],
     "dog-training": ["Обученные собаки: кроты в огороде почти не задерживаются.", true, "Защита от кротов", 3, 3],
@@ -3431,7 +3429,7 @@
   // ---------- The drawer: drag an object out of it onto the field ----------
   // Pressing an object in the drawer takes it in hand; it follows the finger over the field; let go on free ground
   // and it is bought and placed; let go over the drawer, or where it does not fit, and it is put back.
-  const TEST_KINDS = ["well", "well-pump", "water-tower", "drip-irrigation", "greenhouse", "greenhouse-heated", "orangery", "compost-pit", "compost-yard", "fertilizer-shop", "agro-workshop", "beehive", "apiary", "apiary-large", "scarecrow", "wind-rattle", "falcon-yard", "chicken-coop", "poultry-house", "poultry-farm", "duck-pond", "duck-farm", "bio-lab", "dog-kennel", "kennel-yard", "dog-training", "laboratory", "breeding-station", "genetic-lab", "fruit-nursery", "tool-shed", "workshop", "machine-station", "gardener-hut", "gnome-house", "gnome-village", "order-board"];
+  const TEST_KINDS = ["well", "well-pump", "water-tower", "drip-irrigation", "greenhouse", "greenhouse-heated", "orangery", "compost-pit", "compost-yard", "fertilizer-shop", "agro-workshop", "beehive", "apiary", "apiary-large", "scarecrow", "wind-rattle", "falcon-yard", "chicken-coop", "poultry-house", "poultry-farm", "duck-pond", "duck-farm", "dog-kennel", "kennel-yard", "dog-training", "laboratory", "breeding-station", "genetic-lab", "fruit-nursery", "tool-shed", "workshop", "machine-station", "gardener-hut", "gnome-house", "gnome-village", "order-board"];
   const SHELVES = [
     ["Грядки", ["bed"]],
     ["Жилище", ["home-1", "home-2", "home-3", "home-4", "home-5"]],
