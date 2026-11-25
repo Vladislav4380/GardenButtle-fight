@@ -1321,7 +1321,10 @@
   // that crosses one is not taken. Each animal starts on the ground in front of its building.
   // Frames: hen.png 96-px cells facing left (row 0: 0–4 walk, 5 peck); dog.png 112-px cells facing right (row 0 walk,
   // row 1 run, row 2 dig 0–1 and sit 2–3); duck.png 96-px cells facing right (row 0 walk, row 1 swim, row 2 eat).
-  const HEN_CELL = 96,
+  // hen.png (25.11.2026): the same 5 views × 6 frames as the dog (stand, 4 walk, peck), 120×120 cells, feet at 114.
+  const HEN_C = 120,
+    HEN_FOOT = 114,
+    HEN_K = 0.72, // a hen is smaller than the dog
     // dog.png (25.11.2026): 5 views × 6 frames, 140×160 cells, the feet at y 154. Rows: toward the viewer, ¾ toward
     // (facing right), side (right), ¾ away (right), away; columns: stand, 4 trot frames, dig. Facing left is mirrored.
     DOG_W = 140,
@@ -1349,7 +1352,6 @@
   // front view: so an animal goes only where its picture faces the way — sideways (a gentle slope at most), and the
   // hen also straight down towards us (the front view). No way up: there is no back view yet.
   const SIDE = (dx, dy) => Math.abs(dy) <= Math.abs(dx) * 0.35;
-  const HEN_WAY = (dx, dy) => SIDE(dx, dy) || (dy > 0 && Math.abs(dx) < dy * 0.4);
   function roamSpot(a, own, near = 0, way = SIDE) {
     for (let i = 0; i < 12; i++) {
       let x, y;
@@ -1423,14 +1425,18 @@
           if (stepTo(h, 0.9, null)) (h.mode = Math.random() < 0.6 ? "peck" : "idle"), (h.until = now + 900 + Math.random() * 1800);
         } else if (now > h.until) {
           // Mostly a few steps about; now and then off across the garden.
-          const to = roamSpot(h, null, Math.random() < 0.7 ? 220 : 0, HEN_WAY);
+          const to = roamSpot(h, null, Math.random() < 0.7 ? 220 : 0, () => true);
           if (to) ([h.tx, h.ty] = to), (h.mode = "walk");
           else h.until = now + 1000;
         }
-        // Walking down towards us: the front view (row 1); else the side view.
-        const front = h.mode === "walk" && !SIDE(h.tx - h.x, h.ty - h.y),
-          col = h.mode === "walk" ? Math.floor(now / 110 + h.ph) % 5 : h.mode === "peck" ? (Math.floor(now / 260 + h.ph) % 2 ? 5 : 0) : 0;
-        sprite(img, HEN_CELL, col, front ? 1 : 0, h, !front && h.dir > 0);
+        // The view by the way it walks; standing or pecking it keeps the last one.
+        if (h.mode === "walk") h.view = viewOf(h.tx - h.x, h.ty - h.y);
+        const col = h.mode === "walk" ? 1 + (Math.floor(now / 120 + h.ph) % 4) : h.mode === "peck" ? (Math.floor(now / 260 + h.ph) % 2 ? 5 : 0) : 0;
+        g.save();
+        g.translate(h.x, h.y);
+        if (h.dir < 0) g.scale(-1, 1);
+        g.drawImage(img, col * HEN_C, (h.view ?? 2) * HEN_C, HEN_C, HEN_C, -(HEN_C / 2) * HEN_K, -HEN_FOOT * HEN_K, HEN_C * HEN_K, HEN_C * HEN_K);
+        g.restore();
       }
     }
   }
