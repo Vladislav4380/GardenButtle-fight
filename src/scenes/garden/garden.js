@@ -1363,12 +1363,18 @@
           f = Math.random() * Math.PI * 2;
         (x = a.x + Math.cos(f) * r), (y = a.y + Math.sin(f) * r * 0.6);
       } else {
-        const list = Math.random() < 0.6 ? beds() : state.objects,
-          b = list[Math.floor(Math.random() * list.length)];
-        if (!b) continue;
-        (x = b.x + (Math.random() - 0.5) * 360), (y = b.y + 20 + Math.random() * 90);
+        // Anywhere in the garden, the far side as likely as the near one.
+        (x = WORLD.x0 + 100 + Math.random() * (WORLD.x1 - WORLD.x0 - 200)), (y = WORLD.y0 + 150 + Math.random() * (WORLD.y1 - WORLD.y0 - 250));
       }
-      if (way(x - a.x, y - a.y) && clearAt(x, y, own, noBeds) && wayClear(a.x, a.y, x, y, own, noBeds)) return [x, y];
+      if (!way(x - a.x, y - a.y)) continue;
+      if (clearAt(x, y, own, noBeds) && wayClear(a.x, a.y, x, y, own, noBeds)) return [x, y];
+      // Something in the way of a long walk: go as far as it is clear (the next walk goes on from there).
+      if (!near) {
+        const n = Math.ceil(Math.hypot(x - a.x, y - a.y) / 40);
+        let last = 0;
+        for (let k = 1; k <= n && clearAt(a.x + ((x - a.x) * k) / n, a.y + ((y - a.y) * k) / n, own, noBeds); k++) last = k;
+        if (last * 40 > 160) return [a.x + ((x - a.x) * last) / n, a.y + ((y - a.y) * last) / n];
+      }
     }
     return null;
   }
@@ -1428,7 +1434,7 @@
           if (stepTo(h, 0.9, null)) (h.mode = Math.random() < 0.6 ? "peck" : "idle"), (h.until = now + 900 + Math.random() * 1800);
         } else if (now > h.until) {
           // Mostly a few steps about; now and then off across the garden.
-          const to = roamSpot(h, null, Math.random() < 0.7 ? 220 : 0, () => true);
+          const to = roamSpot(h, null, Math.random() < 0.15 ? 220 : 0, () => true);
           if (to) ([h.tx, h.ty] = to), (h.mode = "walk");
           else h.until = now + 1000;
         }
@@ -1467,7 +1473,7 @@
           }
           if (to) d.mode = "run";
           // Its rounds: mostly a long way across the yard, along the paths between the beds and the buildings.
-          else (to = roamSpot(d, null, Math.random() < 0.25 ? 400 : 0, () => true, true)), (d.mode = "walk");
+          else (to = roamSpot(d, null, Math.random() < 0.1 ? 400 : 0, () => true, true)), (d.mode = "walk");
           if (to) [d.tx, d.ty] = to;
           else (d.mode = "sit"), (d.until = now + 1000);
         }
@@ -3327,7 +3333,7 @@
     },
     screenOf: (x, y) => toScreen(x, y),
     // For tests from the console.
-    debug: { dogs, hens, ducks, falcons, clearAt, spawnPest, spawnWeed, water, hitPest, pestOn, beds, fertilize, emptyBag, labCard: () => open(labCard) },
+    debug: { draw, dogs, hens, ducks, falcons, clearAt, spawnPest, spawnWeed, water, hitPest, pestOn, beds, fertilize, emptyBag, labCard: () => open(labCard) },
   };
   addEventListener("resize", resize);
   // The system's own long-press menus (Copy / Paste, the picture menu) would come up over the game's.
