@@ -56,6 +56,8 @@
   // Beds drawn at two thirds of their picture (26.11.2026): smaller beds, wider paths; what stands on a bed (its
   // warriors, badge, the basket) goes with it.
   const BED_K = 0.67;
+  // TEST: the test version — everything open (crops, seeds, gold, no level locks) and the test shelf. false for release.
+  const TEST = true;
   const KINDS = {
     bed: { name: "Грядка", pic: "bed-empty-v3", sc: BED_K, foot: [200, 235], price: 50, fixed: true },
     // The barracks (the armory's picture): fighters are made here from the harvest and wait for battle, no limit.
@@ -305,6 +307,13 @@
     for (const id of Object.keys(CROPS)) state.seeds[id] ??= 0;
     state.items ||= { yield: 0, grow: 0 };
     state.lab ||= { opened: [], research: null, make: null };
+    // TEST mode (Vlad, 26.11.2026): every crop open, 99 seeds or saplings of each and a million gold, topped up at
+    // every start; no level locks. The Laboratory still works. Switch TEST off before release.
+    if (TEST) {
+      for (const id of Object.keys(CROPS)) if (CROPS[id].locked && !state.lab.opened.includes(id)) state.lab.opened.push(id);
+      for (const id of Object.keys(CROPS)) state.seeds[id] = Math.max(state.seeds[id] || 0, 99);
+      state.gold = Math.max(state.gold, 1000000);
+    }
     state.orders ||= [];
     if ((!state.newbie || state.level >= 2) && !state.objects.some((o) => o.kind === "order-board")) {
       const barn = state.objects.find((o) => o.kind === "armory");
@@ -3638,7 +3647,7 @@
           .filter((kind) => !KINDS[kind].tree || opened(KINDS[kind].tree))
           .map((kind) => {
             const k = KINDS[kind],
-              locked = k.level > state.level && !TEST_KINDS.includes(kind);
+              locked = !TEST && k.level > state.level && !TEST_KINDS.includes(kind);
             const price = priceOf(kind);
             return `<div class="item${state.gold < price || locked ? " poor" : ""}" data-kind="${kind}">${k.emoji ? `<i class="emo">${k.emoji}</i>` : `<img src="/assets/garden/obj/${k.pic}.png" alt="">`}<span>${k.name}${locked ? `<br>с ${k.level} уровня` : ""}</span><b>${k.tree ? `саженцев ${state.seeds[k.tree] || 0}` : price || "даром"}</b></div>`;
           })
@@ -3678,7 +3687,7 @@
       if (dx > -14) return;
       const kind = maybe.kind;
       maybe = null;
-      if (KINDS[kind].level > state.level && !TEST_KINDS.includes(kind)) return say(`${KINDS[kind].name} откроется с ${KINDS[kind].level} уровня огорода.`);
+      if (!TEST && KINDS[kind].level > state.level && !TEST_KINDS.includes(kind)) return say(`${KINDS[kind].name} откроется с ${KINDS[kind].level} уровня огорода.`);
       if (state.gold < priceOf(kind)) return say(`Не хватает золота: ${KINDS[kind].name.toLowerCase()} стоит ${priceOf(kind)}.`);
       if (KINDS[kind].tree && !(state.seeds[KINDS[kind].tree] > 0)) return say(`Нет саженцев: ${CROPS[KINDS[kind].tree].name.toLowerCase()}. Их делают в Лаборатории.`);
       carry = { id: e.pointerId, kind };
