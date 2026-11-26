@@ -2371,7 +2371,7 @@
   // (beetle: sits, eats; bird: pecks, looks up; slug: crawls; mole: hill, peeks, half out — 1–3), 3–4 as it goes
   // (beetle and slug crawl off, the bird takes off and flies, the mole dives back; the weed: pulled, lying uprooted).
   const PEST_FOOT = { bug: 108, bird: 125, mole: 119, slug: 91, weed: 122 },
-    PEST_SIZE = { bug: 150, bird: 150, mole: 160, slug: 155, weed: 125 },
+    PEST_SIZE = { bug: 150, bird: 150, mole: 160, slug: 85, weed: 125 },
     leaving = []; // { kind, x, y, dir, t0 }
   function pestFrame(kind, n, x, y, dir = 1, alpha = 1) {
     const img = pic[`pest-${kind}-${n}`];
