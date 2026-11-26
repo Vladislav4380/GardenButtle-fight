@@ -155,8 +155,8 @@
     "tree-pineapple": { name: "Куст ананаса", pic: "t-pineapple-1", sc: 0.95, foot: [60, 35], price: 0, fixed: true, tree: "pineapple" },
     "tree-grape": { name: "Виноградная лоза", pic: "t-grape-1", sc: 1.05, foot: [70, 35], price: 0, fixed: true, tree: "grape" },
     // A pit for a tree (Vlad, 26.11.2026): bought and placed like a bed, one price; set out it is a bed marked `pit`:
-    // saplings only (beds take seeds only). Drawn for now as a narrow bed, until its own picture comes.
-    pit: { name: "Лунка под дерево", pic: "bed-empty-v3", sc: BED_K, foot: [200, 235], price: 500, fixed: true },
+    // saplings only (beds take seeds only). Its pictures: pit-empty/dry/watered/fertilized (26.11.2026).
+    pit: { name: "Лунка под дерево", pic: "pit-empty", sc: BED_K, foot: [200, 235], price: 500, fixed: true },
     "order-board": { name: "Доска заказов", pic: "order-board", foot: [70, 30], price: 30, unique: true, opens: "orders", level: 2 },
     // The gardener's dwelling, better with the gardener's glory: one on the plot, a new one replaces the old.
     "home-1": { name: "Палатка", emoji: "⛺", box: "#8a6d3b", foot: [90, 60], price: 0, dwelling: 1, size: [190, 160] },
@@ -390,7 +390,7 @@
   // ---------- Pictures ----------
   const pic = {};
   const ASSET_V = "20261126d"; // raise when pictures are redrawn under the same names
-  for (const name of [...new Set(Object.values(KINDS).filter((k) => k.pic).map((k) => k.pic)), ...Object.keys(CROPS).filter((id) => !CROPS[id].emoji).flatMap((id) => [1, 2, 3].map((n) => `w-${id}-${n}`)), "tile-dirt", "tile-grass", "tile-grass2", "tile-dirt-stones", "tile-path", "tree", "bush-round", "hen", "dog", "duck", "falcon", "falcon-perched", "bed-dry-v3", "bed-watered-v3", "bed-fertilized-v3", ...Object.values(KINDS).filter((k) => k.tree).flatMap((k) => [1, 2, 3, 4, 5].map((n) => `t-${k.tree}-${n}`))]) {
+  for (const name of [...new Set(Object.values(KINDS).filter((k) => k.pic).map((k) => k.pic)), ...Object.keys(CROPS).filter((id) => !CROPS[id].emoji).flatMap((id) => [1, 2, 3].map((n) => `w-${id}-${n}`)), "tile-dirt", "tile-grass", "tile-grass2", "tile-dirt-stones", "tile-path", "tree", "bush-round", "hen", "dog", "duck", "falcon", "falcon-perched", "bed-dry-v3", "bed-watered-v3", "bed-fertilized-v3", "pit-empty", "pit-dry", "pit-watered", "pit-fertilized", ...Object.values(KINDS).filter((k) => k.tree).flatMap((k) => [1, 2, 3, 4, 5].map((n) => `t-${k.tree}-${n}`))]) {
     pic[name] = new Image();
     // A version on the address, so a picture redrawn under the same name is not taken from an old cache; a picture
     // that fails is asked for once more, then reported (the object is drawn as a plain board meanwhile).
@@ -1109,7 +1109,7 @@
   // The size an object is drawn at: its picture's own size (the sheet's scale is the world's).
   function drawBox(o) {
     // Every stage of a bed is drawn in the empty bed's box, so a bed keeps its shape as it grows.
-    const img = pic[o.kind === "bed" ? "bed-empty-v3" : picOf(o)],
+    const img = pic[o.kind === "bed" ? (o.pit ? "pit-empty" : "bed-empty-v3") : picOf(o)],
       sc = KINDS[o.kind].sc || 1,
       [w, h] = KINDS[o.kind].size || [(img?.naturalWidth || 100) * sc, (img?.naturalHeight || 100) * sc];
     return [o.x - w / 2, o.y - h + footPad(o), w, h];
@@ -1147,8 +1147,10 @@
   function picOf(o) {
     if (KINDS[o.kind].tree) return `t-${KINDS[o.kind].tree}-${treeStage(o)}`;
     if (o.kind !== "bed") return KINDS[o.kind].pic;
-    if (!o.crop || ripe(o)) return "bed-empty-v3";
-    return o.boost || o.fast ? "bed-fertilized-v3" : o.wet ? "bed-watered-v3" : "bed-dry-v3";
+    const P = o.pit ? "pit-" : "bed-",
+      V = o.pit ? "" : "-v3";
+    if (!o.crop || ripe(o)) return P + "empty" + V;
+    return P + (o.boost || o.fast ? "fertilized" : o.wet ? "watered" : "dry") + V;
   }
   // The army growing on a bed: its warriors in a row on the soil, as many as it will give. First only their helmets show above
   // little mounds, from half the growth they are half out of the ground, ripe they stand with their weapons.
@@ -1328,8 +1330,7 @@
       g.filter = "none";
       g.globalAlpha = alpha;
     }
-    if (o.kind === "bed" && o.pit) g.drawImage(img, l + bw * 0.2 - M * sx * 0.6, t - M * sy, img.width * sx * 0.6, img.height * sy);
-    else g.drawImage(img, l - M * sx, t - M * sy, img.width * sx, img.height * sy);
+    g.drawImage(img, l - M * sx, t - M * sy, img.width * sx, img.height * sy);
     g.restore();
     if (o.kind === "bed" && part !== "box") {
       g.save();
