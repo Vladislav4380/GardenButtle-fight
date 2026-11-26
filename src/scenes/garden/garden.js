@@ -523,7 +523,7 @@
   // follow. The gardener walks to each bed sown or gathered and works it; the helpers, on their own, go from one
   // growing bed to another and water it. They find their way round the objects on a grid of CELL pixels.
   // Gnomes with a sheet of their own (assets/characters/gnome-<role>); the rest wear the shared gnome.
-  const GNOME_SHEETS = ["water"];
+  const GNOME_SHEETS = ["water", "compost"];
   const SPEED = 140,
     WORK_TIME = 1.1,
     CELL = 20;
@@ -744,9 +744,20 @@
       if (trees.length && Math.random() < 0.7) return w.jobs.push(trees[Math.floor(Math.random() * trees.length)]);
       return visit(w);
     }
+    // The compost worker scatters on sown beds (now and then), else goes about his buildings.
+    if (w.role === "compost") {
+      const sown = beds().filter((b) => b.crop && !ripe(b) && !busy.has(b));
+      if (sown.length && Math.random() < 0.7) return w.jobs.push(sown[Math.floor(Math.random() * sown.length)]);
+      return visit(w);
+    }
     if (w.role && w.role !== "water") return visit(w);
     const open = beds().filter((b) => !busy.has(b)),
       list = w === avatar ? [...open.filter((b) => !b.crop), ...open] : open.filter((b) => b.crop && !ripe(b) && !b.wet);
+    // No dry bed: the water carrier still goes round the sown ones now and then.
+    if (w.role === "water" && !list.length && Math.random() < 0.5) {
+      const sown = open.filter((b) => b.crop && !ripe(b));
+      if (sown.length) return w.jobs.push(sown[Math.floor(Math.random() * sown.length)]);
+    }
     if (list.length && (w === avatar || Math.random() < 0.75)) return w.jobs.push(list[Math.floor(Math.random() * Math.min(list.length, w === avatar ? 3 : list.length))]);
     if (w.role) return visit(w);
     w.jobs.push({ stroll: [w.home[0] + (Math.random() - 0.5) * 300, w.home[1] + (Math.random() - 0.5) * 200] });
@@ -760,7 +771,8 @@
       hw = KINDS[o.kind].foot[0];
     const at = [x + (Math.random() - 0.5) * hw, y];
     // The water carrier only fills his buckets at a well (stands there a while); he pours on beds alone.
-    w.jobs.push(w.role === "water" ? { stroll: at } : { visit: o, at });
+    // So do the gnomes still in the shared picture: its work frames are watering, out of place at a building.
+    w.jobs.push(w.role === "water" || w.role === "compost" || w.sheet === "gnome" ? { stroll: at } : { visit: o, at });
   }
   function step(w, dt) {
     if (w.doing) {
