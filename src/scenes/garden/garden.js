@@ -205,8 +205,8 @@
     "chicken-coop": ["Куры ходят по огороду и склёвывают жуков с грядок.", true, "Защита от жуков", 1, 3],
     "poultry-house": ["Больше кур: жуков с грядок склёвывают быстрее.", true, "Защита от жуков", 2, 3],
     "poultry-farm": ["Много кур: жуки на грядках почти не задерживаются.", true, "Защита от жуков", 3, 3],
-    "duck-pond": ["Утки выходят к грядкам рядом с прудом и едят слизней. (Слизней в игре пока нет.)", true, "Защита от слизней", 1, 2],
-    "duck-farm": ["Больше уток: едят слизней на грядках рядом с фермой. (Слизней в игре пока нет.)", true, "Защита от слизней", 2, 2],
+    "duck-pond": ["Утки выходят к грядкам рядом с прудом и едят слизней.", true, "Защита от слизней", 1, 2],
+    "duck-farm": ["Больше уток: едят слизней на грядках рядом с фермой.", true, "Защита от слизней", 2, 2],
     "dog-kennel": ["Собака обходит огород и выкапывает кротов из грядок.", true, "Защита от кротов", 1, 3],
     "kennel-yard": ["Больше собак: кротов выкапывают быстрее.", true, "Защита от кротов", 2, 3],
     "dog-training": ["Обученные собаки: кроты в огороде почти не задерживаются.", true, "Защита от кротов", 3, 3],
@@ -399,7 +399,7 @@
   // ---------- Pictures ----------
   const pic = {};
   const ASSET_V = "20261126d"; // raise when pictures are redrawn under the same names
-  for (const name of [...new Set(Object.values(KINDS).filter((k) => k.pic).map((k) => k.pic)), ...Object.keys(CROPS).filter((id) => !CROPS[id].emoji).flatMap((id) => [1, 2, 3].map((n) => `w-${id}-${n}`)), "tile-dirt", "tile-grass", "tile-grass2", "tile-dirt-stones", "tile-path", "tree", "bush-round", "hen", "dog", "duck", "falcon", "falcon-perched", "bed-dry-v3", "bed-watered-v3", "bed-fertilized-v3", "pit-empty", "pit-dry", "pit-watered", "pit-fertilized", ...Object.values(KINDS).filter((k) => k.tree).flatMap((k) => [1, 2, 3, 4, 5].map((n) => `t-${k.tree}-${n}`))]) {
+  for (const name of [...new Set(Object.values(KINDS).filter((k) => k.pic).map((k) => k.pic)), ...Object.keys(CROPS).filter((id) => !CROPS[id].emoji).flatMap((id) => [1, 2, 3].map((n) => `w-${id}-${n}`)), "tile-dirt", "tile-grass", "tile-grass2", "tile-dirt-stones", "tile-path", "tree", "bush-round", "hen", "dog", "duck", "falcon", "falcon-perched", "bed-dry-v3", "bed-watered-v3", "bed-fertilized-v3", "pit-empty", "pit-dry", "pit-watered", "pit-fertilized", ...["bug", "bird", "mole", "slug", "weed"].flatMap((k) => [1, 2, 3, 4].map((n) => `pest-${k}-${n}`)), ...Object.values(KINDS).filter((k) => k.tree).flatMap((k) => [1, 2, 3, 4, 5].map((n) => `t-${k.tree}-${n}`))]) {
     pic[name] = new Image();
     // A version on the address, so a picture redrawn under the same name is not taken from an old cache; a picture
     // that fails is asked for once more, then reported (the object is drawn as a plain board meanwhile).
@@ -839,9 +839,10 @@
   // A gnome's work done: the water carrier waters, the weeder and the watchman put what they got in the bag by the barn.
   function gnomeDone(w, job) {
     if (w.role === "water" && job.crop && water(job)) state.bag.water++;
-    if (w.role === "weed" && state.weeds.includes(job.target)) state.weeds.splice(state.weeds.indexOf(job.target), 1), (state.bag.gold += 10), state.bag.weed++;
+    if (w.role === "weed" && state.weeds.includes(job.target)) leaving.push({ kind: "weed", x: job.target.x, y: job.target.y, dir: 1, t0: performance.now() }), state.weeds.splice(state.weeds.indexOf(job.target), 1), (state.bag.gold += 10), state.bag.weed++;
     if (w.role === "guard" && state.pests.includes(job.target)) {
       const k = PESTS[job.target.kind];
+      pestLeaves(job.target);
       state.pests.splice(state.pests.indexOf(job.target), 1);
       state.bag.gold += k.gold[0];
       state.bag.pest++;
@@ -2077,7 +2078,18 @@
             else (d.mode = "float"), (d.until = now + 2000 + Math.random() * 3000);
           }
         } else if (now > d.until) {
-          const to = d.mode === "eat" ? (Math.random() < 0.7 ? duckSpot(d, o) : null) : Math.random() < 0.8 ? duckSpot(d, o) : null;
+          // A slug eaten by its bed: gone. Then to the next slug near the pond, if there is one it can waddle to.
+          if (d.slug) catchPest(d.slug), (d.slug = null);
+          let to = null;
+          const sl = takePest(d, "slug"),
+            sb = sl && pestBed(sl);
+          if (sb && Math.hypot(sb.x - o.x, sb.y - o.y) < DUCK_REACH) {
+            const x = sb.x - 60 + (Math.random() - 0.5) * 60,
+              y = sb.y + 50;
+            if (clearAt(x, y, o) && wayClear(d.x, d.y, x, y, o)) (to = [x, y]), (d.slug = sl);
+          }
+          if (sl && !d.slug) claimed.delete(sl);
+          to ||= d.mode === "eat" ? (Math.random() < 0.7 ? duckSpot(d, o) : null) : Math.random() < 0.8 ? duckSpot(d, o) : null;
           if (to) ([d.tx, d.ty] = to), (d.mode = "out");
           else if (d.mode === "eat") {
             // Back to the water: the nearest edge of it it can reach.
@@ -2252,6 +2264,7 @@
     bug: { name: "Жук", off: "прогнан", emoji: "🐞", taps: 1, gold: [5, 5] },
     bird: { name: "Птица", off: "прогнана", emoji: "🐦", taps: 1, gold: [5, 5] },
     mole: { name: "Крот", emoji: "🦔", taps: 5, gold: [300, 300] },
+    slug: { name: "Слизень", off: "прогнан", emoji: "🐌", taps: 1, gold: [5, 5] },
   };
   state.pests ||= [];
   state.weeds ||= [];
@@ -2267,9 +2280,9 @@
     if (!free.length) return;
     const b = free[Math.floor(Math.random() * free.length)],
       r = Math.random();
-    let kind = r < 0.04 ? "mole" : r < 0.55 ? "bug" : "bird";
+    let kind = r < 0.04 ? "mole" : r < 0.4 ? "bug" : r < 0.7 ? "slug" : "bird";
     if (kind === "bird" && scared(b)) kind = "bug";
-    state.pests.push({ kind, bed: bedKey(b), hits: 0, since });
+    state.pests.push({ kind, bed: bedKey(b), hits: 0, since, dir: Math.random() < 0.5 ? 1 : -1 });
   }
   function spawnWeed() {
     if (state.weeds.length >= 6 || !beds().length) return;
@@ -2277,7 +2290,7 @@
       const b = beds()[Math.floor(Math.random() * beds().length)],
         x = Math.round(b.x + (Math.random() - 0.5) * 900),
         y = Math.round(b.y + (Math.random() - 0.5) * 700);
-      if (fits({ kind: "scarecrow" }, x, y)) return state.weeds.push({ x, y });
+      if (fits({ kind: "scarecrow" }, x, y)) return state.weeds.push({ x, y, at: state.time });
     }
   }
   // While the page was closed: one pest for every half hour away, one weed an hour, at most two and three.
@@ -2317,7 +2330,7 @@
       const b = beds().find((q) => bedKey(q) === p.bed);
       if (!b || !scared(b)) return true;
       const at = pestPlace(p);
-      if (at) scaredBirds.push({ x: at[0], y: at[1], t0: now });
+      if (at) leaving.push({ kind: "bird", x: at[0], y: at[1] + 45, dir: p.dir || 1, t0: performance.now() });
       return false;
     });
   }
@@ -2353,6 +2366,34 @@
       return Math.hypot(sx - x, sy - y) < Math.max(28, 70 * cam.zoom);
     });
   }
+  // Pests and weeds as drawn (sheet 47, 26.11.2026): pest-<kind>-1..4, cells of 140 px, all facing right (mirrored for
+  // the left). FOOT: the ground line in the cell; SIZE: the cell as drawn, in world pixels. Frames 1–2 while it sits
+  // (beetle: sits, eats; bird: pecks, looks up; slug: crawls; mole: hill, peeks, half out — 1–3), 3–4 as it goes
+  // (beetle and slug crawl off, the bird takes off and flies, the mole dives back; the weed: pulled, lying uprooted).
+  const PEST_FOOT = { bug: 108, bird: 125, mole: 119, slug: 91, weed: 122 },
+    PEST_SIZE = { bug: 150, bird: 150, mole: 160, slug: 155, weed: 125 },
+    leaving = []; // { kind, x, y, dir, t0 }
+  function pestFrame(kind, n, x, y, dir = 1, alpha = 1) {
+    const img = pic[`pest-${kind}-${n}`];
+    if (!img?.naturalWidth) return false;
+    const S = PEST_SIZE[kind],
+      k = S / 140;
+    g.save();
+    g.globalAlpha = alpha;
+    g.translate(x, y);
+    if (dir < 0) g.scale(-1, 1);
+    g.drawImage(img, -S / 2, -PEST_FOOT[kind] * k, S, S);
+    g.restore();
+    return true;
+  }
+  const pestFeet = (p) => {
+    const at = pestPlace(p);
+    return at && [at[0], at[1] + 45];
+  };
+  function pestLeaves(p) {
+    const at = pestFeet(p);
+    if (at) leaving.push({ kind: p.kind, x: at[0], y: at[1], dir: p.dir || 1, t0: performance.now() });
+  }
   function hitPest(p) {
     if (!state.pests.includes(p)) return;
     const k = PESTS[p.kind];
@@ -2362,6 +2403,7 @@
     p.hits++;
     window.Telegram?.WebApp?.HapticFeedback?.impactOccurred?.("light");
     if (p.hits < k.taps) return say(`${k.name}: ещё ${k.taps - p.hits}! Быстрее, пока не спрятался.`);
+    pestLeaves(p);
     state.pests.splice(state.pests.indexOf(p), 1);
     const gold = k.gold[0] + Math.floor(Math.random() * (k.gold[1] - k.gold[0] + 1)),
       b = beds().find((q) => bedKey(q) === p.bed);
@@ -2382,6 +2424,7 @@
       return Math.hypot(sx - x, sy - y) < Math.max(24, 55 * cam.zoom);
     });
   function pullWeed(w) {
+    leaving.push({ kind: "weed", x: w.x, y: w.y, dir: 1, t0: performance.now() });
     state.weeds.splice(state.weeds.indexOf(w), 1);
     state.gold += 10;
     window.Telegram?.WebApp?.HapticFeedback?.impactOccurred?.("light");
@@ -2420,16 +2463,37 @@
       g.fillText(`+${state.bag.gold}`, x, y - 105);
       g.fillStyle = "#000";
     }
-    for (const w of state.weeds) {
-      g.font = "64px system-ui";
-      g.fillText("🌿", w.x, w.y - 30);
-    }
+    // A weed: small at first, grown and flowering after 20 game minutes.
+    for (const w of state.weeds)
+      if (!pestFrame("weed", w.at != null && state.time - w.at < 20 * MINUTE ? 1 : 2, w.x, w.y)) {
+        g.font = "64px system-ui";
+        g.fillText("🌿", w.x, w.y - 30);
+      }
     for (const p of state.pests) {
-      const at = pestPlace(p);
+      const at = pestFeet(p);
       if (!at) continue;
-      const bob = Math.sin(now / 180 + at[0]) * 6;
-      g.font = `${p.kind === "mole" ? 90 : 72}px system-ui`;
-      g.fillText(PESTS[p.kind].emoji, at[0], at[1] + bob);
+      const ph = now / 1000 + at[0] / 97,
+        // the mole: its hill, peeking, half out, peeking; the others: their two sitting frames in turn
+        n = p.kind === "mole" ? (p.hits ? 3 : [1, 2, 3, 3, 2, 1][Math.floor(ph * 1.5) % 6]) : 1 + (Math.floor(ph * (p.kind === "slug" ? 1.2 : 1.6)) % 2);
+      if (!pestFrame(p.kind, n, at[0], at[1], p.dir || 1)) {
+        g.font = `${p.kind === "mole" ? 90 : 72}px system-ui`;
+        g.fillText(PESTS[p.kind].emoji, at[0], at[1] - 45);
+      }
+    }
+    // Going away: the last frames, moving off (the bird up and away), fading.
+    for (let i = leaving.length - 1; i >= 0; i--) {
+      const f = leaving[i],
+        t = (now - f.t0) / 1000,
+        T = f.kind === "weed" ? 1.4 : f.kind === "mole" ? 1 : 0.9;
+      if (t >= T) {
+        leaving.splice(i, 1);
+        continue;
+      }
+      const fade = Math.min(1, (T - t) / 0.4);
+      if (f.kind === "bird") pestFrame("bird", t < 0.25 ? 3 : 4, f.x + f.dir * t * 300, f.y - t * t * 500, f.dir, fade);
+      else if (f.kind === "mole") pestFrame("mole", t < 0.45 ? 4 : 1, f.x, f.y, f.dir, fade);
+      else if (f.kind === "weed") pestFrame("weed", t < 0.5 ? 3 : 4, f.x, f.y, 1, fade);
+      else pestFrame(f.kind, f.kind === "slug" ? 4 : 3 + (Math.floor(t * 8) % 2), f.x + f.dir * t * (f.kind === "slug" ? 60 : 160), f.y, f.dir, fade);
     }
     // A scared bird: up and away to the side, fading, in a second.
     for (let i = scaredBirds.length - 1; i >= 0; i--) {
