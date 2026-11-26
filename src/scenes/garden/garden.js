@@ -60,7 +60,7 @@
     // The barn: what was grown (the harvest), by crop.
     barn: { name: "Амбар", pic: "barn", size: [290, 290], foot: [125, 95], price: 200, unique: true, fixed: true, opens: "barn" },
     "market-tent": { name: "Базар", pic: "bazaar-stall", sc: 1.095, foot: [140, 110], price: 150, unique: true, fixed: true, opens: "bazaar" },
-    well: { name: "Колодец", pic: "well", foot: [80, 70], price: 100, fixed: true, level: 2 },
+    well: { name: "Колодец", pic: "well", pour: 450, foot: [80, 70], price: 100, fixed: true, level: 2 },
     // Studies new crops (their seeds then come to the bazaar); from garden level 3. The study itself is still to come.
     // The seed lab (sheet 10, third try 25.11.2026: a building with a glass dome and flasks): step 1 of 3 — breeding station and genetic lab follow.
     laboratory: { name: "Лаборатория", pic: "seed-lab-v2", sc: 0.643, foot: [149, 83], price: 500, unique: true, fixed: true, level: 3, opens: "lab" },
@@ -108,9 +108,9 @@
     "duck-pond": { name: "Пруд с утками", pic: "duck-pond", sc: 0.872, foot: [150, 110], price: 300, fixed: true, ducks: 2, water: [0, 0.22, 0.27, 0.09] },
     "duck-farm": { name: "Утиная ферма", pic: "duck-farm", sc: 0.764, foot: [280, 140], price: 800, fixed: true, ducks: 4, water: [-0.06, 0.29, 0.28, 0.08] },
     // New buildings drawn 25.11.2026, set out to look at (no effect yet; their places in the levels are to come).
-    "well-pump": { name: "Колодец с насосом", pic: "well-pump", sc: 0.836, foot: [124, 56], price: 0, fixed: true },
-    "water-tower": { name: "Водонапорная башня", pic: "water-tower", sc: 0.674, foot: [160, 101], price: 0, fixed: true },
-    "drip-irrigation": { name: "Капельный полив", pic: "drip-irrigation", sc: 0.677, foot: [224, 101], price: 0, fixed: true },
+    "well-pump": { name: "Колодец с насосом", pic: "well-pump", sc: 0.836, pour: 650, foot: [124, 56], price: 0, fixed: true },
+    "water-tower": { name: "Водонапорная башня", pic: "water-tower", sc: 0.674, pour: 850, foot: [160, 101], price: 0, fixed: true },
+    "drip-irrigation": { name: "Капельный полив", pic: "drip-irrigation", sc: 0.677, pour: 1050, foot: [224, 101], price: 0, fixed: true },
     "greenhouse-heated": { name: "Отапливаемая теплица", pic: "greenhouse-heated-v2", sc: 0.722, slots: 6, speed: 1.35, opens: "greenhouse", beds: [[132, 195, 85], [215, 195, 45], [397, 195, 90], [132, 250, 95], [215, 250, 45], [400, 250, 95]], foot: [230, 84], price: 0, fixed: true },
     "orangery": { name: "Оранжерея", pic: "orangery-v2", sc: 0.745, slots: 8, speed: 1.6, opens: "greenhouse", beds: [[115, 165, 90], [257, 165, 100], [570, 165, 100], [715, 165, 100], [115, 198, 95], [257, 198, 105], [570, 198, 105], [715, 198, 105]], foot: [348, 65], price: 0, fixed: true },
     "compost-pit": { name: "Компостная яма", pic: "compost-pit-v2", sc: 0.458, foot: [200, 95], price: 0, fixed: true },
@@ -168,10 +168,10 @@
     "armory": ["Собранный урожай сразу становится бойцами и ждёт здесь. Отсюда бойцы идут в бой, лишних можно продать.", true, null, 0, 0],
     "market-tent": ["Здесь покупают семена, удобрения, гномов и готовых бойцов. Скупщик берёт лишних бойцов за золото.", true, null, 0, 0],
     "order-board": ["Жители оставляют заказы: отдайте нужных бойцов и получите золото и опыт.", true, null, 0, 0],
-    "well": ["Вода для полива: грядки рядом поливаются сами.", false, "Вода", 1, 4],
-    "well-pump": ["Насос даёт больше воды: сами поливаются грядки на большем расстоянии.", false, "Вода", 2, 4],
-    "water-tower": ["Башня с запасом воды: сами поливаются все грядки в огороде.", false, "Вода", 3, 4],
-    "drip-irrigation": ["Трубки подают воду прямо к грядкам: политые грядки растут быстрее, поливать руками не нужно.", false, "Вода", 4, 4],
+    "well": ["Засеянные грядки рядом поливаются сами.", true, "Вода", 1, 4],
+    "well-pump": ["Насос даёт больше воды: сами поливаются грядки на большем расстоянии.", true, "Вода", 2, 4],
+    "water-tower": ["Башня с запасом воды: сами поливаются грядки далеко вокруг.", true, "Вода", 3, 4],
+    "drip-irrigation": ["Трубки подают воду прямо к грядкам: в его округе грядки политы сразу после посева.", true, "Вода", 4, 4],
     "greenhouse": ["Свои грядки под стеклом: всё растёт быстрее и не просит воды. Сажать и собирать — в окне теплицы.", true, "Теплицы", 1, 3],
     "greenhouse-heated": ["Больше грядок под стеклом, с печкой: растёт ещё быстрее. Сажать и собирать — в окне теплицы.", true, "Теплицы", 2, 3],
     "orangery": ["Самая большая теплица: больше всего грядок и самый быстрый рост.", true, "Теплицы", 3, 3],
@@ -348,6 +348,17 @@
     b.at -= rest - rest / WET;
     b.wet = true;
     return true;
+  }
+  // The water chain (26.11.2026): a well, a pump, a water tower, drip irrigation water every sown, dry bed within
+  // their reach (KINDS[…].pour) by themselves; such a bed simply shows watered. Checked a few times a second.
+  let lastPour = 0;
+  function autoWater(now) {
+    if (now - lastPour < 300) return;
+    lastPour = now;
+    const sources = state.objects.filter((o) => KINDS[o.kind].pour);
+    if (!sources.length) return;
+    for (const b of beds())
+      if (b.crop && !b.wet && !ripe(b) && sources.some((o) => Math.hypot(o.x - b.x, (o.y - b.y) * 1.6) < KINDS[o.kind].pour)) water(b);
   }
   function clock(ms) {
     const s = Math.max(0, Math.ceil(ms / 1000 / state.speed)),
@@ -1303,6 +1314,19 @@
     g.setTransform(dpr * cam.zoom, 0, 0, dpr * cam.zoom, dpr * (W / 2 - cam.x * cam.zoom), dpr * (H / 2 - cam.y * cam.zoom));
     // The ground: earth, trodden paths, grass and stony patches, the forest floor (cached chunks).
     drawGround();
+    // While placing a water building: its reach, a soft blue ring.
+    if (ghost && KINDS[ghost.kind].pour) {
+      const r = KINDS[ghost.kind].pour;
+      g.save();
+      g.fillStyle = "rgba(90,170,255,0.12)";
+      g.strokeStyle = "rgba(120,190,255,0.7)";
+      g.lineWidth = 4;
+      g.beginPath();
+      g.ellipse(ghost.x, ghost.y, r, r / 1.6, 0, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+      g.restore();
+    }
     // While placing: every footprint with its path round it, so the free ground is plain to see.
     if (ghost) {
       g.fillStyle = "#00000022";
@@ -3046,6 +3070,7 @@
     if (k.dogs) nums.push(`Собак: ${k.dogs}`);
     if (k.ducks) nums.push(`Уток: ${k.ducks}`);
     if (k.falcons) nums.push(`Соколов: ${k.falcons}`);
+    if (k.pour) nums.push(`Поливает грядки вокруг: на ${Math.round(k.pour / 220)} грядки в каждую сторону`);
     if (k.slots) nums.push(`Грядок внутри: ${k.slots}`, `растёт быстрее в ${String(k.speed).replace(".", ",")} раза`);
     show(
       `<h3><img src="/assets/garden/obj/${k.pic}.png" alt="" style="object-fit:contain">${k.name}</h3>${steps ? `<p><small>${chain} · ступень ${step} из ${steps}</small></p>` : ""}
@@ -3851,6 +3876,7 @@
     nextFrame(frame);
     tick();
     stepPests(now);
+    autoWater(now);
     stepLab();
     stepOrders();
     for (const w of walkers) step(w, Math.min(1, (now - lastFrame) / 1000));
