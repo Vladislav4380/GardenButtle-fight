@@ -359,7 +359,7 @@
   // ---------- Pictures ----------
   const pic = {};
   const ASSET_V = "20261125f"; // raise when pictures are redrawn under the same names
-  for (const name of [...new Set(Object.values(KINDS).filter((k) => k.pic).map((k) => k.pic)), ...STARTERS.flatMap((id) => [1, 2, 3].map((n) => `w-${id}-${n}`)), "tile-dirt", "tile-grass", "tile-grass2", "tile-dirt-stones", "tile-path", "tree", "bush-round", "hen", "dog", "duck", "falcon", "falcon-perched"]) {
+  for (const name of [...new Set(Object.values(KINDS).filter((k) => k.pic).map((k) => k.pic)), ...STARTERS.flatMap((id) => [1, 2, 3].map((n) => `w-${id}-${n}`)), "tile-dirt", "tile-grass", "tile-grass2", "tile-dirt-stones", "tile-path", "tree", "bush-round", "hen", "dog", "duck", "falcon", "falcon-perched", "bed-dry", "bed-watered", "bed-fertilized"]) {
     pic[name] = new Image();
     // A version on the address, so a picture redrawn under the same name is not taken from an old cache; a picture
     // that fails is asked for once more, then reported (the object is drawn as a plain board meanwhile).
@@ -1111,8 +1111,12 @@
   // A bed's picture: empty soil; seedlings for the first half of the growth; then grown plants (tomatoes for the
   // tomato), pale until ripe.
   // A bed is always the same empty bed; what grows on it is drawn over it (see drawWarriors).
+  // A bed's picture by its state (sheet 17, 26.11.2026): empty or ripe — as it was; sown and dry — cracked; watered —
+  // dark and wet; with a fertilizer — dark with grains (that look wins over the watered one).
   function picOf(o) {
-    return o.kind === "bed" ? "bed-empty" : KINDS[o.kind].pic;
+    if (o.kind !== "bed") return KINDS[o.kind].pic;
+    if (!o.crop || ripe(o)) return "bed-empty";
+    return o.boost || o.fast ? "bed-fertilized" : o.wet ? "bed-watered" : "bed-dry";
   }
   // The army growing on a bed: its warriors in a row on the soil, as many as it will give. First only their helmets show above
   // little mounds, from half the growth they are half out of the ground, ripe they stand with their weapons.
@@ -1169,32 +1173,6 @@
     return (byColor[color] = c);
   }
   // The soil of a growing bed: dry — lighter, with cracks; watered — dark and damp.
-  function drawSoil(b, l, t, w, h) {
-    const x = l + w * 0.1,
-      y = t + h * 0.18,
-      sw = w * 0.8,
-      sh = h * 0.56;
-    if (b.wet) {
-      g.fillStyle = "rgba(30,18,6,0.28)";
-      g.fillRect(x, y, sw, sh);
-      return;
-    }
-    g.fillStyle = "rgba(240,212,160,0.32)";
-    g.fillRect(x, y, sw, sh);
-    g.strokeStyle = "rgba(70,45,20,0.55)";
-    g.lineWidth = 2.5;
-    // Cracks in the same places on a bed every time (from its position).
-    let seed = Math.abs(b.x * 7 + b.y * 13);
-    const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
-    for (let i = 0; i < 6; i++) {
-      let cx = x + rnd() * sw,
-        cy = y + rnd() * sh;
-      g.beginPath();
-      g.moveTo(cx, cy);
-      for (let k = 0; k < 3; k++) (cx += (rnd() - 0.5) * 50), (cy += (rnd() - 0.5) * 22), g.lineTo(cx, cy);
-      g.stroke();
-    }
-  }
   // An object with no picture yet, drawn by code: a wooden pole with a crossbar and its mark on top.
   function drawMissing(o, alpha) {
     const k = KINDS[o.kind],
@@ -1310,7 +1288,6 @@
       g.globalAlpha = alpha;
     }
     g.drawImage(img, l - M * sx, t - M * sy, img.width * sx, img.height * sy);
-    if (o.kind === "bed" && o.crop && !ripe(o)) drawSoil(o, l, t, bw, bh);
     g.restore();
     if (o.kind === "bed" && part !== "box") {
       g.save();
