@@ -38,7 +38,10 @@
     parsley: { name: "Петрушка", words: "боец · зелень", grow: 15, yield: 2, seed: 60, boost: 1, locked: true }, // growing pictures: sheet 21
     dill: { name: "Укроп", words: "боец · зелень", grow: 15, yield: 2, seed: 60, boost: 1, locked: true }, // growing pictures: sheet 22
   };
-  const STARTERS = Object.keys(CROPS).filter((id) => !CROPS[id].locked);
+  // The starting crops are vegetables (Vlad, 26.11.2026: no tree for a newcomer — a tree is slow); the trees open from
+  // TREE_LEVEL on (with the fruit nursery), the peach first, the others in the laboratory.
+  const TREE_LEVEL = 5;
+  const STARTERS = Object.keys(CROPS).filter((id) => !CROPS[id].locked && !CROPS[id].tree);
   const START_GOLD = 3000,
     START_STOCK = 3,
     START_SEEDS = 2, // seeds of each starting crop
@@ -57,7 +60,7 @@
   // warriors, badge, the basket) goes with it.
   const BED_K = 0.67;
   // TEST: the test version — everything open (crops, seeds, gold, no level locks) and the test shelf. false for release.
-  const TEST = true;
+  const TEST = false;
   const KINDS = {
     bed: { name: "Грядка", pic: "bed-empty-v3", sc: BED_K, foot: [200, 235], price: 50, fixed: true },
     // The barracks (the armory's picture): fighters are made here from the harvest and wait for battle, no limit.
@@ -305,7 +308,8 @@
       ["hay-sacks", -720, -1050],
     ])
       objects.push({ kind, x, y, flip: !!flip });
-    return { scale: 10, gold: START_GOLD, seeds: Object.fromEntries(ids.map((id) => [id, 1])), barn: {}, objects, time: 0, real: Date.now(), speed: 1, xp: 0, level: 1, quests: [], tut: 1, newbie: true };
+    // The keeper's chest: a seed of each starting vegetable, and one more of the quickest (the tomato).
+    return { scale: 10, gold: START_GOLD, seeds: Object.fromEntries(ids.map((id) => [id, id === "tomato" ? 2 : 1])), barn: {}, objects, time: 0, real: Date.now(), speed: 1, xp: 0, level: 1, quests: [], tut: 1, newbie: true };
   }
   let state;
   try {
@@ -1299,6 +1303,15 @@
         return x >= l && x < l + w && y >= t && y < t + h;
       });
   }
+  // A carried crop over an empty (abandoned) bed or pit — under where the ghost is drawn, over the bed's whole
+  // picture — goes onto it (26.11.2026); the ghost sits on it, green if it fits there (a vegetable on a bed, a tree or
+  // bush in a pit), red if not.
+  const emptyBedAt = (x, y) =>
+    state.objects.find((b) => {
+      if (b.kind !== "bed" || b.crop) return false;
+      const [l, t, r, bt] = footOf(b, 25);
+      return x >= l && x < r && y >= t && y < bt + 20;
+    });
   const bedUnder = (sx, sy) => {
     const [x, y] = toWorld(sx, sy);
     return beds().find((b) => {
@@ -1611,7 +1624,11 @@
       if (k >= 1) endPlacing();
     }
     if (ghost) {
-      const ok = fits(ghost.moving || ghost, ghost.x, ghost.y) && (ghost.moving || state.gold >= priceOf(ghost.kind)),
+      const ok = ghost.crop
+          ? ghost.onBed
+            ? !!CROPS[ghost.crop].tree === !!ghost.onBed.pit
+            : fits(ghost, ghost.x, ghost.y)
+          : fits(ghost.moving || ghost, ghost.x, ghost.y) && (ghost.moving || state.gold >= priceOf(ghost.kind)),
         held = ghost.moving ? { ...ghost.moving, x: ghost.x, y: ghost.y } : ghost,
         glow = ok ? "110,235,90" : "255,60,45";
       drawObject(held, now, 0.9, glow);
@@ -3895,11 +3912,14 @@
   // more). A fulfilled one stays pinned, stamped «Выполнено», till a new notice comes in its place; a new one comes
   // every hour (onto a stamped one's place, or a free one). Taking them is up to the player.
   function newOrder() {
-    const ids = Object.keys(CROPS).filter((id) => opened(id)),
+    // Only what the player can grow now; a tree (slow) in one order of four at most.
+    const veg = Object.keys(CROPS).filter((id) => opened(id) && !CROPS[id].tree),
+      trees = Object.keys(CROPS).filter((id) => opened(id) && CROPS[id].tree),
       items = {},
       kinds = 1 + Math.floor(Math.random() * 2);
     for (let i = 0; i < kinds; i++) {
-      const id = ids[Math.floor(Math.random() * ids.length)];
+      const list = trees.length && Math.random() < 0.25 ? trees : veg,
+        id = list[Math.floor(Math.random() * list.length)];
       items[id] = (items[id] || 0) + 2 + Math.floor(Math.random() * 3);
     }
     const n = Object.values(items).reduce((a, b) => a + b, 0);
@@ -3941,7 +3961,7 @@
   // Study a new crop (gold and time; one study at a time); a studied crop's seeds are then made here (three at a time,
   // for half their price each, in 10 minutes). Prices are for the test: the n-th study costs 2000 + 1000·n gold and
   // takes 1 + n hours.
-  const opened = (id) => !CROPS[id].locked || state.lab.opened.includes(id);
+  const opened = (id) => (!CROPS[id].tree || TEST || state.level >= TREE_LEVEL) && (!CROPS[id].locked || state.lab.opened.includes(id));
   const studyCost = () => 2000 + 1000 * state.lab.opened.length,
     studyTime = () => (1 + state.lab.opened.length) * 60 * MINUTE,
     MAKE_N = 3,
@@ -3964,7 +3984,8 @@
   }
   function labCard() {
     const L = state.lab,
-      locked = Object.keys(CROPS).filter((id) => !opened(id)),
+      // Trees are studied only once trees are open (TREE_LEVEL); the peach opens by itself then.
+      locked = Object.keys(CROPS).filter((id) => !opened(id) && CROPS[id].locked && (!CROPS[id].tree || state.level >= TREE_LEVEL)),
       mine = L.opened;
     show(
       `<h3>🧪 Лаборатория</h3><p>Изучите новую культуру — после этого её семена можно делать здесь. Новые культуры не сильнее старых, зато дают новые бонусы групп и тактики.</p>
@@ -4242,6 +4263,12 @@
       [wx, wy] = toWorld(p.x, p.y);
     ghost.x = Math.round(wx / 10) * 10;
     ghost.y = Math.round((wy - 40 / cam.zoom) / 10) * 10;
+    ghost.onBed = null;
+    if (ghost.crop) {
+      const b = emptyBedAt(ghost.x, ghost.y);
+      if (b) Object.assign(ghost, { onBed: b, x: b.x, y: b.y, kind: b.pit ? "pit" : "bed" });
+      else ghost.kind = CROPS[ghost.crop].tree ? "pit" : "bed";
+    }
   });
   addEventListener("pointerup", (e) => {
     if (maybe && e.pointerId === maybe.id) {
@@ -4256,8 +4283,7 @@
     carry = null;
     if (overDrawer) return (ghost = null), say("Не куплено.");
     if (ghost.crop) {
-      const p = local(e),
-        on = bedUnder(p.x, p.y);
+      const on = ghost.onBed || emptyBedAt(ghost.x, ghost.y);
       if (on && !on.crop) {
         const crop = ghost.crop;
         ghost = null;
@@ -4685,7 +4711,7 @@
     open(() =>
       show(
         `<div class="keeper"><img src="/assets/ui/avatars/${face}-preview.webp" alt=""><div><h3>Добро пожаловать в огород${p?.name ? `, ${p.name}` : ""}!</h3>
-        <p>Вот мой сундук: в нём по семени каждой из шести культур. Посади их — первый урожай созреет быстро. Урожай сразу станет бойцами в Сборном пункте — и в бой!</p>
+        <p>Вот мой сундук: семена пяти овощей и ещё одно семя помидора — он растёт быстрее всех. Посади их — первый урожай созреет быстро. Урожай сразу станет бойцами в Сборном пункте — и в бой!</p>
         <p class="seedsline">${STARTERS.map((id) => faceImg(id)).join("")}</p></div></div>`,
       ),
     );
