@@ -1482,6 +1482,7 @@
     zq = [];
     drawHens(now);
     drawDogs(now);
+    drawPests(now);
     const animals = zq;
     zq = null;
     const list = [
@@ -1497,7 +1498,6 @@
         g.restore?.();
         if (!draw.failed) (draw.failed = true), console.error("[garden] drawing failed:", e);
       }
-    drawPests(now);
     drawDucks(now);
     drawPuffs(now);
     drawFalcons(now);
@@ -1723,6 +1723,13 @@
     const big = sizes.indexOf(Math.max(...sizes));
     grid.main = label.map((l) => (l === big ? 1 : 0));
     return grid.main;
+  }
+  // A point on the open ground's main stretch (no building's picture, no pocket shut in): weeds come up only there.
+  function openGround(px, py) {
+    const grid = animalGrid(),
+      gx = Math.round(px / CELL) - grid.x0,
+      gy = Math.round(py / CELL) - grid.y0;
+    return gx >= 0 && gy >= 0 && gx < grid.w && gy < grid.h && !!mainGround(grid)[gy * grid.w + gx];
   }
   function freeNear(px, py) {
     const grid = animalGrid(),
@@ -2383,7 +2390,7 @@
       const b = beds()[Math.floor(Math.random() * beds().length)],
         x = Math.round(b.x + (Math.random() - 0.5) * 900),
         y = Math.round(b.y + (Math.random() - 0.5) * 700);
-      if (fits({ kind: "scarecrow" }, x, y)) return state.weeds.push({ x, y, at: state.time });
+      if (fits({ kind: "scarecrow" }, x, y) && openGround(x, y)) return state.weeds.push({ x, y, at: state.time });
     }
   }
   // While the page was closed: one pest for every half hour away, one weed an hour, at most two and three.
@@ -2505,7 +2512,7 @@
     for (let r = 150; r < 1500; r += 100) {
       const x = Math.round(cx + r * 0.6),
         y = Math.round(cy + r * 0.3);
-      if (fits({ kind: "scarecrow" }, x, y)) {
+      if (fits({ kind: "scarecrow" }, x, y) && openGround(x, y)) {
         state.weeds.push({ x, y, at: -1e15, test: true });
         break;
       }
@@ -2575,7 +2582,22 @@
     say(`Из мешочка гномов: +${gold} золота.`);
     save();
   }
+  // Queued among the objects by depth (see paint): a pest stands just in front of its bed's plants, a weed where it
+  // grows; the gnomes' bag and a bird flying off over everything.
   function drawPests(now) {
+    paint(1e9, () => drawBag(now));
+    for (const w of state.weeds) paint(w.y, () => drawWeed(w, now));
+    for (const p of state.pests) {
+      const at = pestFeet(p);
+      if (at) paint(at[1] + 46, () => drawPest(p, at, now));
+    }
+    for (let i = leaving.length - 1; i >= 0; i--) {
+      const f = leaving[i];
+      if ((now - f.t0) / 1000 >= (f.kind === "weed" ? 1.4 : f.kind === "mole" ? 1 : 0.9)) leaving.splice(i, 1);
+      else paint(f.kind === "bird" ? 1e9 : f.y + 46, () => drawLeaving(f, now));
+    }
+  }
+  function drawBag(now) {
     g.textAlign = "center";
     g.textBaseline = "middle";
     if (state.bag.gold) {
@@ -2590,9 +2612,11 @@
       g.fillText(`+${state.bag.gold}`, x, y - 105);
       g.fillStyle = "#000";
     }
-    // A weed: small at first, grown and flowering after 20 game minutes.
-    // No emoji in their place while the pictures load (the old 🐞 showed big for a moment): nothing till they come.
-    for (const w of state.weeds) {
+  }
+  // A weed: small at first, grown and flowering after 20 game minutes.
+  // No emoji in their place while the pictures load (the old 🐞 showed big for a moment): nothing till they come.
+  function drawWeed(w, now) {
+    {
       // On a patch of loose dark earth (a weed comes up where the ground was stirred), so it is not taken for a wild bush.
       g.save();
       g.fillStyle = "rgba(62, 38, 20, 0.55)";
@@ -2610,9 +2634,9 @@
       pestFrame("weed", w.at != null && state.time - w.at < 20 * MINUTE ? 1 : 2, 0, 0);
       g.restore();
     }
-    for (const p of state.pests) {
-      const at = pestFeet(p);
-      if (!at) continue;
+  }
+  function drawPest(p, at, now) {
+    {
       const ph = now / 1000 + at[0] / 97,
         // the mole: its hill, peeking, half out, peeking; the others: their two sitting frames in turn
         n =
@@ -2627,16 +2651,13 @@
               : 1 + (Math.floor(ph * 1.2) % 2);
       pestFrame(p.kind, n, at[0], at[1], p.dir || 1);
     }
-    // Going away: the last frames, moving off (the bird up and away), fading.
-    for (let i = leaving.length - 1; i >= 0; i--) {
-      const f = leaving[i],
-        t = (now - f.t0) / 1000,
-        T = f.kind === "weed" ? 1.4 : f.kind === "mole" ? 1 : 0.9;
-      if (t >= T) {
-        leaving.splice(i, 1);
-        continue;
-      }
-      const fade = Math.min(1, (T - t) / 0.4);
+  }
+  // Going away: the last frames, moving off (the bird up and away), fading.
+  function drawLeaving(f, now) {
+    {
+      const t = (now - f.t0) / 1000,
+        T = f.kind === "weed" ? 1.4 : f.kind === "mole" ? 1 : 0.9,
+        fade = Math.min(1, (T - t) / 0.4);
       if (f.kind === "bird") pestFrame("bird", t < 0.25 ? 3 : 4, f.x + f.dir * t * 300, f.y - t * t * 500, f.dir, fade);
       else if (f.kind === "mole") pestFrame("mole", t < 0.45 ? 4 : 1, f.x, f.y, f.dir, fade);
       else if (f.kind === "weed") pestFrame("weed", t < 0.5 ? 3 : 4, f.x, f.y, 1, fade);
