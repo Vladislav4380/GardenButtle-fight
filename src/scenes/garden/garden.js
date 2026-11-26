@@ -53,8 +53,11 @@
   // "fixed" ones (beds and buildings) stay where they were put: they cannot be moved, only razed (and a new one bought
   // and placed); the rest (crates,
   // racks, dummies, plants…) can be picked up and moved at will.
+  // Beds drawn at two thirds of their picture (26.11.2026): smaller beds, wider paths; what stands on a bed (its
+  // warriors, badge, the basket) goes with it.
+  const BED_K = 0.67;
   const KINDS = {
-    bed: { name: "Грядка", pic: "bed-empty-v2", foot: [200, 235], price: 50, fixed: true },
+    bed: { name: "Грядка", pic: "bed-empty-v2", sc: BED_K, foot: [200, 235], price: 50, fixed: true },
     // The barracks (the armory's picture): fighters are made here from the harvest and wait for battle, no limit.
     armory: { name: "Сборный пункт", pic: "gathering-post", sc: 1.178, foot: [150, 130], price: 200, unique: true, fixed: true, opens: "barracks" },
     // The barn: what was grown (the harvest), by crop.
@@ -224,7 +227,7 @@
   function fresh() {
     const objects = [],
       ids = STARTERS;
-    for (let k = 0; k < 6; k++) objects.push({ kind: "bed", x: BEDS_X + (k % 2) * 440, y: BEDS_Y + Math.floor(k / 2) * 275, crop: null, at: 0 });
+    for (let k = 0; k < 6; k++) objects.push({ kind: "bed", x: BEDS_X + (k % 2) * 330, y: BEDS_Y + Math.floor(k / 2) * 215, crop: null, at: 0 });
     // The camp round them; the player moves all of it as he likes.
     // The buildings stand in a row under the palisade at the top; the beds begin below them, by the top left corner,
     // and the player spreads them right and down as he likes.
@@ -1140,31 +1143,31 @@
     if (CROPS[o.crop].emoji) {
       // No pictures yet: the crop's mark, small while it grows, bobbing when ripe.
       const n = CROPS[o.crop].yield + (o.boost || 0);
-      g.font = `${[0, 50, 72, 96][stage]}px system-ui`;
+      g.font = `${[0, 50, 72, 96][stage] * BED_K}px system-ui`;
       g.textAlign = "center";
       g.textBaseline = "alphabetic";
-      for (let i = 0; i < n; i++) g.fillText(CROPS[o.crop].emoji, o.x + (i - (n - 1) / 2) * (300 / n), o.y - 50 + (stage === 3 ? Math.sin(now / 260 + i) * 3 : 0));
+      for (let i = 0; i < n; i++) g.fillText(CROPS[o.crop].emoji, o.x + (i - (n - 1) / 2) * ((300 * BED_K) / n), o.y - 50 * BED_K + (stage === 3 ? Math.sin(now / 260 + i) * 3 : 0));
       return;
     }
     if (!img?.complete || !img.naturalWidth) return;
-    const w = img.naturalWidth * WARRIOR_K,
-      h = img.naturalHeight * WARRIOR_K;
+    const w = img.naturalWidth * WARRIOR_K * BED_K,
+      h = img.naturalHeight * WARRIOR_K * BED_K;
     // As many as the bed will give (with the harvest fertilizer's extra): what is gathered is what was seen growing.
     // Up to three stand in one row; more in two — up to three at the back, the rest in front, half a step aside, a
     // little lower and over the back row. Their size never changes: where a row would not fit inside the bed's frame
     // (its soil is about SOIL_W across), only the step between them shrinks.
     const n = CROPS[o.crop].yield + (o.boost || 0),
-      SOIL_W = 290,
+      SOIL_W = 290 * BED_K,
       back = n > 3 ? Math.min(3, Math.ceil(n / 2)) : n,
-      rows = n > 3 ? [[back, -34], [n - back, 6]] : [[n, -4]];
+      rows = n > 3 ? [[back, -34 * BED_K], [n - back, 6 * BED_K]] : [[n, -4 * BED_K]];
     let i = 0;
     for (const [count, dy] of rows) {
-      const step = count > 1 ? Math.min(count > 2 ? 112 : 130, (SOIL_W - w) / (count - 1)) : 0;
+      const step = count > 1 ? Math.min((count > 2 ? 112 : 130) * BED_K, (SOIL_W - w) / (count - 1)) : 0;
       for (let k = 0; k < count; k++, i++) {
         const dx = (k - (count - 1) / 2) * step;
         // Ripe warriors shift from foot to foot a little, each in his own time.
         const bob = stage === 3 ? Math.sin(now / 260 + i * 1.7 + o.x) * 2 : 0;
-        g.drawImage(img, o.x + dx - w / 2, o.y - 40 + dy - h + bob, w, h);
+        g.drawImage(img, o.x + dx - w / 2, o.y - 40 * BED_K + dy - h + bob, w, h);
       }
     }
   }
@@ -1298,6 +1301,17 @@
       g.filter = "none";
       g.globalAlpha = alpha;
     }
+    // A bed sits in the ground: a soft dark shadow round its edge, under it.
+    if (o.kind === "bed" && !glow) {
+      g.save();
+      g.fillStyle = "rgba(25,15,5,0.32)";
+      g.shadowColor = "rgba(25,15,5,0.45)";
+      g.shadowBlur = 14 * cam.zoom * dpr;
+      g.beginPath();
+      g.roundRect(l + bw * 0.03, t + bh * 0.12, bw * 0.94, bh * 0.86, 10);
+      g.fill();
+      g.restore();
+    }
     g.drawImage(img, l - M * sx, t - M * sy, img.width * sx, img.height * sy);
     g.restore();
     if (o.kind === "bed" && part !== "box") {
@@ -1348,7 +1362,7 @@
     zq = null;
     const list = [
       ...animals,
-      ...placed.map((o) => (o.kind === "bed" ? { y: o.y - 44, draw: () => drawObject(o, now, 1, null, "warriors") } : { y: o.y, draw: () => (drawObject(o, now), drawSlotPlants(o, now)) })),
+      ...placed.map((o) => (o.kind === "bed" ? { y: o.y - 44 * BED_K, draw: () => drawObject(o, now, 1, null, "warriors") } : { y: o.y, draw: () => (drawObject(o, now), drawSlotPlants(o, now)) })),
       ...walkers.map((w) => ({ y: w.y + 1, draw: () => drawWalker(w) })),
     ].sort((a, b) => a.y - b.y);
     // One object that fails to draw must never hide the rest (each is drawn on its own; the first failure is reported).
@@ -2486,7 +2500,7 @@
   // Over each sown bed, at screen size: its crop in a ring that fills as it grows; over a ripe one, the sickle bobbing.
   // The badge over a bed: where it is on the screen and how big (it is also a button: a tap opens the bed's menu).
   const badgeR = () => Math.max(14, Math.min(24, 40 * cam.zoom));
-  const badgeAt = (b) => toScreen(b.x + 150, b.y - 150);
+  const badgeAt = (b) => toScreen(b.x + 150 * BED_K, b.y - 150 * BED_K);
   // The bed whose badge is under a tap, with a generous margin for the finger.
   function badgeUnder(sx, sy) {
     const r = badgeR() + 14;
@@ -3843,7 +3857,7 @@
     const o = state.tut && $("#sheet").hidden && menu.hidden && tutTarget();
     if (!o) return;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const [x, y] = toScreen(o.x, o.y - (o.kind === "bed" ? 150 : 330));
+    const [x, y] = toScreen(o.x, o.y - (o.kind === "bed" ? 150 * BED_K : 330));
     g.font = "44px system-ui";
     g.textAlign = "center";
     g.textBaseline = "middle";
