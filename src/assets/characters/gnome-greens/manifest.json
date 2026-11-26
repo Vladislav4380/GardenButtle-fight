@@ -28,7 +28,39 @@
       "x": 90,
       "y": 179
     },
-    "height": 174
+    "height": 174,
+    "walk": [
+      [
+        4,
+        1,
+        3,
+        2
+      ],
+      [
+        3,
+        2,
+        1,
+        4
+      ],
+      [
+        3,
+        4,
+        1,
+        2
+      ],
+      [
+        2,
+        4,
+        1,
+        3
+      ],
+      [
+        1,
+        2,
+        3,
+        4
+      ]
+    ]
   },
   "sources": {
     "sheet": "Generated sheet supplied by the user (Ãíîì-ñàäîâíèê_ ïðîãóëêà è ïîñàäêà.webp, 26.11.2026): the greenhouse keeper gnome: a tray of seedlings, planting, opening a window; each cell cleaned of its neighbours' bits, rows evened to one foot line, cut at 85%"

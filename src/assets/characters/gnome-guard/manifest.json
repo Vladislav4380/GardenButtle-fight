@@ -28,7 +28,39 @@
       "x": 90,
       "y": 179
     },
-    "height": 175
+    "height": 175,
+    "walk": [
+      [
+        3,
+        2,
+        4,
+        1
+      ],
+      [
+        3,
+        2,
+        4,
+        1
+      ],
+      [
+        1,
+        4,
+        3,
+        2
+      ],
+      [
+        1,
+        4,
+        3,
+        2
+      ],
+      [
+        1,
+        4,
+        2,
+        3
+      ]
+    ]
   },
   "sources": {
     "sheet": "Generated sheet supplied by the user (Gnome Scout Sprite Sheet ingerlaner.webp, 26.11.2026): the watchman gnome: leash, whistle, pointing; each cell cleaned of its neighbours' bits, rows evened to one foot line, cut at 85%"

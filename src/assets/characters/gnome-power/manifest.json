@@ -28,7 +28,39 @@
       "x": 90,
       "y": 178
     },
-    "height": 173
+    "height": 173,
+    "walk": [
+      [
+        3,
+        2,
+        4,
+        1
+      ],
+      [
+        3,
+        4,
+        1,
+        2
+      ],
+      [
+        3,
+        4,
+        2,
+        1
+      ],
+      [
+        3,
+        4,
+        1,
+        2
+      ],
+      [
+        1,
+        4,
+        3,
+        2
+      ]
+    ]
   },
   "sources": {
     "sheet": "Generated sheet supplied by the user (Dwarf Engineer Sprite Sheet.webp, 26.11.2026): the energy tech gnome: wiping a panel, pulling a lever; each cell cleaned of its neighbours' bits, rows evened to one foot line, cut at 85%"

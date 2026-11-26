@@ -28,7 +28,39 @@
       "x": 90,
       "y": 166
     },
-    "height": 161
+    "height": 161,
+    "walk": [
+      [
+        3,
+        1,
+        4,
+        2
+      ],
+      [
+        1,
+        4,
+        3,
+        2
+      ],
+      [
+        3,
+        4,
+        1,
+        2
+      ],
+      [
+        1,
+        4,
+        2,
+        3
+      ],
+      [
+        3,
+        4,
+        2,
+        1
+      ]
+    ]
   },
   "sources": {
     "sheet": "Generated sheet supplied by the user (Gnome Gardener Sprite Sheet.png, 26.11.2026): the orchard gardener gnome: a ladder, shears; each cell cleaned of its neighbours' bits, rows evened to one foot line, cut at 85%"

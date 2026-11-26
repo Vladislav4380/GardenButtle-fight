@@ -28,7 +28,39 @@
       "x": 90,
       "y": 173
     },
-    "height": 167
+    "height": 167,
+    "walk": [
+      [
+        1,
+        2,
+        3,
+        4
+      ],
+      [
+        1,
+        2,
+        4,
+        3
+      ],
+      [
+        1,
+        4,
+        3,
+        2
+      ],
+      [
+        3,
+        4,
+        1,
+        2
+      ],
+      [
+        2,
+        4,
+        1,
+        3
+      ]
+    ]
   },
   "sources": {
     "sheet": "Generated sheet supplied by the user (Gnome Scientist Sprite Sheet_ Walk and Work Actions.webp, 26.11.2026): the lab assistant gnome: test tube, seed packet; each cell cleaned of its neighbours' bits, rows evened to one foot line, cut at 85%"

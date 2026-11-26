@@ -28,7 +28,39 @@
       "x": 90,
       "y": 178
     },
-    "height": 171
+    "height": 171,
+    "walk": [
+      [
+        3,
+        1,
+        4,
+        2
+      ],
+      [
+        4,
+        3,
+        2,
+        1
+      ],
+      [
+        3,
+        2,
+        1,
+        4
+      ],
+      [
+        3,
+        2,
+        1,
+        4
+      ],
+      [
+        3,
+        4,
+        1,
+        2
+      ]
+    ]
   },
   "sources": {
     "sheet": "Generated sheet supplied by the user (Beekeeper Dwarf Sprite Sheet.webp, 26.11.2026): the beekeeper gnome: veil, smoker, honeycomb; each cell cleaned of its neighbours' bits, rows evened to one foot line, cut at 85%"

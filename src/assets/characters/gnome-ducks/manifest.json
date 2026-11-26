@@ -28,7 +28,39 @@
       "x": 90,
       "y": 179
     },
-    "height": 174
+    "height": 174,
+    "walk": [
+      [
+        4,
+        3,
+        2,
+        1
+      ],
+      [
+        4,
+        2,
+        3,
+        1
+      ],
+      [
+        1,
+        2,
+        4,
+        3
+      ],
+      [
+        1,
+        4,
+        3,
+        2
+      ],
+      [
+        4,
+        2,
+        3,
+        1
+      ]
+    ]
   },
   "sources": {
     "sheet": "Generated sheet supplied by the user (Gnome Fisherman Sprite Sheet.webp, 26.11.2026): the duck keeper gnome: a net, scooping, calling; each cell cleaned of its neighbours' bits, rows evened to one foot line, cut at 85%"

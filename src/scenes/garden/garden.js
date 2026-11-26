@@ -527,6 +527,8 @@
   // Work frames: most play their two in turn; these hold one a job (two different deeds) — the greenhouse keeper plants
   // on a bed (the first) and opens a window at his greenhouse (the second).
   const ONE_FRAME = ["mech", "power", "bees", "ducks", "greens"];
+  // Steps a second, matched to the pace: a gnome (0.75 of the gardener's speed, a shorter stride) about 6.
+  const STEP_FPS = (w) => (w.role ? 6 : 8);
   const SPEED = 140,
     WORK_TIME = 1.1,
     CELL = 20;
@@ -852,7 +854,7 @@
       ang = (Math.atan2(w.dy, Math.abs(w.dx)) * 180) / Math.PI,
       row = ang > 67.5 ? "front" : ang > 22.5 ? "front34" : ang > -22.5 ? "side" : ang > -67.5 ? "back34" : "back",
       flip = w.dx < -0.01,
-      col = w.doing ? (w.workCol ?? 5 + (Math.floor(w.t * (w.role ? 2.5 : 5)) % 2)) : w.walking ? 1 + (Math.floor(w.t * 8) % 4) : 0,
+      col = w.doing ? (w.workCol ?? 5 + (Math.floor(w.t * (w.role ? 2.5 : 5)) % 2)) : w.walking ? (sheet.walk?.[sheet.rows.indexOf(row)]?.[Math.floor(w.t * STEP_FPS(w)) % 4] ?? 1 + (Math.floor(w.t * STEP_FPS(w)) % 4)) : 0,
       k = w.height / sheet.height,
       cw = sheet.cell.w * k,
       ch = sheet.cell.h * k;

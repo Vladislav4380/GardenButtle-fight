@@ -28,7 +28,39 @@
       "x": 90,
       "y": 179
     },
-    "height": 175
+    "height": 175,
+    "walk": [
+      [
+        2,
+        4,
+        3,
+        1
+      ],
+      [
+        3,
+        2,
+        4,
+        1
+      ],
+      [
+        3,
+        4,
+        1,
+        2
+      ],
+      [
+        1,
+        2,
+        3,
+        4
+      ],
+      [
+        4,
+        2,
+        3,
+        1
+      ]
+    ]
   },
   "sources": {
     "sheet": "Generated sheet supplied by the user (Gnome Grain Sower Sprite Sheet.webp, 26.11.2026): the poultry keeper gnome: a bowl of grain, scattering it; each cell cleaned of its neighbours' bits, rows evened to one foot line, cut at 85%"

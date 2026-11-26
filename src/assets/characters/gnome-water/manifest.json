@@ -2,13 +2,65 @@
   "schemaVersion": 1,
   "id": "gnome-water",
   "sheet": {
-    "rows": ["front", "front34", "side", "back34", "back"],
-    "columns": ["idle", "walk", "walk", "walk", "walk", "work", "work"],
+    "rows": [
+      "front",
+      "front34",
+      "side",
+      "back34",
+      "back"
+    ],
+    "columns": [
+      "idle",
+      "walk",
+      "walk",
+      "walk",
+      "walk",
+      "work",
+      "work"
+    ],
     "facing": "right",
     "file": "sprites/sheet.png",
-    "cell": { "w": 180, "h": 180 },
-    "feet": { "x": 90, "y": 172 },
-    "height": 163
+    "cell": {
+      "w": 180,
+      "h": 180
+    },
+    "feet": {
+      "x": 90,
+      "y": 172
+    },
+    "height": 163,
+    "walk": [
+      [
+        1,
+        2,
+        3,
+        4
+      ],
+      [
+        3,
+        4,
+        2,
+        1
+      ],
+      [
+        2,
+        1,
+        3,
+        4
+      ],
+      [
+        4,
+        1,
+        3,
+        2
+      ],
+      [
+        1,
+        3,
+        2,
+        4
+      ]
+    ]
   },
   "sources": {
     "sheet": "Generated sheet supplied by the user (Dwarven Water Carrier Sprite Sheet (1).webp, 26.11.2026): the water carrier gnome, 5 directions x (idle, walk 4, bucket tipped, pouring); rows evened to one foot line, cut at 85%"
