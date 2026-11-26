@@ -330,7 +330,7 @@
   const QUICK = 75000;
   const growMs = (bed) => (bed.quick ? QUICK : CROPS[bed.crop].grow * MINUTE);
   const left = (bed) => growMs(bed) - (state.time - bed.at);
-  const ripe = (bed) => bed.crop && left(bed) <= 0;
+  const ripe = (bed) => bed.crop && left(bed) <= 0 && !(CROPS[bed.crop].tree && (bed.n || 0) >= 10);
   const growth = (b) => (state.time - b.at) / growMs(b);
   // Fertilizers (sold by the game at the bazaar), one portion a bed a sowing each:
   //   for the harvest — the bed gives CROPS[crop].boost more fighters;
@@ -382,7 +382,7 @@
   // ---------- Pictures ----------
   const pic = {};
   const ASSET_V = "20261126d"; // raise when pictures are redrawn under the same names
-  for (const name of [...new Set(Object.values(KINDS).filter((k) => k.pic).map((k) => k.pic)), ...Object.keys(CROPS).filter((id) => !CROPS[id].emoji).flatMap((id) => [1, 2, 3].map((n) => `w-${id}-${n}`)), "tile-dirt", "tile-grass", "tile-grass2", "tile-dirt-stones", "tile-path", "tree", "bush-round", "hen", "dog", "duck", "falcon", "falcon-perched", "bed-dry-v3", "bed-watered-v3", "bed-fertilized-v3", ...Object.values(KINDS).filter((k) => k.tree).flatMap((k) => [2, 3, 4, 5].map((n) => `t-${k.tree}-${n}`))]) {
+  for (const name of [...new Set(Object.values(KINDS).filter((k) => k.pic).map((k) => k.pic)), ...Object.keys(CROPS).filter((id) => !CROPS[id].emoji).flatMap((id) => [1, 2, 3].map((n) => `w-${id}-${n}`)), "tile-dirt", "tile-grass", "tile-grass2", "tile-dirt-stones", "tile-path", "tree", "bush-round", "hen", "dog", "duck", "falcon", "falcon-perched", "bed-dry-v3", "bed-watered-v3", "bed-fertilized-v3", ...Object.values(KINDS).filter((k) => k.tree).flatMap((k) => [1, 2, 3, 4, 5].map((n) => `t-${k.tree}-${n}`))]) {
     pic[name] = new Image();
     // A version on the address, so a picture redrawn under the same name is not taken from an old cache; a picture
     // that fails is asked for once more, then reported (the object is drawn as a plain board meanwhile).
@@ -1148,6 +1148,15 @@
   const WARRIOR_K = 0.46;
   function drawWarriors(o, now) {
     if (!o.crop) return;
+    if (CROPS[o.crop].tree) {
+      const img = pic[`t-${o.crop}-${treeStage(o)}`],
+        k = KINDS[`tree-${o.crop}`]?.sc || 1;
+      if (!img?.naturalWidth) return;
+      const w = img.naturalWidth * k * 0.85,
+        h = img.naturalHeight * k * 0.85;
+      g.drawImage(img, o.x - w / 2, o.y - 30 * BED_K - h, w, h);
+      return;
+    }
     const stage = ripe(o) ? 3 : growth(o) < 0.5 ? 1 : 2,
       img = pic[`w-${o.crop}-${stage}`];
     if (CROPS[o.crop].emoji) {
@@ -2315,7 +2324,16 @@
   // ---------- Sowing and gathering ----------
   // Sow one empty bed with a seed of the crop (used up); gather one ripe bed into the barn.
   function sow(b, id) {
-    if (b.crop || !(state.seeds[id] > 0) || CROPS[id].tree) return false;
+    if (b.crop || !(state.seeds[id] > 0)) return false;
+    // One way for all (Vlad, 26.11.2026): a sapling is planted in a bed like a seed; the bed then holds the tree (or
+    // bush, or vine) through its 10 harvests; withered, a tap clears the bed.
+    if (CROPS[id].tree) {
+      job(b);
+      state.seeds[id]--;
+      Object.assign(b, { crop: id, at: state.time, n: 0, quick: false, wet: false, boost: 0, fast: false });
+      gain(4, "sow", id);
+      return true;
+    }
     job(b);
     state.seeds[id]--;
     b.crop = id;
@@ -2331,8 +2349,9 @@
     if (!ripe(b)) return false;
     if (walk) job(b);
     // A mutation now and then: one fighter more (5%).
-    const twin = Math.random() < 0.05,
-      n = CROPS[b.crop].yield + (b.boost || 0) + (twin ? 1 : 0);
+    const tree = CROPS[b.crop].tree,
+      twin = Math.random() < 0.05,
+      n = (tree ? TREE_YIELD[b.n || 0] : CROPS[b.crop].yield + (b.boost || 0)) + (twin ? 1 : 0);
     gloryHarvest(b.crop, n);
     if (twin) say(`Мутация! Урожай больше: ${CROPS[b.crop].name.toLowerCase()} +1.`);
     // Straight into the Сборный пункт: one crop — one fighter (25.11.2026, no barn).
@@ -2342,6 +2361,14 @@
     for (let i = 0; i < n; i++) flyers.push({ crop: b.crop, x: sx + i * 14, y: sy, t0: performance.now() + i * 120 });
     window.Telegram?.WebApp?.HapticFeedback?.impactOccurred?.("light");
     gain(10, "harvest", b.crop);
+    if (tree) {
+      // The tree stays: the next harvest grows from now; after the 10th it withers.
+      b.n = (b.n || 0) + 1;
+      b.at = state.time;
+      b.wet = false;
+      if (b.n >= 10) say(`${CROPS[b.crop].name}: последний урожай. Растение засохло — нажмите на грядку, чтобы убрать.`);
+      return true;
+    }
     b.crop = null;
     b.wet = false;
     b.boost = 0;
@@ -2581,7 +2608,7 @@
     drawTreeBadges(now);
     const r = badgeR();
     for (const b of beds()) {
-      if (!b.crop || b === ghost?.moving) continue;
+      if (!b.crop || b === ghost?.moving || (CROPS[b.crop].tree && (b.n || 0) >= 10)) continue;
       // In the bed's back right corner, clear of the warriors.
       const [x, y0] = badgeAt(b);
       if (x < -40 || x > W + 40 || y0 < -40 || y0 > H + 40) continue;
@@ -2703,7 +2730,7 @@
       sx,
       sy,
       `<p>Нажмите на семя — оно посадится на эту грядку. Или ведите его пальцем по пустым грядкам, чтобы засадить сразу несколько</p><div class="seeds">${Object.keys(CROPS)
-        .filter((id) => opened(id) && !CROPS[id].tree)
+        .filter((id) => opened(id))
         .map(
           (id) =>
             `<button class="seed${state.seeds[id] > 0 ? "" : " none"}" data-crop="${id}">${faceImg(id)}<b>${state.seeds[id] || 0}</b><small>${clock(CROPS[id].grow * MINUTE)} → ${CROPS[id].yield}</small></button>`,
@@ -2902,6 +2929,7 @@
     if (b) {
       menuBed = b;
       if (!b.crop) return seedMenu(sx, sy);
+      if (CROPS[b.crop].tree && (b.n || 0) >= 10) return Object.assign(b, { crop: null, n: 0, wet: false }), save(), say("Засохшее растение убрано, грядка свободна.");
       if (ripe(b)) return sickleMenu(sx, sy);
       return growingTip(sx, sy, b);
     }
@@ -3581,7 +3609,6 @@
   const TEST_KINDS = ["well", "well-pump", "water-tower", "drip-irrigation", "greenhouse", "greenhouse-heated", "orangery", "compost-pit", "compost-yard", "fertilizer-shop", "agro-workshop", "beehive", "apiary", "apiary-large", "scarecrow", "wind-rattle", "falcon-yard", "chicken-coop", "poultry-house", "poultry-farm", "duck-pond", "duck-farm", "dog-kennel", "kennel-yard", "dog-training", "laboratory", "breeding-station", "genetic-lab", "fruit-nursery", "tool-shed", "workshop", "machine-station", "gardener-hut", "gnome-house", "gnome-village", "windmill", "solar-station", "biogas", "site-small", "site-medium", "site-large", "order-board"];
   const SHELVES = [
     ["Грядки", ["bed"]],
-    ["Деревья (саженцы)", Object.keys(KINDS).filter((k) => KINDS[k].tree)],
     ["Жилище", ["home-1", "home-2", "home-3", "home-4", "home-5"]],
     ["Постройки", ["order-board", "well", "laboratory", "trade-stall", "greenhouse"]],
     // TEMPORARY (Vlad, 25.11.2026): every new building, free and at any level, to set out and look at.
