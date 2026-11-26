@@ -582,6 +582,7 @@
     WORK_TIME = 1.1,
     CELL = 20;
   const sheets = {};
+  // The keepers' walking sheets (see KEEPER_WALK below) go here as they come.
   for (const id of ["gardener", "gnome", ...GNOME_SHEETS.map((r) => `gnome-${r}`)])
     fetch(`/assets/characters/${id}/manifest.json`)
       .then((r) => r.json())
@@ -632,7 +633,17 @@
   };
   let nextGnomeSync = 0,
     walkLayout = "";
-  const avatar = walker("gardener", [-1500, -1450], 150),
+  // The gardener walking the garden is the keeper chosen at the start (player-v1.keeper), drawn by his own walking sheet
+  // (assets/characters/<sheet>); keepers with no walking sheet yet walk in the general look (the young gardener's).
+  const KEEPER_WALK = { young_gardener: "gardener" }; // forest_druid, harvest_guardian, season_traveler: sheets to come
+  const keeperSheet = (() => {
+    try {
+      return KEEPER_WALK[JSON.parse(localStorage.getItem("player-v1"))?.keeper] || "gardener";
+    } catch {
+      return "gardener";
+    }
+  })();
+  const avatar = walker(keeperSheet, [-1500, -1450], 150),
     walkers = [avatar];
   // Gnomes come and go with their buildings (looked at once a second); one's home is by the first of his buildings.
   function syncGnomes() {
@@ -3521,7 +3532,12 @@
   function levelUp(level) {
     state.gold += 500;
     const gifts = ["+500 золота"];
-    if (level % 2 === 1) (state.freeBeds = (state.freeBeds || 0) + 1), gifts.push("+1 грядка бесплатно (в «Стройке»)");
+    // Seeds as a gift (beds are no longer bought, 26.11.2026): 3 of an opened crop, the one you have fewest of.
+    {
+      const ids = Object.keys(CROPS).filter((id) => opened(id) && !CROPS[id].tree),
+        id = ids.sort((a, b) => (state.seeds[a] || 0) - (state.seeds[b] || 0))[0];
+      if (id) (state.seeds[id] = (state.seeds[id] || 0) + 3), gifts.push(`+3 семени: ${CROPS[id].name.toLowerCase()}`);
+    }
     const opened = Object.entries(KINDS)
       .filter(([, k]) => k.level === level)
       .map(([, k]) => k.name);
@@ -3553,7 +3569,8 @@
     return `<p class="soon">С ${at} уровня: ${next.filter((k) => k.level === at).map((k) => k.name).join(", ")}.</p>`;
   }
   // What a bed costs now: free while a level's gift lasts, else 500 and 100 more for each bed bought before.
-  const priceOf = (kind) => (TEST_KINDS.includes(kind) ? 0 : priceOf0(kind));
+  // TEST: the buildings cost nothing (to set out and look at); for real, each its one price.
+  const priceOf = (kind) => (TEST && TEST_KINDS.includes(kind) ? 0 : priceOf0(kind));
   const priceOf0 = (kind) => (kind === "bed" ? (state.freeBeds > 0 ? 0 : 500 + 100 * (state.bedsBought || 0)) : KINDS[kind].price);
   function paidFor(kind) {
     if (kind !== "bed") return;
@@ -3758,7 +3775,7 @@
         bazaarTab === "seed"
           ? `<p>Семя одноразовое: одно семя — одна посадка.</p>${Object.keys(CROPS).filter(opened).map(seedRow).join("")}${
               // TEMPORARY (Vlad, 26.11.2026): open every crop at once, to try them all; remove with the test shelf.
-              Object.keys(CROPS).some((id) => !opened(id)) ? `<button class="tobazaar" data-do="testunlock">Открыть все культуры (тест)</button>` : ""
+              TEST && Object.keys(CROPS).some((id) => !opened(id)) ? `<button class="tobazaar" data-do="testunlock">Открыть все культуры (тест)</button>` : ""
             }`
           : bazaarTab === "fert"
             ? Object.entries(FERTS)
@@ -4118,11 +4135,16 @@
   const TEST_KINDS = ["well", "well-pump", "water-tower", "drip-irrigation", "greenhouse", "greenhouse-heated", "orangery", "compost-pit", "compost-yard", "fertilizer-shop", "agro-workshop", "beehive", "apiary", "apiary-large", "scarecrow", "wind-rattle", "falcon-yard", "chicken-coop", "poultry-house", "poultry-farm", "duck-pond", "duck-farm", "dog-kennel", "kennel-yard", "dog-training", "laboratory", "breeding-station", "genetic-lab", "fruit-nursery", "tool-shed", "workshop", "machine-station", "gardener-hut", "gnome-house", "gnome-village", "windmill", "solar-station", "biogas", "site-small", "site-medium", "site-large", "order-board"];
   const SHELVES = [
     ["Жилище", ["home-1", "home-2", "home-3", "home-4", "home-5"]],
-    ["Постройки", ["order-board", "well", "laboratory", "trade-stall", "greenhouse"]],
-    // TEMPORARY (Vlad, 25.11.2026): every new building, free and at any level, to set out and look at.
-    ["Новые постройки (тест)", TEST_KINDS],
+    // The buildings by their chains, each opening at its level (26.11.2026: every one works, nothing hidden).
+    ["Постройки", ["order-board", "laboratory", "trade-stall"]],
+    ...["Вода", "Теплицы", "Удобрения", "Опыление", "Защита от птиц", "Защита от жуков", "Защита от слизней", "Защита от кротов", "Семена", "Плодовые", "Инструменты и техника", "Помощники", "Энергия"].map((chain) => [
+      chain,
+      Object.keys(ABOUT)
+        .filter((k) => ABOUT[k][2] === chain && KINDS[k] && k !== "laboratory")
+        .sort((a, b) => (KINDS[a].level || 0) - (KINDS[b].level || 0)),
+    ]),
     ["Лагерь", ["palisade", "palisade-corner", "gate", "banner-stand", "banner", "spear-rack", "shield-rack"]],
-    ["Декор", ["scarecrow", "crates-barrels", "barrels", "hay-sacks", "rocks-big", "rocks-small", "rock-moss", "bush", "bush-berries", "bush-white", "bush-yellow", "fern", "fern2", "stump", "logs"]],
+    ["Декор", ["crates-barrels", "barrels", "hay-sacks", "rocks-big", "rocks-small", "rock-moss", "bush", "bush-berries", "bush-white", "bush-yellow", "fern", "fern2", "stump", "logs"]],
   ];
   const BUSHES = ["grape", "pineapple"];
   function renderDrawer() {
@@ -4151,7 +4173,7 @@
           .filter((kind) => !KINDS[kind].tree || opened(KINDS[kind].tree))
           .map((kind) => {
             const k = KINDS[kind],
-              locked = !TEST && k.level > state.level && !TEST_KINDS.includes(kind);
+              locked = !TEST && k.level > state.level;
             const price = priceOf(kind);
             return `<div class="item${state.gold < price || locked ? " poor" : ""}" data-kind="${kind}">${k.emoji ? `<i class="emo">${k.emoji}</i>` : `<img src="/assets/garden/obj/${k.pic}.png" alt="">`}<span>${k.name}${locked ? `<br>с ${k.level} уровня` : ""}</span><b>${k.tree ? `саженцев ${state.seeds[k.tree] || 0}` : price || "даром"}</b></div>`;
           })
@@ -4205,7 +4227,7 @@
         $("#drawer").classList.remove("open");
         return say("Отпустите на свободном месте. Передумали — отпустите у правого края.");
       }
-      if (!TEST && KINDS[kind].level > state.level && !TEST_KINDS.includes(kind)) return say(`${KINDS[kind].name} откроется с ${KINDS[kind].level} уровня огорода.`);
+      if (!TEST && KINDS[kind].level > state.level) return say(`${KINDS[kind].name} откроется с ${KINDS[kind].level} уровня огорода.`);
       if (state.gold < priceOf(kind)) return say(`Не хватает золота: ${KINDS[kind].name.toLowerCase()} стоит ${priceOf(kind)}.`);
       if (KINDS[kind].tree && !(state.seeds[KINDS[kind].tree] > 0)) return say(`Нет саженцев: ${CROPS[KINDS[kind].tree].name.toLowerCase()}. Их делают в Лаборатории.`);
       carry = { id: e.pointerId, kind };

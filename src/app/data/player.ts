@@ -158,7 +158,8 @@ export function summary(): Summary {
   }
   // The garden's clock runs on while it is closed: its time now.
   const now = (g.time || 0) + Math.max(0, Date.now() - (g.real || Date.now())) * (g.speed || 1);
-  const beds = (g.objects || []).filter((o: any) => o.kind === 'bed' && o.crop);
+  // Sown beds and living trees (a withered tree, 10 harvests taken, is not growing anything).
+  const beds = (g.objects || []).filter((o: any) => o.kind === 'bed' && o.crop && !(o.pit && (o.n || 0) >= 10));
   const left = (b: any) => (b.quick ? 75000 : (GROW[b.crop] || 30) * 60000) - (now - b.at);
   const growingBeds = beds.filter((b: any) => left(b) > 0);
   const barn: Record<string, number> = g.barn || {};

@@ -82,11 +82,13 @@ export class DashboardPage implements OnInit, OnDestroy {
       imageUrl: warrior(b.crop, b.leftMin ? 2 : 3),
       statusText: b.leftMin ? (b.leftMin >= 60 ? `${Math.floor(b.leftMin / 60)}ч ${b.leftMin % 60}м` : `${b.leftMin} мин`) : 'Готово!',
     }));
-    while (plots.length < 4) plots.push({ id: 'free' + plots.length, slot: plots.length + 1, state: 'empty', statusText: 'Пусто' });
+    // There are no empty beds to show (26.11.2026: a crop dragged out of the 🌱 panel makes its own bed): the free
+    // places invite to plant.
+    while (plots.length < 4) plots.push({ id: 'free' + plots.length, slot: plots.length + 1, state: 'empty', statusText: 'Посадить 🌱' });
     this.gardenCard = {
       title: 'ОГОРОД',
       iconSrc: 'assets/ui/hud/hud-nav-garden.png',
-      summaryText: s.beds.length ? `Созрело ${s.ripe} из ${s.beds.length}` : 'Посадите семена',
+      summaryText: s.beds.length ? `Созрело ${s.ripe} из ${s.beds.length}` : 'Посадите через 🌱 в огороде',
       plots,
     };
     // The army: the three crops most of in the barn (with six or more fighters in it).
