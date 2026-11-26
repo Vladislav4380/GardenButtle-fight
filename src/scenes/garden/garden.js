@@ -581,7 +581,8 @@
     const [, t, , bh] = drawBox(o);
     return [o.x, Math.max(footOf(o)[3] + 18, t + bh + 34 + CELL)];
   };
-  let nextGnomeSync = 0;
+  let nextGnomeSync = 0,
+    walkLayout = "";
   const avatar = walker("gardener", [-1500, -1450], 150),
     walkers = [avatar];
   // Gnomes come and go with their buildings (looked at once a second); one's home is by the first of his buildings.
@@ -1753,7 +1754,10 @@
   function walkerPath(w, x1, y1) {
     const grid = animalGrid(),
       near = freeNear;
-    const from = near(w.x, w.y) || [w.x, w.y],
+    // Standing where a building now is (it was put down on him): he steps out at once, not through it.
+    const out = near(w.x, w.y);
+    if (out) [w.x, w.y] = out;
+    const from = [w.x, w.y],
       // A bed's work spot is on the path round it: free already. A point inside a picture: the free cell nearest it.
       to = near(x1, y1) || [x1, y1],
       path = findPath(from[0], from[1], to[0], to[1], grid, true, true);
@@ -4424,6 +4428,12 @@
     stepLab();
     stepOrders();
     if (!(now < nextGnomeSync)) syncGnomes(), (nextGnomeSync = now + 1000);
+    // A building put down, moved or taken away: every way is found again (an old one may lead through the new building).
+    const lk = layoutKey();
+    if (lk !== walkLayout) {
+      walkLayout = lk;
+      for (const w of walkers) w.aim = undefined;
+    }
     for (const w of walkers) step(w, Math.min(1, (now - lastFrame) / 1000));
     lastFrame = now;
     if (now - saved > 5000) (saved = now), save();
@@ -4460,7 +4470,7 @@
     },
     screenOf: (x, y) => toScreen(x, y),
     // For tests from the console.
-    debug: { draw, walkers, animalGrid, drawBox, swarms, pic, dogs, hens, ducks, falcons, clearAt, spawnPest, spawnWeed, water, hitPest, pestOn, beds, fertilize, emptyBag, labCard: () => open(labCard) },
+    debug: { draw, walkers, animalGrid, drawBox, swarms, pic, fits, dogs, hens, ducks, falcons, clearAt, spawnPest, spawnWeed, water, hitPest, pestOn, beds, fertilize, emptyBag, labCard: () => open(labCard) },
   };
   addEventListener("resize", resize);
   // The system's own long-press menus (Copy / Paste, the picture menu) would come up over the game's.
