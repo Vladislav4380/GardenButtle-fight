@@ -754,7 +754,7 @@
     const busy = new Set(walkers.flatMap((o) => [o.doing, ...o.jobs]).map((j) => j?.target || j));
     // The weeder and the watchman go to a weed or a pest (a job with a target and a place to stand).
     if (w.role === "weed" || w.role === "guard") {
-      const targets = w.role === "weed" ? state.weeds.map((t) => ({ target: t, x: t.x, y: t.y })) : state.pests.map((t) => ({ target: t, at: pestPlace(t) })).filter((j) => j.at).map((j) => ({ target: j.target, x: j.at[0], y: j.at[1] + 90 }));
+      const targets = w.role === "weed" ? state.weeds.filter((t) => !t.test).map((t) => ({ target: t, x: t.x, y: t.y })) : state.pests.filter((t) => !t.test).map((t) => ({ target: t, at: pestPlace(t) })).filter((j) => j.at).map((j) => ({ target: j.target, x: j.at[0], y: j.at[1] + 90 }));
       const free = targets.filter((j) => !busy.has(j.target));
       if (free.length) return w.jobs.push(free[0]);
       return visit(w);
@@ -1851,10 +1851,11 @@
   const claimed = new WeakMap(); // pest → the animal on its way to it
   const pestBed = (p) => beds().find((q) => bedKey(q) === p.bed);
   function takePest(a, kind) {
+    if (state.pests.every((p) => p.test || p.kind !== kind)) return null;
     let best = null,
       bd = Infinity;
     for (const p of state.pests) {
-      if (p.kind !== kind || (claimed.has(p) && claimed.get(p) !== a)) continue;
+      if (p.kind !== kind || p.test || (claimed.has(p) && claimed.get(p) !== a)) continue;
       const b = pestBed(p);
       if (!b) continue;
       const d = Math.hypot(b.x - a.x, b.y - a.y);
@@ -2417,7 +2418,7 @@
   let nextScare = 0;
   function scareBirds(now) {
     state.pests = state.pests.filter((p) => {
-      if (p.kind !== "bird") return true;
+      if (p.kind !== "bird" || p.test) return true;
       const b = beds().find((q) => bedKey(q) === p.bed);
       if (!b || !scared(b)) return true;
       const at = pestPlace(p);
@@ -2484,6 +2485,41 @@
   function pestLeaves(p) {
     const at = pestFeet(p);
     if (at) leaving.push({ kind: p.kind, x: at[0], y: at[1], dir: p.dir || 1, t0: performance.now() });
+  }
+  // TEST (Vlad, 26.11.2026: they come rarely and go before one can look): one of each pest on sown beds near the view
+  // (test beds made if too few), and a weed; none of the helpers touch them, they stay till tapped.
+  function testPests() {
+    const cx = cam.x,
+      cy = cam.y,
+      near = (o) => Math.hypot(o.x - cx, o.y - cy);
+    const kinds = ["bug", "bird", "mole", "slug"],
+      free = beds().filter((b) => b.crop && !ripe(b) && !CROPS[b.crop].tree && !pestOn(b)).sort((a, b) => near(a) - near(b));
+    for (let r = 200; free.length < kinds.length && r < 2000; r += 150)
+      for (let a = 0; a < 12 && free.length < kinds.length; a++) {
+        const x = Math.round((cx + Math.cos((a * Math.PI) / 6) * r) / 10) * 10,
+          y = Math.round((cy + Math.sin((a * Math.PI) / 6) * r * 0.7) / 10) * 10,
+          b = { kind: "bed", pit: false, x, y, crop: "tomato", at: state.time, test: true };
+        if (fits(b, x, y)) state.objects.push(b), free.push(b);
+      }
+    kinds.forEach((kind, i) => free[i] && state.pests.push({ kind, bed: bedKey(free[i]), hits: 0, since: state.time, dir: i % 2 ? -1 : 1, test: true }));
+    for (let r = 150; r < 1500; r += 100) {
+      const x = Math.round(cx + r * 0.6),
+        y = Math.round(cy + r * 0.3);
+      if (fits({ kind: "scarecrow" }, x, y)) {
+        state.weeds.push({ x, y, at: -1e15, test: true });
+        break;
+      }
+    }
+    save();
+    say("Тест: жук, птица, крот, слизень и сорняк рядом. Их никто не тронет, пока не нажмёте.");
+  }
+  if (TEST) {
+    const btn = document.createElement("button");
+    btn.className = "chip";
+    btn.textContent = "Вредители (тест)";
+    btn.setAttribute("aria-label", "Позвать вредителей (тест)");
+    btn.onclick = testPests;
+    $("#ferts").appendChild(btn);
   }
   function hitPest(p) {
     if (!state.pests.includes(p)) return;
