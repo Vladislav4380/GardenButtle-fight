@@ -523,7 +523,10 @@
   // follow. The gardener walks to each bed sown or gathered and works it; the helpers, on their own, go from one
   // growing bed to another and water it. They find their way round the objects on a grid of CELL pixels.
   // Gnomes with a sheet of their own (assets/characters/gnome-<role>); the rest wear the shared gnome.
-  const GNOME_SHEETS = ["water", "compost"];
+  const GNOME_SHEETS = ["water", "compost", "tech", "greens", "bees", "guard", "hens", "ducks", "lab", "orchard", "mech", "power", "weed"];
+  // Work frames: most play their two in turn; these hold one a job (two different deeds) — the greenhouse keeper plants
+  // on a bed (the first) and opens a window at his greenhouse (the second).
+  const ONE_FRAME = ["mech", "power", "bees", "ducks", "greens"];
   const SPEED = 140,
     WORK_TIME = 1.1,
     CELL = 20;
@@ -572,15 +575,19 @@
     }
     return m;
   }
-  const standBy = (o) => [o.x, footOf(o)[3] + 18];
+  const standBy = (o) => {
+    const [, t, , bh] = drawBox(o);
+    return [o.x, Math.max(footOf(o)[3] + 18, t + bh + 34 + CELL)];
+  };
   let nextGnomeSync = 0;
   const avatar = walker("gardener", [-1500, -1450], 150),
     walkers = [avatar];
   // Gnomes come and go with their buildings (looked at once a second); one's home is by the first of his buildings.
   function syncGnomes() {
     const places = gnomePlaces();
-    for (const w of [...walkers]) if (w.role && !places.has(w.role)) walkers.splice(walkers.indexOf(w), 1);
+    for (const w of [...walkers]) if (w.role && (!places.has(w.role) || !GNOME_SHEETS.includes(w.role) || walkers.find((q) => q.role === w.role) !== w)) walkers.splice(walkers.indexOf(w), 1);
     for (const [role, list] of places) {
+      if (!GNOME_SHEETS.includes(role)) continue;
       let w = walkers.find((q) => q.role === role);
       const home = standBy(list[0]);
       if (!w) {
@@ -750,6 +757,11 @@
       if (sown.length && Math.random() < 0.7) return w.jobs.push(sown[Math.floor(Math.random() * sown.length)]);
       return visit(w);
     }
+    if (w.role === "greens") {
+      const sown = beds().filter((b) => b.crop && !ripe(b) && !CROPS[b.crop].tree && !busy.has(b));
+      if (sown.length && Math.random() < 0.5) return w.jobs.push(sown[Math.floor(Math.random() * sown.length)]);
+      return visit(w);
+    }
     if (w.role && w.role !== "water") return visit(w);
     const open = beds().filter((b) => !busy.has(b)),
       list = w === avatar ? [...open.filter((b) => !b.crop), ...open] : open.filter((b) => b.crop && !ripe(b) && !b.wet);
@@ -772,7 +784,7 @@
     const at = [x + (Math.random() - 0.5) * hw, y];
     // The water carrier only fills his buckets at a well (stands there a while); he pours on beds alone.
     // So do the gnomes still in the shared picture: its work frames are watering, out of place at a building.
-    w.jobs.push(w.role === "water" || w.role === "compost" || w.sheet === "gnome" ? { stroll: at } : { visit: o, at });
+    w.jobs.push(["water", "compost", "weed", "guard"].includes(w.role) || w.sheet === "gnome" ? { stroll: at } : { visit: o, at });
   }
   function step(w, dt) {
     if (w.doing) {
@@ -791,7 +803,7 @@
     if (aim !== w.aim) {
       w.aim = aim;
       const [x1, y1] = !aim ? [w.x, w.y] : aim === "home" ? w.home : workSpot(next, w);
-      w.path = aim ? findPath(w.x, w.y, x1, y1) : [];
+      w.path = aim ? walkerPath(w, x1, y1) : [];
     }
     while (w.path.length && Math.hypot(w.path[0][0] - w.x, w.path[0][1] - w.y) <= 2) w.path.shift();
     const [tx, ty] = w.path[0] || [w.x, w.y],
@@ -815,6 +827,7 @@
       w.aim = null;
       w.doing = next;
       w.t = 0;
+      w.workCol = !ONE_FRAME.includes(w.role) ? null : w.role === "greens" ? (next.visit ? 6 : 5) : 5 + Math.floor(Math.random() * 2);
       w.rest = 0;
       // Facing the bed while working it, from the side one came to.
       w.dx = w.spot?.fx ?? 0.4;
@@ -839,7 +852,7 @@
       ang = (Math.atan2(w.dy, Math.abs(w.dx)) * 180) / Math.PI,
       row = ang > 67.5 ? "front" : ang > 22.5 ? "front34" : ang > -22.5 ? "side" : ang > -67.5 ? "back34" : "back",
       flip = w.dx < -0.01,
-      col = w.doing ? 5 + (Math.floor(w.t * 5) % 2) : w.walking ? 1 + (Math.floor(w.t * 8) % 4) : 0,
+      col = w.doing ? (w.workCol ?? 5 + (Math.floor(w.t * (w.role ? 2.5 : 5)) % 2)) : w.walking ? 1 + (Math.floor(w.t * 8) % 4) : 0,
       k = w.height / sheet.height,
       cw = sheet.cell.w * k,
       ch = sheet.cell.h * k;
@@ -1666,6 +1679,26 @@
   // picture but its very top, and an animal's half-width round it), not only the narrow footprint the gardener
   // keeps off; a bed its footprint and the path's edge.
   let navA = null;
+  function walkerPath(w, x1, y1) {
+    const grid = animalGrid(),
+      { x0, y0, w: gw, h: gh, cells } = grid,
+      free = (gx, gy) => gx >= 0 && gy >= 0 && gx < gw && gy < gh && !cells[gy * gw + gx],
+      near = (px, py) => {
+        const cx = Math.round(px / CELL) - x0,
+          cy = Math.round(py / CELL) - y0;
+        if (free(cx, cy)) return null;
+        for (let r = 1; r < 20; r++)
+          for (let dy = -r; dy <= r; dy++)
+            for (let dx = -r; dx <= r; dx++) if ((Math.abs(dx) === r || Math.abs(dy) === r) && free(cx + dx, cy + dy)) return [(cx + dx + x0) * CELL, (cy + dy + y0) * CELL];
+        return null;
+      };
+    const from = near(w.x, w.y) || [w.x, w.y],
+      // A bed's work spot is on the path round it: free already. A point inside a picture: the free cell nearest it.
+      to = near(x1, y1) || [x1, y1],
+      path = findPath(from[0], from[1], to[0], to[1], grid, true);
+    if (!path) return findPath(w.x, w.y, x1, y1);
+    return [...(from[0] !== w.x || from[1] !== w.y ? [from] : []), ...path, ...(to[0] !== x1 || to[1] !== y1 ? [[x1, y1]] : [])];
+  }
   function animalGrid() {
     const key = layoutKey();
     if (navA?.key === key) return navA;
@@ -4167,7 +4200,7 @@
     },
     screenOf: (x, y) => toScreen(x, y),
     // For tests from the console.
-    debug: { draw, walkers, dogs, hens, ducks, falcons, clearAt, spawnPest, spawnWeed, water, hitPest, pestOn, beds, fertilize, emptyBag, labCard: () => open(labCard) },
+    debug: { draw, walkers, animalGrid, drawBox, dogs, hens, ducks, falcons, clearAt, spawnPest, spawnWeed, water, hitPest, pestOn, beds, fertilize, emptyBag, labCard: () => open(labCard) },
   };
   addEventListener("resize", resize);
   // The system's own long-press menus (Copy / Paste, the picture menu) would come up over the game's.

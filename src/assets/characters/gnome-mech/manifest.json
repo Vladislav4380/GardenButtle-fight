@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "gnome-mech",
+  "sheet": {
+    "rows": [
+      "front",
+      "front34",
+      "side",
+      "back34",
+      "back"
+    ],
+    "columns": [
+      "idle",
+      "walk",
+      "walk",
+      "walk",
+      "walk",
+      "work",
+      "work"
+    ],
+    "facing": "right",
+    "file": "sprites/sheet.png",
+    "cell": {
+      "w": 180,
+      "h": 180
+    },
+    "feet": {
+      "x": 90,
+      "y": 176
+    },
+    "height": 169
+  },
+  "sources": {
+    "sheet": "Generated sheet supplied by the user (35-Frame Gnome Mechanic Sprite Sheet-2.webp, 26.11.2026): the mechanic gnome: wrenches, repairing, wiping his brow; each cell cleaned of its neighbours' bits, rows evened to one foot line, cut at 85%"
+  }
+}

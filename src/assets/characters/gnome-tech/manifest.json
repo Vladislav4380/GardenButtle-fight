@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "gnome-tech",
+  "sheet": {
+    "rows": [
+      "front",
+      "front34",
+      "side",
+      "back34",
+      "back"
+    ],
+    "columns": [
+      "idle",
+      "walk",
+      "walk",
+      "walk",
+      "walk",
+      "work",
+      "work"
+    ],
+    "facing": "right",
+    "file": "sprites/sheet.png",
+    "cell": {
+      "w": 180,
+      "h": 180
+    },
+    "feet": {
+      "x": 90,
+      "y": 175
+    },
+    "height": 172
+  },
+  "sources": {
+    "sheet": "Generated sheet supplied by the user (Gnome Engineer Sprite Sheet_ Tools and Repairs.webp, 26.11.2026): the technician gnome: a valve key, turning a valve, tightening a pipe; each cell cleaned of its neighbours' bits, rows evened to one foot line, cut at 85%"
+  }
+}

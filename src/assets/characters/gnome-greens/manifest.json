@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "gnome-greens",
+  "sheet": {
+    "rows": [
+      "front",
+      "front34",
+      "side",
+      "back34",
+      "back"
+    ],
+    "columns": [
+      "idle",
+      "walk",
+      "walk",
+      "walk",
+      "walk",
+      "work",
+      "work"
+    ],
+    "facing": "right",
+    "file": "sprites/sheet.png",
+    "cell": {
+      "w": 180,
+      "h": 180
+    },
+    "feet": {
+      "x": 90,
+      "y": 179
+    },
+    "height": 174
+  },
+  "sources": {
+    "sheet": "Generated sheet supplied by the user (Ãíîì-ñàäîâíèê_ ïðîãóëêà è ïîñàäêà.webp, 26.11.2026): the greenhouse keeper gnome: a tray of seedlings, planting, opening a window; each cell cleaned of its neighbours' bits, rows evened to one foot line, cut at 85%"
+  }
+}
