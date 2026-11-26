@@ -30,11 +30,11 @@
     walnut: { name: "Орех", words: "страж · зерно", grow: 90, yield: 5, seed: 150, boost: 2, locked: true, emoji: "🌰" },
     eggplant: { name: "Баклажан", words: "стрелок · плод", grow: 60, yield: 4, seed: 120, boost: 2, locked: true, emoji: "🍆" },
     cucumber: { name: "Огурец", words: "боец · плод", grow: 20, yield: 2, seed: 70, boost: 1, locked: true }, // growing pictures: sheet 19
-    cabbage: { name: "Капуста", words: "страж · зелень", grow: 45, yield: 3, seed: 110, boost: 1, locked: true, emoji: "🥬" },
+    cabbage: { name: "Капуста", words: "страж · зелень", grow: 45, yield: 3, seed: 110, boost: 1, locked: true }, // growing pictures: sheet 24
     grape: { name: "Виноград", words: "страж · плод", grow: 60, yield: 4, seed: 120, boost: 2, locked: true, emoji: "🍇" },
     pineapple: { name: "Ананас", words: "страж · плод", grow: 90, yield: 5, seed: 150, boost: 2, locked: true, emoji: "🍍" },
     banana: { name: "Банан", words: "боец · плод", grow: 60, yield: 4, seed: 120, boost: 2, locked: true, emoji: "🍌", tree: true },
-    cherry: { name: "Вишня", words: "боец · плод", grow: 30, yield: 3, seed: 90, boost: 1, locked: true, emoji: "🍒" },
+    cherry: { name: "Вишня", words: "боец · плод", grow: 30, yield: 3, seed: 90, boost: 1, locked: true, emoji: "🍒", tree: true },
     parsley: { name: "Петрушка", words: "боец · зелень", grow: 15, yield: 2, seed: 60, boost: 1, locked: true }, // growing pictures: sheet 21
     dill: { name: "Укроп", words: "боец · зелень", grow: 15, yield: 2, seed: 60, boost: 1, locked: true }, // growing pictures: sheet 22
   };
@@ -149,6 +149,7 @@
     // gives 10 harvests (TREE_YIELD fighters each, the crop's growing time apart) and withers; a tap clears it away.
     // Pictures t-<crop>-1..5: sapling, young, with fruit, old, withered.
     "tree-banana": { name: "Банановое дерево", pic: "t-banana-1", sc: 0.92, foot: [60, 45], price: 0, fixed: true, tree: "banana" },
+    "tree-cherry": { name: "Вишнёвое дерево", pic: "t-cherry-1", sc: 1.05, foot: [55, 40], price: 0, fixed: true, tree: "cherry" },
     "order-board": { name: "Доска заказов", pic: "order-board", foot: [70, 30], price: 30, unique: true, opens: "orders", level: 2 },
     // The gardener's dwelling, better with the gardener's glory: one on the plot, a new one replaces the old.
     "home-1": { name: "Палатка", emoji: "⛺", box: "#8a6d3b", foot: [90, 60], price: 0, dwelling: 1, size: [190, 160] },
@@ -376,7 +377,7 @@
 
   // ---------- Pictures ----------
   const pic = {};
-  const ASSET_V = "20261126a"; // raise when pictures are redrawn under the same names
+  const ASSET_V = "20261126b"; // raise when pictures are redrawn under the same names
   for (const name of [...new Set(Object.values(KINDS).filter((k) => k.pic).map((k) => k.pic)), ...Object.keys(CROPS).filter((id) => !CROPS[id].emoji).flatMap((id) => [1, 2, 3].map((n) => `w-${id}-${n}`)), "tile-dirt", "tile-grass", "tile-grass2", "tile-dirt-stones", "tile-path", "tree", "bush-round", "hen", "dog", "duck", "falcon", "falcon-perched", "bed-dry-v3", "bed-watered-v3", "bed-fertilized-v3", ...Object.values(KINDS).filter((k) => k.tree).flatMap((k) => [2, 3, 4, 5].map((n) => `t-${k.tree}-${n}`))]) {
     pic[name] = new Image();
     // A version on the address, so a picture redrawn under the same name is not taken from an old cache; a picture
