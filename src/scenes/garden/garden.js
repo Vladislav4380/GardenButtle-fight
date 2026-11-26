@@ -522,11 +522,13 @@
   // columns are idle, four walk frames and two work frames. They are only a sight: the beds change at once, they
   // follow. The gardener walks to each bed sown or gathered and works it; the helpers, on their own, go from one
   // growing bed to another and water it. They find their way round the objects on a grid of CELL pixels.
+  // Gnomes with a sheet of their own (assets/characters/gnome-<role>); the rest wear the shared gnome.
+  const GNOME_SHEETS = ["water"];
   const SPEED = 140,
     WORK_TIME = 1.1,
     CELL = 20;
   const sheets = {};
-  for (const id of ["gardener", "gnome"])
+  for (const id of ["gardener", "gnome", ...GNOME_SHEETS.map((r) => `gnome-${r}`)])
     fetch(`/assets/characters/${id}/manifest.json`)
       .then((r) => r.json())
       .then((m) => {
@@ -582,7 +584,7 @@
       let w = walkers.find((q) => q.role === role);
       const home = standBy(list[0]);
       if (!w) {
-        w = walker("gnome", home, 110);
+        w = GNOME_SHEETS.includes(role) ? walker(`gnome-${role}`, home, 120) : walker("gnome", home, 110);
         w.role = role;
         w.rest = -Math.random() * 3;
         walkers.push(w);
@@ -827,7 +829,7 @@
       k = w.height / sheet.height,
       cw = sheet.cell.w * k,
       ch = sheet.cell.h * k;
-    if (w.role) {
+    if (w.role && w.sheet === "gnome") {
       g.font = "40px system-ui";
       g.textAlign = "center";
       g.textBaseline = "middle";
