@@ -1702,6 +1702,13 @@
     a.pest = p;
     return true;
   }
+  // A soft shadow on the ground under an animal's feet, so it stands on the ground and does not float.
+  function footShadow(x, y, rx) {
+    g.fillStyle = "rgba(30,20,5,0.28)";
+    g.beginPath();
+    g.ellipse(x, y - 2, rx, rx * 0.32, 0, 0, Math.PI * 2);
+    g.fill();
+  }
   let zq = null; // while drawing: the animals, to be drawn among the objects by where they stand
   const paint = (y, fn) => (zq ? zq.push({ y, draw: fn }) : fn());
   // A coop's yard in the world: its floor and the gate (just inside and just outside it).
@@ -1768,6 +1775,7 @@
         const col = h.mode === "walk" ? 1 + (Math.floor(now / 100 + h.ph) % 4) : h.mode === "peck" ? (Math.floor(now / 260 + h.ph) % 3 ? 5 : 0) : 0,
           { x, y, dir, view } = h;
         paint(yd && (h.home || h.leaving || h.coming) && y < o.y + 10 ? o.y + 0.5 : y, () => {
+          footShadow(x, y, 15);
           g.save();
           g.translate(x, y);
           if (dir < 0) g.scale(-1, 1);
@@ -1786,26 +1794,27 @@
       const yd = k.yard && yardOf(o);
       let herd = dogs.get(o);
       if (yd && (!herd || herd.ox !== o.x || herd.oy !== o.y)) {
-        // All start in the yard; every other one (the first, so a lone dog too) goes out on its rounds now and then.
+        // All start in the yard; all go out on rounds over the whole garden (but one stays home where there are three).
         herd = Array.from({ length: k.dogs }, (_, i) => {
           const [x, y] = inYard(yd);
-          return { x, y, tx: x, ty: y, mode: "sit", until: now + Math.random() * 3000, dir: Math.random() < 0.5 ? -1 : 1, ph: Math.random() * 10, home: true, roamer: i % 2 === 0 };
+          return { x, y, tx: x, ty: y, mode: "sit", until: now + Math.random() * 3000, dir: Math.random() < 0.5 ? -1 : 1, ph: Math.random() * 10, home: true, roamer: !(k.dogs >= 3 && i === 1) };
         });
         (herd.ox = o.x), (herd.oy = o.y);
         dogs.set(o, herd);
       }
       for (const d of yd ? herd : herdOf(dogs, o, k.dogs, "sit")) {
         if (d.mode === "walk" || d.mode === "run") {
-          if (follow(d, d.mode === "walk" ? 2 : 3.4)) {
-            if (d.leaving) (d.leaving = false), (d.home = false), (d.trips = 2 + Math.floor(Math.random() * 2)), (d.until = 0), (d.mode = "sit");
-            else if (d.coming) (d.coming = false), (d.home = true), (d.until = now + 12000 + Math.random() * 12000), (d.mode = "sit");
+          // Speed matched to the step (the paws do not slide): a walk ~85, a run ~170 a second.
+          if (follow(d, d.mode === "walk" ? 1.4 : 2.8)) {
+            if (d.leaving) (d.leaving = false), (d.home = false), (d.trips = 4 + Math.floor(Math.random() * 3)), (d.until = 0), (d.mode = "sit");
+            else if (d.coming) (d.coming = false), (d.home = true), (d.until = now + 6000 + Math.random() * 6000), (d.mode = "sit");
             else (d.mode = d.mode === "run" ? "dig" : "sit"), (d.until = now + (d.mode === "dig" ? 3000 : 1500 + Math.random() * 2500));
           }
         } else if (yd && d.home) {
           // In the yard: a few steps about; a rover goes out through the gate when it has sat a while — at once for a mole.
           const mole = d.roamer && state.pests.some((p) => p.kind === "mole" && !claimed.has(p));
           if (now > d.until || mole) {
-            if (d.roamer && (mole || (d.until && Math.random() < 0.4))) {
+            if (d.roamer && (mole || (d.until && Math.random() < 0.8))) {
               d.path = [yd.gin, yd.gout];
               [d.tx, d.ty] = d.path[0];
               (d.mode = "walk"), (d.leaving = true);
@@ -1833,9 +1842,10 @@
         }
         const moving = d.mode === "walk" || d.mode === "run",
           // The walk is the row's first four frames, one full step cycle (Vlad, 25.11.2026); the dig is the last one.
-          col = moving ? Math.floor(now / (d.mode === "run" ? 90 : 130) + d.ph) % 4 : d.mode === "dig" ? (Math.floor(now / 300) % 2 ? 5 : 0) : 0,
+          col = moving ? Math.floor(now / (d.mode === "run" ? 95 : 150) + d.ph) % 4 : d.mode === "dig" ? (Math.floor(now / 300) % 2 ? 5 : 0) : 0,
           { x, y, dir, view, mode, ph } = d;
         paint(yd && (d.home || d.leaving || d.coming) && y < o.y + 10 ? o.y + 0.5 : y, () => {
+          footShadow(x, y, 26);
           g.save();
           g.translate(x, y);
           if (dir < 0) g.scale(-1, 1);
@@ -1933,6 +1943,7 @@
         if (moving) d.view = viewOf(d.tx - d.x, d.ty - d.y);
         const wet = Math.hypot((d.x - wt.x) / wt.rx, (d.y - wt.y) / wt.ry) <= 1.0;
         const col = d.mode === "eat" ? (Math.floor(now / 400 + d.ph) % 3 ? 5 : 0) : moving && !wet ? 1 + (Math.floor(now / 130 + d.ph) % 4) : 0;
+        if (!wet) footShadow(d.x, d.y, 17);
         g.save();
         g.translate(d.x, d.y);
         if (wet) {
