@@ -758,7 +758,9 @@
     if (!o) return w.jobs.push({ stroll: [w.home[0] + (Math.random() - 0.5) * 300, w.home[1] + (Math.random() - 0.5) * 200] });
     const [x, y] = standBy(o),
       hw = KINDS[o.kind].foot[0];
-    w.jobs.push({ visit: o, at: [x + (Math.random() - 0.5) * hw, y] });
+    const at = [x + (Math.random() - 0.5) * hw, y];
+    // The water carrier only fills his buckets at a well (stands there a while); he pours on beds alone.
+    w.jobs.push(w.role === "water" ? { stroll: at } : { visit: o, at });
   }
   function step(w, dt) {
     if (w.doing) {
