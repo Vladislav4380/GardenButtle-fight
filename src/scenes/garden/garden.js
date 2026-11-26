@@ -271,7 +271,7 @@
   // objects are dropped, such beds are emptied, the barn gets the new crops, such tasks are let go. Without this one
   // unknown name would stop the game on its first frame.
   function mend() {
-    state.objects = (state.objects || []).filter((o) => o.kind !== "bed" || o.crop);
+    state.objects = (state.objects || []).filter((o) => o.kind !== "bed" || o.crop || o.spent);
     for (const o of state.objects || []) {
       if (o.kind && o.kind.startsWith("tree-")) Object.assign(o, { crop: o.kind.slice(5), kind: "bed", pit: true });
       if (o.kind === "bed" && o.crop && CROPS[o.crop]?.tree) o.pit = true;
@@ -1158,6 +1158,7 @@
     if (o.kind !== "bed") return KINDS[o.kind].pic;
     const P = o.pit ? "pit-" : "bed-",
       V = o.pit ? "" : "-v3";
+    if (!o.crop && o.spent) return pic[P + "harvested"]?.naturalWidth ? P + "harvested" : P + "dry" + V;
     if (!o.crop || ripe(o)) return P + "empty" + V;
     return P + (o.boost || o.fast ? "fertilized" : o.wet ? "watered" : "dry") + V;
   }
@@ -2344,6 +2345,7 @@
   // Sow one empty bed with a seed of the crop (used up); gather one ripe bed into the barn.
   function sow(b, id) {
     if (b.crop || !(state.seeds[id] > 0) || !!CROPS[id].tree !== !!b.pit) return false;
+    b.spent = false;
     // One way for all (Vlad, 26.11.2026): a sapling is planted in a bed like a seed; the bed then holds the tree (or
     // bush, or vine) through its 10 harvests; withered, a tap clears the bed.
     if (CROPS[id].tree) {
@@ -2385,15 +2387,16 @@
       b.n = (b.n || 0) + 1;
       b.at = state.time;
       b.wet = false;
-      if (b.n >= 10) say(`${CROPS[b.crop].name}: последний урожай. Растение засохло — нажмите на грядку, чтобы убрать.`);
+      if (b.n >= 10) say(`${CROPS[b.crop].name}: последний урожай. Растение засохло — нажмите на него, чтобы убрать.`);
       return true;
     }
     b.crop = null;
     b.wet = false;
     b.boost = 0;
     b.fast = false;
-    // A bed lives as long as its crop (26.11.2026): gathered, it is gone (a greenhouse's slot stays).
-    if (state.objects.includes(b)) state.objects.splice(state.objects.indexOf(b), 1);
+    // Gathered (Vlad, 26.11.2026): the bed stays abandoned — old leaves, loose soil; a new crop goes straight onto it,
+    // or a tap on it clears the spot.
+    if (state.objects.includes(b)) b.spent = true;
     return true;
   }
   // ---------- Fruit trees ----------
@@ -2756,7 +2759,7 @@
           (id) =>
             `<button class="seed${state.seeds[id] > 0 ? "" : " none"}" data-crop="${id}">${faceImg(id)}<b>${state.seeds[id] || 0}</b><small>${clock(CROPS[id].grow * MINUTE)} → ${CROPS[id].yield}</small></button>`,
         )
-        .join("")}</div><button class="tobazaar" data-bazaar="1">Купить семена на Базаре</button>`,
+        .join("")}</div>${menuBed && state.objects.includes(menuBed) ? `<button class="tobazaar" data-clear="1">Убрать ${menuBed.pit ? "лунку" : "грядку"}</button>` : ""}<button class="tobazaar" data-bazaar="1">Купить ${menuBed?.pit ? "саженцы" : "семена"} на Базаре</button>`,
     );
   }
   function sickleMenu(sx, sy) {
@@ -2781,6 +2784,11 @@
     const hb = e.target.closest("[data-hold]");
     if (hb) return holdAct(hb.dataset.hold, hb);
     if (e.target.closest("[data-bazaar]")) hideMenu(), open(() => bazaarCard("seed"));
+    if (e.target.closest("[data-clear]") && menuBed && state.objects.includes(menuBed) && !menuBed.crop) {
+      state.objects.splice(state.objects.indexOf(menuBed), 1);
+      hideMenu(), (menuBed = null), save();
+      return say("Убрано, место свободно.");
+    }
     if (e.target.closest("[data-water]") && menuBed && water(menuBed)) hideMenu(), say("Полито: грядка растёт быстрее."), save();
     const fert = e.target.closest("[data-fert]")?.dataset.fert;
     if (fert && menuBed) {
@@ -2950,7 +2958,7 @@
     if (b) {
       menuBed = b;
       if (!b.crop) return seedMenu(sx, sy);
-      if (CROPS[b.crop].tree && (b.n || 0) >= 10) return state.objects.splice(state.objects.indexOf(b), 1), save(), say("Засохшее растение убрано, место свободно.");
+      if (CROPS[b.crop].tree && (b.n || 0) >= 10) return Object.assign(b, { crop: null, n: 0, wet: false, spent: true }), save(), say("Засохшее растение убрано. В лунку можно посадить новое — или нажмите на неё, чтобы убрать.");
       if (ripe(b)) return sickleMenu(sx, sy);
       return growingTip(sx, sy, b);
     }
@@ -3745,6 +3753,19 @@
       overDrawer = e.clientX > cr.right - 46;
     carry = null;
     if (overDrawer) return (ghost = null), say("Не куплено.");
+    if (ghost.crop) {
+      const p = local(e),
+        on = bedUnder(p.x, p.y);
+      if (on && !on.crop) {
+        const crop = ghost.crop;
+        ghost = null;
+        if (!sow(on, crop)) return say(on.pit ? "В лунку — только деревья и кусты." : "На грядку — только овощи. Деревья и кусты — в лунку или на свободное место.");
+        save();
+        renderDrawer();
+        window.Telegram?.WebApp?.HapticFeedback?.impactOccurred?.("medium");
+        return say(`Посажено: ${CROPS[crop].name.toLowerCase()}.`);
+      }
+    }
     if (!fits(ghost, ghost.x, ghost.y)) {
       ghost = null;
       return say("Здесь тесно: вокруг нужен проход. Перетащите в другое место.");
