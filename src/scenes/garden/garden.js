@@ -3218,7 +3218,10 @@
       <div class="btabs">${B_TABS.map(([k, t]) => `<button data-do="btab" data-arg="${k}" class="${k === bazaarTab ? "on" : ""}">${t}</button>`).join("")}</div>
       ${
         bazaarTab === "seed"
-          ? `<p>Семя одноразовое: одно семя — одна посадка.</p>${STARTERS.map(seedRow).join("")}`
+          ? `<p>Семя одноразовое: одно семя — одна посадка.</p>${Object.keys(CROPS).filter(opened).map(seedRow).join("")}${
+              // TEMPORARY (Vlad, 26.11.2026): open every crop at once, to try them all; remove with the test shelf.
+              Object.keys(CROPS).some((id) => !opened(id)) ? `<button class="tobazaar" data-do="testunlock">Открыть все культуры (тест)</button>` : ""
+            }`
           : bazaarTab === "fert"
             ? Object.entries(FERTS)
         .map(
@@ -3470,6 +3473,13 @@
       return show_(labCard);
     }
     if (what === "btab") return show_(() => bazaarCard(arg));
+    if (what === "testunlock") {
+      for (const id of Object.keys(CROPS)) if (!opened(id)) state.lab.opened.push(id);
+      save();
+      renderDrawer();
+      say("Все культуры открыты (тест): их семена и саженцы теперь на Базаре.");
+      return show_(bazaarCard);
+    }
     if (what === "gseeds") return open(() => bazaarCard("seed"));
     if (what === "gsow" && greenObj) {
       const [i, id] = arg.split(":");
