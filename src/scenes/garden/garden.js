@@ -54,7 +54,7 @@
   // and placed); the rest (crates,
   // racks, dummies, plants…) can be picked up and moved at will.
   const KINDS = {
-    bed: { name: "Грядка", pic: "bed-empty-v2", foot: [172, 150], price: 50, fixed: true },
+    bed: { name: "Грядка", pic: "bed-empty-v2", foot: [200, 235], price: 50, fixed: true },
     // The barracks (the armory's picture): fighters are made here from the harvest and wait for battle, no limit.
     armory: { name: "Сборный пункт", pic: "gathering-post", sc: 1.178, foot: [150, 130], price: 200, unique: true, fixed: true, opens: "barracks" },
     // The barn: what was grown (the harvest), by crop.
@@ -224,7 +224,7 @@
   function fresh() {
     const objects = [],
       ids = STARTERS;
-    for (let k = 0; k < 6; k++) objects.push({ kind: "bed", x: BEDS_X + (k % 2) * 410, y: BEDS_Y + Math.floor(k / 2) * 190, crop: null, at: 0 });
+    for (let k = 0; k < 6; k++) objects.push({ kind: "bed", x: BEDS_X + (k % 2) * 440, y: BEDS_Y + Math.floor(k / 2) * 275, crop: null, at: 0 });
     // The camp round them; the player moves all of it as he likes.
     // The buildings stand in a row under the palisade at the top; the beds begin below them, by the top left corner,
     // and the player spreads them right and down as he likes.
@@ -3927,6 +3927,24 @@
   // The core buildings (the Сборный пункт, the bazaar) are always in the garden, ready from the start: they are
   // not bought and not razed. A garden without one (an older save, or one razed before this rule) gets it back on the
   // first free spot near the others.
+  // Wide paths between beds both ways (26.11.2026, the beds' footprint grew with the new picture): in an older save
+  // the beds are moved apart — one crowding a bed to its left in the same row goes right just enough, one crowding a
+  // bed above goes down just enough (the rows below with it) — so they keep their order. Once.
+  if (!state.bedsSpread2) {
+    const [hw, d] = KINDS.bed.foot,
+      bs = state.objects.filter((o) => o.kind === "bed").sort((a, b) => a.y - b.y || a.x - b.x);
+    for (let i = 0; i < bs.length; i++)
+      for (let j = 0; j < i; j++) {
+        const q = bs[j],
+          b = bs[i];
+        if (Math.abs(q.x - b.x) >= 2 * hw + GAP || b.y - q.y >= d + GAP) continue;
+        // In the same row: a little to the right; lower: down.
+        if (b.y - q.y < 40) b.x = Math.ceil((q.x + 2 * hw + GAP) / 10) * 10;
+        else b.y = Math.ceil((q.y + d + GAP) / 10) * 10;
+      }
+    state.bedsSpread2 = true;
+    save();
+  }
   for (const kind of CORE) {
     if (state.objects.some((o) => o.kind === kind)) continue;
     const a = state.objects.find((o) => CORE.includes(o.kind)) || { x: -1500, y: -1560 };
