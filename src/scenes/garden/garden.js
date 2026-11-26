@@ -33,7 +33,7 @@
     cabbage: { name: "Капуста", words: "страж · зелень", grow: 45, yield: 3, seed: 110, boost: 1, locked: true, emoji: "🥬" },
     grape: { name: "Виноград", words: "страж · плод", grow: 60, yield: 4, seed: 120, boost: 2, locked: true, emoji: "🍇" },
     pineapple: { name: "Ананас", words: "страж · плод", grow: 90, yield: 5, seed: 150, boost: 2, locked: true, emoji: "🍍" },
-    banana: { name: "Банан", words: "боец · плод", grow: 60, yield: 4, seed: 120, boost: 2, locked: true, emoji: "🍌" },
+    banana: { name: "Банан", words: "боец · плод", grow: 60, yield: 4, seed: 120, boost: 2, locked: true, emoji: "🍌", tree: true },
     cherry: { name: "Вишня", words: "боец · плод", grow: 30, yield: 3, seed: 90, boost: 1, locked: true, emoji: "🍒" },
     parsley: { name: "Петрушка", words: "боец · зелень", grow: 15, yield: 2, seed: 60, boost: 1, locked: true }, // growing pictures: sheet 21
     dill: { name: "Укроп", words: "боец · зелень", grow: 15, yield: 2, seed: 60, boost: 1, locked: true }, // growing pictures: sheet 22
@@ -145,6 +145,10 @@
     "site-small": { name: "Стройка (малая)", pic: "site-small", sc: 0.79, foot: [145, 122], price: 0, fixed: true },
     "site-medium": { name: "Стройка (средняя)", pic: "site-medium", sc: 0.745, foot: [260, 133], price: 0, fixed: true },
     "site-large": { name: "Стройка (большая)", pic: "site-large", sc: 0.709, foot: [393, 183], price: 0, fixed: true },
+    // Fruit trees (decided 25.11.2026): a sapling (the crop's seed) is planted on free ground from the drawer; the tree
+    // gives 10 harvests (TREE_YIELD fighters each, the crop's growing time apart) and withers; a tap clears it away.
+    // Pictures t-<crop>-1..5: sapling, young, with fruit, old, withered.
+    "tree-banana": { name: "Банановое дерево", pic: "t-banana-1", sc: 0.92, foot: [60, 45], price: 0, fixed: true, tree: "banana" },
     "order-board": { name: "Доска заказов", pic: "order-board", foot: [70, 30], price: 30, unique: true, opens: "orders", level: 2 },
     // The gardener's dwelling, better with the gardener's glory: one on the plot, a new one replaces the old.
     "home-1": { name: "Палатка", emoji: "⛺", box: "#8a6d3b", foot: [90, 60], price: 0, dwelling: 1, size: [190, 160] },
@@ -373,7 +377,7 @@
   // ---------- Pictures ----------
   const pic = {};
   const ASSET_V = "20261126a"; // raise when pictures are redrawn under the same names
-  for (const name of [...new Set(Object.values(KINDS).filter((k) => k.pic).map((k) => k.pic)), ...Object.keys(CROPS).filter((id) => !CROPS[id].emoji).flatMap((id) => [1, 2, 3].map((n) => `w-${id}-${n}`)), "tile-dirt", "tile-grass", "tile-grass2", "tile-dirt-stones", "tile-path", "tree", "bush-round", "hen", "dog", "duck", "falcon", "falcon-perched", "bed-dry-v3", "bed-watered-v3", "bed-fertilized-v3"]) {
+  for (const name of [...new Set(Object.values(KINDS).filter((k) => k.pic).map((k) => k.pic)), ...Object.keys(CROPS).filter((id) => !CROPS[id].emoji).flatMap((id) => [1, 2, 3].map((n) => `w-${id}-${n}`)), "tile-dirt", "tile-grass", "tile-grass2", "tile-dirt-stones", "tile-path", "tree", "bush-round", "hen", "dog", "duck", "falcon", "falcon-perched", "bed-dry-v3", "bed-watered-v3", "bed-fertilized-v3", ...Object.values(KINDS).filter((k) => k.tree).flatMap((k) => [2, 3, 4, 5].map((n) => `t-${k.tree}-${n}`))]) {
     pic[name] = new Image();
     // A version on the address, so a picture redrawn under the same name is not taken from an old cache; a picture
     // that fails is asked for once more, then reported (the object is drawn as a plain board meanwhile).
@@ -1128,6 +1132,7 @@
   // A bed's picture by its state (sheet 17 redrawn, 26.11.2026: a low earth bed, no box): empty or ripe — as it was; sown and dry — cracked; watered —
   // dark and wet; with a fertilizer — dark with grains (that look wins over the watered one).
   function picOf(o) {
+    if (KINDS[o.kind].tree) return `t-${KINDS[o.kind].tree}-${treeStage(o)}`;
     if (o.kind !== "bed") return KINDS[o.kind].pic;
     if (!o.crop || ripe(o)) return "bed-empty-v3";
     return o.boost || o.fast ? "bed-fertilized-v3" : o.wet ? "bed-watered-v3" : "bed-dry-v3";
@@ -2305,7 +2310,7 @@
   // ---------- Sowing and gathering ----------
   // Sow one empty bed with a seed of the crop (used up); gather one ripe bed into the barn.
   function sow(b, id) {
-    if (b.crop || !(state.seeds[id] > 0)) return false;
+    if (b.crop || !(state.seeds[id] > 0) || CROPS[id].tree) return false;
     job(b);
     state.seeds[id]--;
     b.crop = id;
@@ -2338,6 +2343,57 @@
     b.fast = false;
     return true;
   }
+  // ---------- Fruit trees ----------
+  const TREE_YIELD = [1, 2, 3, 4, 4, 3, 2, 2, 1, 1];
+  // Stage by harvests taken: 0 — a sapling, 1 — young, 2–5 — with fruit, 6–9 — old, 10 — withered.
+  const treeStage = (o) => ((o.n || 0) >= 10 ? 5 : !o.n ? 1 : o.n === 1 ? 2 : o.n <= 5 ? 3 : 4);
+  const treeLeft = (o) => CROPS[KINDS[o.kind].tree].grow * MINUTE - (state.time - (o.at || 0));
+  const treeRipe = (o) => (o.n || 0) < 10 && treeLeft(o) <= 0;
+  function tapTree(o) {
+    const crop = KINDS[o.kind].tree,
+      name = CROPS[crop].name;
+    if ((o.n || 0) >= 10) {
+      state.objects.splice(state.objects.indexOf(o), 1);
+      save();
+      return say("Засохшее дерево убрано, место свободно.");
+    }
+    if (!treeRipe(o)) return say(`${KINDS[o.kind].name}: урожай через ${clock(treeLeft(o))} · осталось урожаев ${10 - (o.n || 0)}.`);
+    const n = TREE_YIELD[o.n || 0];
+    state.barn[crop] = (state.barn[crop] || 0) + n;
+    floaters.push({ b: o, text: `+${n}`, t0: performance.now() });
+    const [sx, sy] = toScreen(o.x, o.y - 160);
+    for (let i = 0; i < n; i++) flyers.push({ crop, x: sx + i * 14, y: sy, t0: performance.now() + i * 120 });
+    window.Telegram?.WebApp?.HapticFeedback?.impactOccurred?.("light");
+    gain(10, "harvest", crop);
+    o.n = (o.n || 0) + 1;
+    o.at = state.time;
+    save();
+    say(o.n >= 10 ? `${name}: последний урожай, +${n}. Дерево засохло — нажмите, чтобы убрать.` : `${name}: +${n} бойца в Сборный пункт.`);
+  }
+  // Over a tree: the basket when ripe, else a ring of its growing (like a bed's badge).
+  function drawTreeBadges(now) {
+    const r = badgeR();
+    for (const o of state.objects) {
+      if (!KINDS[o.kind].tree || (o.n || 0) >= 10 || o === ghost?.moving) continue;
+      const [x, y0] = toScreen(o.x + 70, o.y - 170);
+      if (treeRipe(o)) {
+        const icon = pic["icon-basket"];
+        if (icon?.naturalWidth) g.drawImage(icon, x - r * 1.05, y0 - r * 1.05 - 4 - 4 * Math.sin(now / 200 + o.x), r * 2.1, r * 2.1);
+        continue;
+      }
+      g.beginPath();
+      g.arc(x, y0, r + 3, 0, Math.PI * 2);
+      g.fillStyle = "#0b1710cc";
+      g.fill();
+      g.beginPath();
+      g.arc(x, y0, r + 1, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, 1 - treeLeft(o) / (CROPS[KINDS[o.kind].tree].grow * MINUTE)));
+      g.strokeStyle = "#9bd96b";
+      g.lineWidth = 4;
+      g.stroke();
+      const icon = face[KINDS[o.kind].tree];
+      if (icon && (icon.width || icon.naturalWidth)) g.drawImage(icon, x - r * 0.8, y0 - r * 0.8, r * 1.6, r * 1.6);
+    }
+  }
   // ---------- Greenhouses: beds under glass ----------
   // A greenhouse (the heated one, the orangery) holds its own beds — slots, 4, 8 and 8 — sown and gathered in its
   // window; under glass a crop grows `speed` times faster (the orangery fastest) and needs no water. The harvest goes
@@ -2367,7 +2423,7 @@
     if (!o || !state.objects.includes(o)) return close();
     const k = KINDS[o.kind],
       ss = slotsOf(o),
-      seeds = Object.keys(CROPS).filter((id) => opened(id) && state.seeds[id] > 0),
+      seeds = Object.keys(CROPS).filter((id) => opened(id) && !CROPS[id].tree && state.seeds[id] > 0),
       anyRipe = ss.some((sl) => ripe(sl));
     const row = (sl, i) => {
       if (!sl.crop)
@@ -2517,6 +2573,7 @@
   function drawBadges(now) {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawSlotBadges(now);
+    drawTreeBadges(now);
     const r = badgeR();
     for (const b of beds()) {
       if (!b.crop || b === ghost?.moving) continue;
@@ -2641,7 +2698,7 @@
       sx,
       sy,
       `<p>Нажмите на семя — оно посадится на эту грядку. Или ведите его пальцем по пустым грядкам, чтобы засадить сразу несколько</p><div class="seeds">${Object.keys(CROPS)
-        .filter((id) => opened(id))
+        .filter((id) => opened(id) && !CROPS[id].tree)
         .map(
           (id) =>
             `<button class="seed${state.seeds[id] > 0 ? "" : " none"}" data-crop="${id}">${faceImg(id)}<b>${state.seeds[id] || 0}</b><small>${clock(CROPS[id].grow * MINUTE)} → ${CROPS[id].yield}</small></button>`,
@@ -2845,6 +2902,7 @@
     }
     const o = objectAt(sx, sy),
       opens = o && KINDS[o.kind].opens;
+    if (o && KINDS[o.kind].tree) return tapTree(o);
     // A building's own window shows what it does on top (see show()).
     aboutKind = o?.kind || null;
     if (opens === "shop") return toggleDrawer(true);
@@ -3508,6 +3566,7 @@
   const TEST_KINDS = ["well", "well-pump", "water-tower", "drip-irrigation", "greenhouse", "greenhouse-heated", "orangery", "compost-pit", "compost-yard", "fertilizer-shop", "agro-workshop", "beehive", "apiary", "apiary-large", "scarecrow", "wind-rattle", "falcon-yard", "chicken-coop", "poultry-house", "poultry-farm", "duck-pond", "duck-farm", "dog-kennel", "kennel-yard", "dog-training", "laboratory", "breeding-station", "genetic-lab", "fruit-nursery", "tool-shed", "workshop", "machine-station", "gardener-hut", "gnome-house", "gnome-village", "windmill", "solar-station", "biogas", "site-small", "site-medium", "site-large", "order-board"];
   const SHELVES = [
     ["Грядки", ["bed"]],
+    ["Деревья (саженцы)", Object.keys(KINDS).filter((k) => KINDS[k].tree)],
     ["Жилище", ["home-1", "home-2", "home-3", "home-4", "home-5"]],
     ["Постройки", ["order-board", "well", "laboratory", "trade-stall", "greenhouse"]],
     // TEMPORARY (Vlad, 25.11.2026): every new building, free and at any level, to set out and look at.
@@ -3524,11 +3583,12 @@
           .filter((kind) => !KINDS[kind].unique || !state.objects.some((o) => o.kind === kind))
           .filter((kind) => !KINDS[kind].max || state.objects.filter((o) => o.kind === kind).length < KINDS[kind].max)
           .filter((kind) => !KINDS[kind].dwelling || (KINDS[kind].dwelling === homeAllowed() && KINDS[kind].dwelling > homeStanding()))
+          .filter((kind) => !KINDS[kind].tree || opened(KINDS[kind].tree))
           .map((kind) => {
             const k = KINDS[kind],
               locked = k.level > state.level && !TEST_KINDS.includes(kind);
             const price = priceOf(kind);
-            return `<div class="item${state.gold < price || locked ? " poor" : ""}" data-kind="${kind}">${k.emoji ? `<i class="emo">${k.emoji}</i>` : `<img src="/assets/garden/obj/${k.pic}.png" alt="">`}<span>${k.name}${locked ? `<br>с ${k.level} уровня` : ""}</span><b>${price || "даром"}</b></div>`;
+            return `<div class="item${state.gold < price || locked ? " poor" : ""}" data-kind="${kind}">${k.emoji ? `<i class="emo">${k.emoji}</i>` : `<img src="/assets/garden/obj/${k.pic}.png" alt="">`}<span>${k.name}${locked ? `<br>с ${k.level} уровня` : ""}</span><b>${k.tree ? `саженцев ${state.seeds[k.tree] || 0}` : price || "даром"}</b></div>`;
           })
           .join(""),
     ).join("");
@@ -3568,6 +3628,7 @@
       maybe = null;
       if (KINDS[kind].level > state.level && !TEST_KINDS.includes(kind)) return say(`${KINDS[kind].name} откроется с ${KINDS[kind].level} уровня огорода.`);
       if (state.gold < priceOf(kind)) return say(`Не хватает золота: ${KINDS[kind].name.toLowerCase()} стоит ${priceOf(kind)}.`);
+      if (KINDS[kind].tree && !(state.seeds[KINDS[kind].tree] > 0)) return say(`Нет саженцев: ${CROPS[KINDS[kind].tree].name.toLowerCase()}. Их делают в Лаборатории.`);
       carry = { id: e.pointerId, kind };
       ghost = { kind, x: 0, y: 0, fromDrawer: true };
       // The drawer folds away while the object is carried, so the whole field is free to put it on; let go at the
@@ -3603,6 +3664,8 @@
     paidFor(ghost.kind);
     const o = { kind: ghost.kind, x: ghost.x, y: ghost.y };
     if (o.kind === "bed") Object.assign(o, { crop: null, at: 0 });
+    // A sapling planted: one of the crop's seeds is used, the tree starts growing.
+    if (k.tree) state.seeds[k.tree]--, Object.assign(o, { at: state.time, n: 0 });
     // A new dwelling: the old one is gone.
     if (k.dwelling) state.objects = state.objects.filter((q) => !KINDS[q.kind].dwelling);
     state.objects.push(o);
