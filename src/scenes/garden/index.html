@@ -113,7 +113,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 .stage .hint{top:10px;max-width:calc(100% - 96px)}
 /* The drawer: slides out from the right edge; its tab stays in sight. */
 .drawer{position:absolute;top:0;bottom:0;right:0;z-index:4;width:132px;transform:translateX(100%);transition:transform .25s ease;background:linear-gradient(90deg,#2b2013f2,#1a130bf2);border-left:3px solid #8a6a2a;box-shadow:-6px 0 14px #0007}
-.drawer.open{transform:none}
+.drawer.open{transform:none}.drawer-tab.plant{top:72px}
 .drawer-tab{position:absolute;left:-46px;top:12px;width:46px;height:52px;border:3px solid #8a6a2a;border-right:0;border-radius:14px 0 0 14px;background:#2b2013;color:#ffd56b;font-size:24px;box-shadow:-4px 2px 10px #0007}
 .drawer-list{height:100%;overflow-y:auto;overscroll-behavior:contain;padding:8px 8px 20px;display:flex;flex-direction:column;gap:6px}
 .drawer-list h5{margin:8px 2px 0;font:800 11px system-ui;color:#ffd56b;text-transform:uppercase;letter-spacing:.05em}
@@ -147,7 +147,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 .fight{display:flex;flex-direction:column;align-items:center;justify-content:center;width:76px;height:76px;padding:0;border-radius:50%;border:3px solid #8a6a2a;background:radial-gradient(circle at 50% 35%,#5a4022,#2b2013);color:#ffd56b;font:900 26px/1 system-ui;text-decoration:none;box-shadow:0 4px 14px #000a}
 .fight span{font-size:12px;margin-top:2px}.fight.ready{background:radial-gradient(circle at 50% 35%,#ffe794,#f0a531);color:#2a1600;border-color:#b07a1a}
 .ferts{gap:6px}.ferts .chip{height:40px;padding:0 10px;font-size:20px}.ferts .chip b{font-size:13px}.ferts .chip.none{opacity:.55}
-.drawer-tab{top:50%!important;transform:translateY(-50%)}
+.drawer-tab{top:50%!important;transform:translateY(-50%)}.drawer-tab.plant{top:calc(50% + 60px)!important}
 .drawer{top:calc(var(--st,0px));bottom:calc(var(--sb,0px));right:var(--sr,0px)}
 .stage .hint{top:calc(var(--st,0px) + 96px);max-width:calc(100% - 32px)}
 .stage .quests{top:calc(var(--st,0px) + 52px);right:calc(var(--sr,0px) + 8px)}
@@ -170,6 +170,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
     <!-- The shop as a drawer at the right edge: drag an object from it onto the field to buy and place it. -->
     <aside class="drawer" id="drawer">
       <button class="drawer-tab" id="drawerTab" aria-label="Стройка">🛠</button>
+      <button class="drawer-tab plant" id="plantTab" aria-label="Посадки">🌱</button>
       <div class="drawer-list" id="drawerList"></div>
     </aside>
   </section>

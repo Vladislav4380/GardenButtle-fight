@@ -241,8 +241,7 @@
   function fresh() {
     const objects = [],
       ids = STARTERS;
-    for (let k = 0; k < 6; k++) objects.push({ kind: "bed", x: BEDS_X + (k % 2) * 330, y: BEDS_Y + Math.floor(k / 2) * 215, crop: null, at: 0 });
-    objects.push({ kind: "bed", pit: true, x: BEDS_X + 660, y: BEDS_Y, crop: null, at: 0 });
+    // No beds to start (26.11.2026): a crop dragged out of the 🌱 panel makes its own.
     // The camp round them; the player moves all of it as he likes.
     // The buildings stand in a row under the palisade at the top; the beds begin below them, by the top left corner,
     // and the player spreads them right and down as he likes.
@@ -272,6 +271,7 @@
   // objects are dropped, such beds are emptied, the barn gets the new crops, such tasks are let go. Without this one
   // unknown name would stop the game on its first frame.
   function mend() {
+    state.objects = (state.objects || []).filter((o) => o.kind !== "bed" || o.crop);
     for (const o of state.objects || []) {
       if (o.kind && o.kind.startsWith("tree-")) Object.assign(o, { crop: o.kind.slice(5), kind: "bed", pit: true });
       if (o.kind === "bed" && o.crop && CROPS[o.crop]?.tree) o.pit = true;
@@ -2392,6 +2392,8 @@
     b.wet = false;
     b.boost = 0;
     b.fast = false;
+    // A bed lives as long as its crop (26.11.2026): gathered, it is gone (a greenhouse's slot stays).
+    if (state.objects.includes(b)) state.objects.splice(state.objects.indexOf(b), 1);
     return true;
   }
   // ---------- Fruit trees ----------
@@ -2948,7 +2950,7 @@
     if (b) {
       menuBed = b;
       if (!b.crop) return seedMenu(sx, sy);
-      if (CROPS[b.crop].tree && (b.n || 0) >= 10) return Object.assign(b, { crop: null, n: 0, wet: false }), save(), say("Засохшее растение убрано, грядка свободна.");
+      if (CROPS[b.crop].tree && (b.n || 0) >= 10) return state.objects.splice(state.objects.indexOf(b), 1), save(), say("Засохшее растение убрано, место свободно.");
       if (ripe(b)) return sickleMenu(sx, sy);
       return growingTip(sx, sy, b);
     }
@@ -3627,7 +3629,6 @@
   // and it is bought and placed; let go over the drawer, or where it does not fit, and it is put back.
   const TEST_KINDS = ["well", "well-pump", "water-tower", "drip-irrigation", "greenhouse", "greenhouse-heated", "orangery", "compost-pit", "compost-yard", "fertilizer-shop", "agro-workshop", "beehive", "apiary", "apiary-large", "scarecrow", "wind-rattle", "falcon-yard", "chicken-coop", "poultry-house", "poultry-farm", "duck-pond", "duck-farm", "dog-kennel", "kennel-yard", "dog-training", "laboratory", "breeding-station", "genetic-lab", "fruit-nursery", "tool-shed", "workshop", "machine-station", "gardener-hut", "gnome-house", "gnome-village", "windmill", "solar-station", "biogas", "site-small", "site-medium", "site-large", "order-board"];
   const SHELVES = [
-    ["Грядки", ["bed", "pit"]],
     ["Жилище", ["home-1", "home-2", "home-3", "home-4", "home-5"]],
     ["Постройки", ["order-board", "well", "laboratory", "trade-stall", "greenhouse"]],
     // TEMPORARY (Vlad, 25.11.2026): every new building, free and at any level, to set out and look at.
@@ -3635,7 +3636,22 @@
     ["Лагерь", ["palisade", "palisade-corner", "gate", "banner-stand", "banner", "spear-rack", "shield-rack"]],
     ["Декор", ["scarecrow", "crates-barrels", "barrels", "hay-sacks", "rocks-big", "rocks-small", "rock-moss", "bush", "bush-berries", "bush-white", "bush-yellow", "fern", "fern2", "stump", "logs"]],
   ];
+  const BUSHES = ["grape", "pineapple"];
   function renderDrawer() {
+    if (drawerMode === "plant") {
+      const row = (id) =>
+        `<div class="item${state.seeds[id] > 0 ? "" : " poor"}" data-kind="crop:${id}">${faceImg(id)}<span>${CROPS[id].name}</span><b>${CROPS[id].tree ? "саженцев" : "семян"} ${state.seeds[id] || 0}</b></div>`;
+      const ids = Object.keys(CROPS).filter(opened);
+      $("#drawerList").innerHTML = [
+        ["Овощи", ids.filter((id) => !CROPS[id].tree)],
+        ["Кусты и лозы", ids.filter((id) => BUSHES.includes(id))],
+        ["Деревья", ids.filter((id) => CROPS[id].tree && !BUSHES.includes(id))],
+      ]
+        .filter(([, list]) => list.length)
+        .map(([title, list]) => `<h5>${title}</h5>` + list.map(row).join(""))
+        .join("");
+      return;
+    }
     $("#drawerList").innerHTML = SHELVES.map(
       ([title, kinds]) =>
         `<h5>${title}</h5>` +
@@ -3654,11 +3670,16 @@
           .join(""),
     ).join("");
   }
-  function toggleDrawer(open = !$("#drawer").classList.contains("open")) {
+  // Two buttons, one panel: 🛠 buildings, 🌱 planting (26.11.2026). A second tap on the same button folds it.
+  let drawerMode = "build";
+  function toggleDrawer(open = !$("#drawer").classList.contains("open"), mode = drawerMode) {
+    if (open && $("#drawer").classList.contains("open") && mode !== drawerMode) open = true;
+    drawerMode = mode;
     if (open) renderDrawer(), hideMenu();
     $("#drawer").classList.toggle("open", open);
   }
-  $("#drawerTab").onclick = () => toggleDrawer();
+  $("#drawerTab").onclick = () => toggleDrawer(!($("#drawer").classList.contains("open") && drawerMode === "build"), "build");
+  $("#plantTab").onclick = () => toggleDrawer(!($("#drawer").classList.contains("open") && drawerMode === "plant"), "plant");
   // A finger on an item may mean to scroll the list (up or down) or to take the item (sideways, towards the field):
   // it is taken only once it has moved left. The items let the browser do nothing with the finger (touch-action: none),
   // so it never takes the gesture away midway to scroll; the list is scrolled here instead.
@@ -3685,8 +3706,17 @@
         return;
       }
       if (dx > -14) return;
-      const kind = maybe.kind;
+      let kind = maybe.kind,
+        crop = null;
       maybe = null;
+      if (kind.startsWith("crop:")) {
+        crop = kind.slice(5);
+        if (!(state.seeds[crop] > 0)) return say(`Нет ${CROPS[crop].tree ? "саженцев" : "семян"}: ${CROPS[crop].name.toLowerCase()}. Купите на Базаре.`);
+        carry = { id: e.pointerId, kind: CROPS[crop].tree ? "pit" : "bed", crop };
+        ghost = { kind: carry.kind, x: 0, y: 0, fromDrawer: true, crop };
+        $("#drawer").classList.remove("open");
+        return say("Отпустите на свободном месте. Передумали — отпустите у правого края.");
+      }
       if (!TEST && KINDS[kind].level > state.level && !TEST_KINDS.includes(kind)) return say(`${KINDS[kind].name} откроется с ${KINDS[kind].level} уровня огорода.`);
       if (state.gold < priceOf(kind)) return say(`Не хватает золота: ${KINDS[kind].name.toLowerCase()} стоит ${priceOf(kind)}.`);
       if (KINDS[kind].tree && !(state.seeds[KINDS[kind].tree] > 0)) return say(`Нет саженцев: ${CROPS[KINDS[kind].tree].name.toLowerCase()}. Их делают в Лаборатории.`);
@@ -3718,6 +3748,17 @@
     if (!fits(ghost, ghost.x, ghost.y)) {
       ghost = null;
       return say("Здесь тесно: вокруг нужен проход. Перетащите в другое место.");
+    }
+    // A crop put down: a bed (or a pit) sown with it on the spot; one seed or sapling spent, nothing else.
+    if (ghost.crop) {
+      const b = { kind: "bed", pit: !!CROPS[ghost.crop].tree, x: ghost.x, y: ghost.y, crop: null, at: 0 };
+      state.objects.push(b);
+      sow(b, ghost.crop);
+      ghost = null;
+      save();
+      renderDrawer();
+      window.Telegram?.WebApp?.HapticFeedback?.impactOccurred?.("medium");
+      return say(`Посажено: ${CROPS[b.crop].name.toLowerCase()}.`);
     }
     const price = priceOf(ghost.kind);
     if (state.gold < price) return (ghost = null), say("Не хватает золота.");
@@ -3946,7 +3987,7 @@
   // tut: 1 sow the six seeds · 2 wait for them · 3 gather · 4 into the barracks · 5 to battle · 0 done.
   // Each step moves on by itself when its work is done; the step's words stand at the top, a hand points at the place.
   const TUT = {
-    1: "Хранитель: посади семена — нажми на пустую грядку и выбери семя",
+    1: "Хранитель: посади семена — нажми 🌱 справа и перетащи семя на свободное место",
     2: "Хранитель: растёт! Первый урожай созреет за минуту-другую",
     3: "Хранитель: созрело — нажми на грядку и на корзину",
     5: "Хранитель: отряд готов! Жми «⚔ В бой»",
@@ -3957,7 +3998,7 @@
       army = Object.values(state.barn).reduce((a, b) => a + b, 0),
       seeds = STARTERS.filter((id) => !CROPS[id].tree).reduce((a, id) => a + (state.seeds[id] || 0), 0);
     let t = state.tut;
-    if (t === 1 && (!seeds || !bs.some((b) => !b.crop))) t = 2;
+    if (t === 1 && (!seeds || bs.some((b) => b.crop))) t = 2;
     if (t === 2 && bs.some((b) => ripe(b))) t = 3;
     if (t <= 4 && army >= 6) t = 5;
     if (t !== state.tut) (state.tut = t), save();
@@ -3966,7 +4007,7 @@
   // Where the hand points: an empty bed, a ripe one, the barracks.
   function tutTarget() {
     const t = state.tut;
-    if (t === 1) return beds().find((b) => !b.crop);
+    if (t === 1) return null;
     if (t === 3) return beds().find((b) => ripe(b));
     return null;
   }
@@ -4075,17 +4116,6 @@
       }
     state.bedsSpread2 = true;
     save();
-  }
-  // A garden with no pit (an older save; the starting peach is a sapling now) gets one by its beds, free.
-  if (!state.objects.some((o) => o.kind === "bed" && o.pit)) {
-    const b0 = beds()[0] || { x: -1500, y: -1240 };
-    search: for (let r = 330; r < 2400; r += 110)
-      for (const [dx, dy] of [[r, 0], [0, r * 0.65], [-r, 0], [r, r * 0.65], [-r, r * 0.65], [0, -r * 0.65]])
-        if (fits({ kind: "bed" }, b0.x + dx, b0.y + dy)) {
-          state.objects.push({ kind: "bed", pit: true, x: b0.x + dx, y: b0.y + dy, crop: null, at: 0 });
-          save();
-          break search;
-        }
   }
   for (const kind of CORE) {
     if (state.objects.some((o) => o.kind === kind)) continue;
