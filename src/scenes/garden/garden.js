@@ -19,20 +19,20 @@
     tomato: { name: "Помидор", words: "страж · плод", grow: 15, yield: 2, seed: 60, boost: 1 },
     carrot: { name: "Морковь", words: "боец · корнеплод", grow: 20, yield: 2, seed: 70, boost: 1 },
     potato: { name: "Картофель", words: "страж · корнеплод", grow: 30, yield: 3, seed: 90, boost: 1 },
-    peach: { name: "Персик", words: "боец · плод", grow: 45, yield: 3, seed: 110, boost: 1 },
+    peach: { name: "Персик", words: "боец · плод", grow: 45, yield: 3, seed: 110, boost: 1, tree: true },
     onion: { name: "Лук", words: "стрелок · корнеплод", grow: 60, yield: 4, seed: 120, boost: 2 },
     corn: { name: "Кукуруза", words: "стрелок · зерно", grow: 90, yield: 5, seed: 150, boost: 2 },
     // The other heroes of the battle: opened only in the laboratory (locked). Time and yield follow the same rule:
     // about as many fighters an hour as any other crop. No growing pictures yet: drawn as their mark (emoji).
-    pepper: { name: "Перец", words: "стрелок · плод", grow: 30, yield: 3, seed: 90, boost: 1, locked: true, emoji: "🫑" },
+    pepper: { name: "Перец", words: "стрелок · плод", grow: 30, yield: 3, seed: 90, boost: 1, locked: true }, // growing pictures drawn 26.11.2026
     beet: { name: "Свёкла", words: "боец · корнеплод", grow: 20, yield: 2, seed: 70, boost: 1, locked: true }, // growing pictures: sheet 20
-    zucchini: { name: "Кабачок", words: "страж · плод", grow: 45, yield: 3, seed: 110, boost: 1, locked: true, emoji: "🥒" },
-    walnut: { name: "Орех", words: "страж · зерно", grow: 90, yield: 5, seed: 150, boost: 2, locked: true, emoji: "🌰" },
-    eggplant: { name: "Баклажан", words: "стрелок · плод", grow: 60, yield: 4, seed: 120, boost: 2, locked: true, emoji: "🍆" },
+    zucchini: { name: "Кабачок", words: "страж · плод", grow: 45, yield: 3, seed: 110, boost: 1, locked: true }, // growing pictures drawn 26.11.2026
+    walnut: { name: "Орех", words: "страж · зерно", grow: 90, yield: 5, seed: 150, boost: 2, locked: true, emoji: "🌰", tree: true },
+    eggplant: { name: "Баклажан", words: "стрелок · плод", grow: 60, yield: 4, seed: 120, boost: 2, locked: true }, // growing pictures drawn 26.11.2026
     cucumber: { name: "Огурец", words: "боец · плод", grow: 20, yield: 2, seed: 70, boost: 1, locked: true }, // growing pictures: sheet 19
     cabbage: { name: "Капуста", words: "страж · зелень", grow: 45, yield: 3, seed: 110, boost: 1, locked: true }, // growing pictures: sheet 24
-    grape: { name: "Виноград", words: "страж · плод", grow: 60, yield: 4, seed: 120, boost: 2, locked: true, emoji: "🍇" },
-    pineapple: { name: "Ананас", words: "страж · плод", grow: 90, yield: 5, seed: 150, boost: 2, locked: true, emoji: "🍍" },
+    grape: { name: "Виноград", words: "страж · плод", grow: 60, yield: 4, seed: 120, boost: 2, locked: true, emoji: "🍇", tree: true },
+    pineapple: { name: "Ананас", words: "страж · плод", grow: 90, yield: 5, seed: 150, boost: 2, locked: true, emoji: "🍍", tree: true },
     banana: { name: "Банан", words: "боец · плод", grow: 60, yield: 4, seed: 120, boost: 2, locked: true, emoji: "🍌", tree: true },
     cherry: { name: "Вишня", words: "боец · плод", grow: 30, yield: 3, seed: 90, boost: 1, locked: true, emoji: "🍒", tree: true },
     parsley: { name: "Петрушка", words: "боец · зелень", grow: 15, yield: 2, seed: 60, boost: 1, locked: true }, // growing pictures: sheet 21
@@ -150,6 +150,10 @@
     // Pictures t-<crop>-1..5: sapling, young, with fruit, old, withered.
     "tree-banana": { name: "Банановое дерево", pic: "t-banana-1", sc: 0.92, foot: [60, 45], price: 0, fixed: true, tree: "banana" },
     "tree-cherry": { name: "Вишнёвое дерево", pic: "t-cherry-1", sc: 1.05, foot: [55, 40], price: 0, fixed: true, tree: "cherry" },
+    "tree-peach": { name: "Персиковое дерево", pic: "t-peach-1", sc: 1.2, foot: [55, 40], price: 0, fixed: true, tree: "peach" },
+    "tree-walnut": { name: "Ореховое дерево", pic: "t-walnut-1", sc: 1.0, foot: [65, 45], price: 0, fixed: true, tree: "walnut" },
+    "tree-pineapple": { name: "Куст ананаса", pic: "t-pineapple-1", sc: 0.95, foot: [60, 35], price: 0, fixed: true, tree: "pineapple" },
+    "tree-grape": { name: "Виноградная лоза", pic: "t-grape-1", sc: 1.05, foot: [70, 35], price: 0, fixed: true, tree: "grape" },
     "order-board": { name: "Доска заказов", pic: "order-board", foot: [70, 30], price: 30, unique: true, opens: "orders", level: 2 },
     // The gardener's dwelling, better with the gardener's glory: one on the plot, a new one replaces the old.
     "home-1": { name: "Палатка", emoji: "⛺", box: "#8a6d3b", foot: [90, 60], price: 0, dwelling: 1, size: [190, 160] },
@@ -377,7 +381,7 @@
 
   // ---------- Pictures ----------
   const pic = {};
-  const ASSET_V = "20261126b"; // raise when pictures are redrawn under the same names
+  const ASSET_V = "20261126c"; // raise when pictures are redrawn under the same names
   for (const name of [...new Set(Object.values(KINDS).filter((k) => k.pic).map((k) => k.pic)), ...Object.keys(CROPS).filter((id) => !CROPS[id].emoji).flatMap((id) => [1, 2, 3].map((n) => `w-${id}-${n}`)), "tile-dirt", "tile-grass", "tile-grass2", "tile-dirt-stones", "tile-path", "tree", "bush-round", "hen", "dog", "duck", "falcon", "falcon-perched", "bed-dry-v3", "bed-watered-v3", "bed-fertilized-v3", ...Object.values(KINDS).filter((k) => k.tree).flatMap((k) => [2, 3, 4, 5].map((n) => `t-${k.tree}-${n}`))]) {
     pic[name] = new Image();
     // A version on the address, so a picture redrawn under the same name is not taken from an old cache; a picture
@@ -3207,7 +3211,7 @@
   function bazaarCard(tab) {
     if (typeof tab === "string") bazaarTab = tab;
     const seedRow = (id) =>
-      `<div class="row">${faceImg(id)}<div class="what"><b>Семена: ${CROPS[id].name}</b><small>растёт ${clock(CROPS[id].grow * MINUTE)} · с грядки ${CROPS[id].yield} · с удобрением +${CROPS[id].boost} · у вас ${state.seeds[id] || 0}</small></div>
+      `<div class="row">${faceImg(id)}<div class="what">${CROPS[id].tree ? `<b>Саженец: ${CROPS[id].name}</b><small>дерево · 10 урожаев (до 4 бойцов) · урожай раз в ${clock(CROPS[id].grow * MINUTE)} · у вас ${state.seeds[id] || 0}</small>` : `<b>Семена: ${CROPS[id].name}</b><small>растёт ${clock(CROPS[id].grow * MINUTE)} · с грядки ${CROPS[id].yield} · с удобрением +${CROPS[id].boost} · у вас ${state.seeds[id] || 0}</small>`}</div>
         <button class="buy" data-do="seed" data-arg="${id}" ${state.gold < CROPS[id].seed ? "disabled" : ""}>${goldTag(CROPS[id].seed)}</button></div>`;
     show(
       `<h3><img src="/assets/garden/icon-gold.png" alt="">Базар</h3>
@@ -3891,7 +3895,7 @@
     if (!state.tut) return;
     const bs = beds(),
       army = Object.values(state.barn).reduce((a, b) => a + b, 0),
-      seeds = STARTERS.reduce((a, id) => a + (state.seeds[id] || 0), 0);
+      seeds = STARTERS.filter((id) => !CROPS[id].tree).reduce((a, id) => a + (state.seeds[id] || 0), 0);
     let t = state.tut;
     if (t === 1 && (!seeds || !bs.some((b) => !b.crop))) t = 2;
     if (t === 2 && bs.some((b) => ripe(b))) t = 3;
