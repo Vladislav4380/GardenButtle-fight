@@ -92,56 +92,56 @@
     stump: { name: "Пень", pic: "stump", foot: [48, 26], price: 5 },
     logs: { name: "Брёвна", pic: "logs", foot: [58, 32], price: 10 },
     // The scarecrow (the training dummy's picture): birds do not land on beds near it.
-    scarecrow: { name: "Чучело", pic: "scarecrow", sc: 1.3, foot: [25, 18], price: 15 },
+    scarecrow: { name: "Чучело", pic: "scarecrow", sc: 1.3, foot: [25, 18], price: 15, level: 1 },
     // No pictures yet either: drawn by code as a coloured board with a mark and a name.
     // Beetle protection (pictures of 25.11.2026; not yet offered in the shop — their place in the levels is to come):
     // hens (how many) come with them and roam the garden.
     // Redrawn 25.11.2026 with an open yard: yard — its floor [x0, y0, x1, y1], gate — the opening's middle at the
     // front [x, y], in the picture's own pixels. Half the hens stay in the yard; the rest go out through the gate.
-    "chicken-coop": { name: "Курятник", pic: "chicken-coop-v4", sc: 0.566, foot: [154, 104], price: 300, fixed: true, hens: 2, yard: [50, 335, 340, 440], gate: [195, 566] },
-    "poultry-house": { name: "Птичник", pic: "poultry-house-v4", sc: 0.579, foot: [235, 105], price: 800, fixed: true, hens: 3, yard: [55, 335, 545, 440], gate: [289, 572] },
-    "poultry-farm": { name: "Птицеферма", pic: "poultry-farm-v4", sc: 0.609, foot: [324, 106], price: 2000, fixed: true, hens: 4, yard: [60, 350, 765, 450], gate: [392, 578] },
+    "chicken-coop": { name: "Курятник", pic: "chicken-coop-v4", sc: 0.566, foot: [154, 104], price: 300, level: 2, fixed: true, hens: 2, yard: [50, 335, 340, 440], gate: [195, 566] },
+    "poultry-house": { name: "Птичник", pic: "poultry-house-v4", sc: 0.579, foot: [235, 105], price: 800, level: 6, fixed: true, hens: 3, yard: [55, 335, 545, 440], gate: [289, 572] },
+    "poultry-farm": { name: "Птицеферма", pic: "poultry-farm-v4", sc: 0.609, foot: [324, 106], price: 2000, level: 10, fixed: true, hens: 4, yard: [60, 350, 765, 450], gate: [392, 578] },
     // Mole protection (pictures of 25.11.2026; not yet offered in the shop): dogs (how many) come with them, roam the
     // garden and dig for moles at sown beds.
     // Redrawn 25.11.2026 with an open yard (yard, gate as for the coops): some dogs stay in it, the rest go out.
-    "dog-kennel": { name: "Будка с собакой", pic: "dog-kennel-v3", sc: 0.621, foot: [146, 91], price: 300, fixed: true, dogs: 1, yard: [50, 275, 310, 390], gate: [180, 492] },
-    "kennel-yard": { name: "Псарня", pic: "kennel-yard-v3", sc: 0.593, foot: [240, 97], price: 800, fixed: true, dogs: 2, yard: [55, 290, 550, 410], gate: [302, 527] },
-    "dog-training": { name: "Кинологический центр", pic: "dog-training-v3", sc: 0.599, foot: [328, 108], price: 2000, fixed: true, dogs: 3, yard: [65, 350, 750, 460], gate: [408, 587] },
+    "dog-kennel": { name: "Будка с собакой", pic: "dog-kennel-v3", sc: 0.621, foot: [146, 91], price: 300, level: 3, fixed: true, dogs: 1, yard: [50, 275, 310, 390], gate: [180, 492] },
+    "kennel-yard": { name: "Псарня", pic: "kennel-yard-v3", sc: 0.593, foot: [240, 97], price: 800, level: 7, fixed: true, dogs: 2, yard: [55, 290, 550, 410], gate: [302, 527] },
+    "dog-training": { name: "Кинологический центр", pic: "dog-training-v3", sc: 0.599, foot: [328, 108], price: 2000, level: 11, fixed: true, dogs: 3, yard: [65, 350, 750, 460], gate: [408, 587] },
     // Slug protection (pictures of 25.11.2026; not yet offered in the shop): ducks swim on the water (ducks: how many,
     // water: its middle and half-sizes as parts of the picture's width and height, from the bottom middle) and go out
     // to eat slugs on sown beds near by.
-    "duck-pond": { name: "Пруд с утками", pic: "duck-pond", sc: 0.872, foot: [150, 110], price: 300, fixed: true, ducks: 2, water: [0, 0.22, 0.27, 0.09] },
-    "duck-farm": { name: "Утиная ферма", pic: "duck-farm", sc: 0.764, foot: [280, 140], price: 800, fixed: true, ducks: 4, water: [-0.06, 0.29, 0.28, 0.08] },
+    "duck-pond": { name: "Пруд с утками", pic: "duck-pond", sc: 0.872, foot: [150, 110], price: 300, level: 4, fixed: true, ducks: 2, water: [0, 0.22, 0.27, 0.09] },
+    "duck-farm": { name: "Утиная ферма", pic: "duck-farm", sc: 0.764, foot: [280, 140], price: 800, level: 8, fixed: true, ducks: 4, water: [-0.06, 0.29, 0.28, 0.08] },
     // New buildings drawn 25.11.2026, set out to look at (no effect yet; their places in the levels are to come).
-    "well-pump": { name: "Колодец с насосом", pic: "well-pump", sc: 0.836, pour: 650, foot: [124, 56], price: 0, fixed: true },
-    "water-tower": { name: "Водонапорная башня", pic: "water-tower", sc: 0.674, pour: 850, foot: [160, 101], price: 0, fixed: true },
-    "drip-irrigation": { name: "Капельный полив", pic: "drip-irrigation", sc: 0.677, pour: 1050, foot: [224, 101], price: 0, fixed: true },
-    "greenhouse-heated": { name: "Отапливаемая теплица", pic: "greenhouse-heated-v2", sc: 0.722, slots: 6, speed: 1.35, opens: "greenhouse", beds: [[132, 195, 85], [215, 195, 45], [397, 195, 90], [132, 250, 95], [215, 250, 45], [400, 250, 95]], foot: [230, 84], price: 0, fixed: true },
-    "orangery": { name: "Оранжерея", pic: "orangery-v2", sc: 0.745, slots: 8, speed: 1.6, opens: "greenhouse", beds: [[115, 165, 90], [257, 165, 100], [570, 165, 100], [715, 165, 100], [115, 198, 95], [257, 198, 105], [570, 198, 105], [715, 198, 105]], foot: [348, 65], price: 0, fixed: true },
-    "compost-pit": { name: "Компостная яма", pic: "compost-pit-v2", sc: 0.458, foot: [200, 95], price: 0, fixed: true },
-    "compost-yard": { name: "Компостная площадка", pic: "compost-yard-v2", sc: 0.377, foot: [497, 103], price: 0, fixed: true },
-    "fertilizer-shop": { name: "Малый цех удобрений", pic: "fertilizer-shop", sc: 0.716, foot: [176, 92], price: 0, fixed: true },
-    "agro-workshop": { name: "Агроцех", pic: "agro-workshop", sc: 0.695, foot: [241, 99], price: 0, fixed: true },
-    "beehive": { name: "Улей", pic: "beehive", sc: 0.534, foot: [50, 35], price: 0, fixed: true },
-    "apiary": { name: "Пасека", pic: "apiary", sc: 0.631, foot: [154, 53], price: 0, fixed: true },
-    "apiary-large": { name: "Большая пасека", pic: "apiary-large", sc: 0.631, foot: [289, 110], price: 0, fixed: true },
-    "wind-rattle": { name: "Ветряная трещотка", pic: "wind-rattle", sc: 0.6, foot: [62, 80], price: 0, fixed: true },
-    "falcon-yard": { name: "Соколиный двор", pic: "falcon-yard", sc: 0.892, falcons: 2, perches: [[293, 128], [145, 168]], foot: [200, 80], price: 0, fixed: true },
-    "fruit-nursery": { name: "Плодовый питомник", pic: "fruit-nursery-v2", sc: 0.459, foot: [360, 108], price: 0, fixed: true },
+    "well-pump": { name: "Колодец с насосом", pic: "well-pump", sc: 0.836, pour: 650, foot: [124, 56], price: 300, level: 5, fixed: true },
+    "water-tower": { name: "Водонапорная башня", pic: "water-tower", sc: 0.674, pour: 850, foot: [160, 101], price: 600, level: 8, fixed: true },
+    "drip-irrigation": { name: "Капельный полив", pic: "drip-irrigation", sc: 0.677, pour: 1050, foot: [224, 101], price: 1000, level: 10, fixed: true },
+    "greenhouse-heated": { name: "Отапливаемая теплица", pic: "greenhouse-heated-v2", sc: 0.722, slots: 6, speed: 1.35, opens: "greenhouse", beds: [[132, 195, 85], [215, 195, 45], [397, 195, 90], [132, 250, 95], [215, 250, 45], [400, 250, 95]], foot: [230, 84], price: 1500, level: 7, fixed: true },
+    "orangery": { name: "Оранжерея", pic: "orangery-v2", sc: 0.745, slots: 8, speed: 1.6, opens: "greenhouse", beds: [[115, 165, 90], [257, 165, 100], [570, 165, 100], [715, 165, 100], [115, 198, 95], [257, 198, 105], [570, 198, 105], [715, 198, 105]], foot: [348, 65], price: 2500, level: 12, fixed: true },
+    "compost-pit": { name: "Компостная яма", pic: "compost-pit-v2", sc: 0.458, foot: [200, 95], price: 80, level: 2, fixed: true },
+    "compost-yard": { name: "Компостная площадка", pic: "compost-yard-v2", sc: 0.377, foot: [497, 103], price: 300, level: 6, fixed: true },
+    "fertilizer-shop": { name: "Малый цех удобрений", pic: "fertilizer-shop", sc: 0.716, foot: [176, 92], price: 800, level: 8, fixed: true },
+    "agro-workshop": { name: "Агроцех", pic: "agro-workshop", sc: 0.695, foot: [241, 99], price: 1800, level: 12, fixed: true },
+    "beehive": { name: "Улей", pic: "beehive", sc: 0.534, foot: [50, 35], price: 150, level: 3, fixed: true },
+    "apiary": { name: "Пасека", pic: "apiary", sc: 0.631, foot: [154, 53], price: 500, level: 7, fixed: true },
+    "apiary-large": { name: "Большая пасека", pic: "apiary-large", sc: 0.631, foot: [289, 110], price: 1200, level: 11, fixed: true },
+    "wind-rattle": { name: "Ветряная трещотка", pic: "wind-rattle", sc: 0.6, foot: [62, 80], price: 250, level: 6, fixed: true },
+    "falcon-yard": { name: "Соколиный двор", pic: "falcon-yard", sc: 0.892, falcons: 2, perches: [[293, 128], [145, 168]], foot: [200, 80], price: 1200, level: 9, fixed: true },
+    "fruit-nursery": { name: "Плодовый питомник", pic: "fruit-nursery-v2", sc: 0.459, foot: [360, 108], price: 400, level: 5, fixed: true },
     // Tools and machinery (sheet 12, 25.11.2026): the shed, the workshop, the machine station (no effect yet).
-    "tool-shed": { name: "Сарай", pic: "tool-shed", sc: 0.9, foot: [111, 53], price: 0, fixed: true },
-    "workshop": { name: "Мастерская", pic: "workshop", sc: 0.82, foot: [210, 54], price: 0, fixed: true },
-    "machine-station": { name: "Машинно-тракторная станция", pic: "machine-station", sc: 0.7, foot: [355, 61], price: 0, fixed: true },
+    "tool-shed": { name: "Сарай", pic: "tool-shed", sc: 0.9, foot: [111, 53], price: 150, level: 4, fixed: true },
+    "workshop": { name: "Мастерская", pic: "workshop", sc: 0.82, foot: [210, 54], price: 600, level: 8, fixed: true },
+    "machine-station": { name: "Машинно-тракторная станция", pic: "machine-station", sc: 0.7, foot: [355, 61], price: 1500, level: 11, fixed: true },
     // Helpers (sheet 13, 25.11.2026): the gardener's hut, the gnome house, the gnome village (no effect yet).
-    "gardener-hut": { name: "Домик садовника", pic: "gardener-hut", sc: 0.85, foot: [124, 62], price: 0, fixed: true },
-    "gnome-house": { name: "Дом гномов", pic: "gnome-house", sc: 0.82, foot: [212, 62], price: 0, fixed: true },
-    "gnome-village": { name: "Посёлок гномов", pic: "gnome-village", sc: 0.82, foot: [304, 74], price: 0, fixed: true },
-    "breeding-station": { name: "Селекционная станция", pic: "breeding-station-v2", sc: 0.646, foot: [226, 87], price: 0, fixed: true },
-    "genetic-lab": { name: "Генная лаборатория", pic: "genetic-lab-v2", sc: 0.642, foot: [316, 97], price: 0, fixed: true },
+    "gardener-hut": { name: "Домик садовника", pic: "gardener-hut", sc: 0.85, foot: [124, 62], price: 200, level: 5, fixed: true },
+    "gnome-house": { name: "Дом гномов", pic: "gnome-house", sc: 0.82, foot: [212, 62], price: 600, level: 9, fixed: true },
+    "gnome-village": { name: "Посёлок гномов", pic: "gnome-village", sc: 0.82, foot: [304, 74], price: 1500, level: 13, fixed: true },
+    "breeding-station": { name: "Селекционная станция", pic: "breeding-station-v2", sc: 0.646, foot: [226, 87], price: 600, level: 6, fixed: true },
+    "genetic-lab": { name: "Генная лаборатория", pic: "genetic-lab-v2", sc: 0.642, foot: [316, 97], price: 2000, level: 12, fixed: true },
     // Energy (sheet 14, 25.11.2026): the windmill, the solar station, the biogas plant (no effect yet).
-    "windmill": { name: "Ветряк", pic: "windmill", sc: 0.51, foot: [120, 60], price: 0, fixed: true },
-    "solar-station": { name: "Солнечная станция", pic: "solar-station", sc: 0.59, foot: [264, 51], price: 0, fixed: true },
-    "biogas": { name: "Биогазовая установка", pic: "biogas", sc: 0.649, foot: [247, 79], price: 0, fixed: true },
+    "windmill": { name: "Ветряк", pic: "windmill", sc: 0.51, foot: [120, 60], price: 200, level: 4, fixed: true },
+    "solar-station": { name: "Солнечная станция", pic: "solar-station", sc: 0.59, foot: [264, 51], price: 500, level: 7, fixed: true },
+    "biogas": { name: "Биогазовая установка", pic: "biogas", sc: 0.649, foot: [247, 79], price: 1000, level: 10, fixed: true },
     // Construction sites (sheet 16, 25.11.2026): to stand in a building's place while it is built or upgraded — small,
     // medium, large by the building's size. Build timers are not in the game yet: on the test shelf to look at.
     "site-small": { name: "Стройка (малая)", pic: "site-small", sc: 0.79, foot: [145, 122], price: 0, fixed: true },
@@ -176,12 +176,12 @@
   // What each building does, in plain words (shown in its card; Vlad reviews them in docs\Описания зданий.md):
   // [text, works yet, chain, step, steps].
   const ABOUT = {
-    "site-small": ["Здесь строится небольшое здание. Когда стройка закончится, на этом месте появится постройка.", false, null, 0, 0],
-    "site-medium": ["Здесь строится или улучшается здание среднего размера.", false, null, 0, 0],
-    "site-large": ["Здесь строится или улучшается большое здание.", false, null, 0, 0],
-    "windmill": ["Ветер крутит колесо и качает воду в бочку для полива.", false, "Энергия", 0, 0],
-    "solar-station": ["Солнечные панели дают энергию для машин и насосов в огороде.", false, "Энергия", 0, 0],
-    "biogas": ["Из ботвы и сорняков получается газ и удобрение.", false, "Энергия", 0, 0],
+    "site-small": ["Здесь строится небольшое здание. Когда стройка закончится, на этом месте появится постройка.", true, null, 0, 0],
+    "site-medium": ["Здесь строится или улучшается здание среднего размера.", true, null, 0, 0],
+    "site-large": ["Здесь строится или улучшается большое здание.", true, null, 0, 0],
+    "windmill": ["Ветер крутит колесо и даёт энергию насосам, тёплым теплицам, цехам и машинам.", true, "Энергия", 0, 0],
+    "solar-station": ["Солнечные панели дают больше энергии для насосов, теплиц, цехов и машин.", true, "Энергия", 0, 0],
+    "biogas": ["Из ботвы и сорняков получается газ: больше всего энергии для огорода.", true, "Энергия", 0, 0],
     "armory": ["Собранный урожай сразу становится бойцами и ждёт здесь. Отсюда бойцы идут в бой, лишних можно продать.", true, null, 0, 0],
     "market-tent": ["Здесь покупают семена, удобрения и готовых бойцов. Скупщик берёт лишних бойцов за золото.", true, null, 0, 0],
     "order-board": ["Жители оставляют заказы: отдайте нужных бойцов и получите золото и опыт.", true, null, 0, 0],
@@ -192,15 +192,15 @@
     "greenhouse": ["Свои грядки под стеклом: всё растёт быстрее и не просит воды. Сажать и собирать — в окне теплицы.", true, "Теплицы", 1, 3],
     "greenhouse-heated": ["Больше грядок под стеклом, с печкой: растёт ещё быстрее. Сажать и собирать — в окне теплицы.", true, "Теплицы", 2, 3],
     "orangery": ["Самая большая теплица: больше всего грядок и самый быстрый рост.", true, "Теплицы", 3, 3],
-    "compost-pit": ["Из сорняков и ботвы получается компост — удобрение для урожая.", false, "Удобрения", 1, 4],
-    "compost-yard": ["Компоста получается больше и быстрее.", false, "Удобрения", 2, 4],
-    "fertilizer-shop": ["Делает удобрения для урожая и для роста.", false, "Удобрения", 3, 4],
-    "agro-workshop": ["Делает удобрения быстрее и больше за раз.", false, "Удобрения", 4, 4],
-    "beehive": ["Пчёлы опыляют грядки рядом: урожай немного больше.", false, "Опыление", 1, 3],
-    "apiary": ["Больше пчёл: опыляют грядки на большем расстоянии.", false, "Опыление", 2, 3],
-    "apiary-large": ["Пчёлы опыляют весь огород.", false, "Опыление", 3, 3],
+    "compost-pit": ["Из сорняков и ботвы сам собой копится компост — удобрения для грядок.", true, "Удобрения", 1, 4],
+    "compost-yard": ["Компоста получается больше и быстрее.", true, "Удобрения", 2, 4],
+    "fertilizer-shop": ["Делает удобрения для урожая и для роста ещё быстрее. Нужна энергия.", true, "Удобрения", 3, 4],
+    "agro-workshop": ["Делает удобрения быстрее всех. Нужна энергия.", true, "Удобрения", 4, 4],
+    "beehive": ["Пчёлы опыляют грядки рядом: с каждой собранной грядки на бойца больше.", true, "Опыление", 1, 3],
+    "apiary": ["Больше пчёл: опыляют грядки на большем расстоянии.", true, "Опыление", 2, 3],
+    "apiary-large": ["Пчёлы опыляют весь огород.", true, "Опыление", 3, 3],
     "scarecrow": ["Птицы не садятся на грядки рядом с ним.", true, "Защита от птиц", 1, 3],
-    "wind-rattle": ["Трещит на ветру и отпугивает птиц с грядок на большем расстоянии.", false, "Защита от птиц", 2, 3],
+    "wind-rattle": ["Трещит на ветру и отпугивает птиц с грядок дальше, чем чучело.", true, "Защита от птиц", 2, 3],
     "falcon-yard": ["Соколы летают над огородом и прогоняют птиц с грядок.", true, "Защита от птиц", 3, 3],
     "chicken-coop": ["Куры ходят по огороду и склёвывают жуков с грядок.", true, "Защита от жуков", 1, 3],
     "poultry-house": ["Больше кур: жуков с грядок склёвывают быстрее.", true, "Защита от жуков", 2, 3],
@@ -211,17 +211,66 @@
     "kennel-yard": ["Больше собак: кротов выкапывают быстрее.", true, "Защита от кротов", 2, 3],
     "dog-training": ["Обученные собаки: кроты в огороде почти не задерживаются.", true, "Защита от кротов", 3, 3],
     "laboratory": ["Изучает новые культуры: их семена потом появляются на Базаре.", true, "Семена", 1, 3],
-    "breeding-station": ["Выводит новые сорта уже изученных культур.", false, "Семена", 2, 3],
-    "genetic-lab": ["Делает особые разновидности бойцов: они не сильнее, но воюют по-другому.", false, "Семена", 3, 3],
-    "fruit-nursery": ["Здесь растят саженцы плодовых деревьев.", false, "Плодовые", 1, 3],
-    "trade-stall": ["Здесь выставляют бойцов на продажу другим игрокам по своей цене.", false, null, 0, 0],
-    "tool-shed": ["Хранит инструменты: садовник работает быстрее.", false, "Инструменты и техника", 1, 3],
-    "workshop": ["Чинит и улучшает инструменты: садовник работает ещё быстрее.", false, "Инструменты и техника", 2, 3],
-    "machine-station": ["Трактор и машины: грядки засаживаются и убираются быстрее всего.", false, "Инструменты и техника", 3, 3],
-    "gardener-hut": ["Здесь живёт садовник.", false, "Помощники", 1, 3],
-    "gnome-house": ["Здесь живут гномы-помощники: можно нанять больше гномов.", false, "Помощники", 2, 3],
-    "gnome-village": ["Посёлок гномов: помощников можно нанять ещё больше.", false, "Помощники", 3, 3],
+    "breeding-station": ["Выводит удачные сорта: на грядках рядом чаще мутация — лишний боец.", true, "Семена", 2, 3],
+    "genetic-lab": ["Мутации на всех грядках огорода случаются чаще всего. Нужна энергия.", true, "Семена", 3, 3],
+    "fruit-nursery": ["Здесь сами собой подрастают саженцы открытых плодовых деревьев.", true, "Плодовые", 1, 3],
+    "trade-stall": ["К прилавку заходят покупатели и берут бойцов дороже, чем Скупщик на Базаре.", true, null, 0, 0],
+    "tool-shed": ["Хранит инструменты: огородник и гномы ходят и работают быстрее.", true, "Инструменты и техника", 1, 3],
+    "workshop": ["Чинит и улучшает инструменты: все работают ещё быстрее. Нужна энергия.", true, "Инструменты и техника", 2, 3],
+    "machine-station": ["Трактор и машины: все работают быстрее всего. Нужна энергия.", true, "Инструменты и техника", 3, 3],
+    "gardener-hut": ["Здесь живёт полольщик: он вырывает сорняки. Гномы работают чуть быстрее.", true, "Помощники", 1, 3],
+    "gnome-house": ["Дом гномов: все гномы ходят и работают быстрее.", true, "Помощники", 2, 3],
+    "gnome-village": ["Посёлок гномов: гномы ходят и работают быстрее всего.", true, "Помощники", 3, 3],
   };
+  // ---------- What the buildings do (Vlad, 26.11.2026: every building works, nothing hidden) ----------
+  // One table, to tune. Times in game minutes, reaches in world pixels (a bed is about 270 wide).
+  //   makes, cap  — a fertilizer portion every `makes` minutes (🧪 and ⚡ in turn) while you have fewer than `cap`;
+  //   pollen      — +1 fighter from every bed (and tree) harvested within this reach;
+  //   scare       — birds keep off beds within this reach;
+  //   saplings    — a sapling of an opened tree crop every `saplings` minutes while you have fewer than `cap`;
+  //   work        — the gardener and the gnomes walk and work this many times faster (the best one counts);
+  //   gnomes      — the gnomes walk and work this many times faster (the best one counts);
+  //   mutate      — the chance of a mutation (a fighter more) on beds within `reach` (5% without);
+  //   energy      — power made; power — power used. More used than made: the powered buildings stand still.
+  //   buyers      — a buyer comes to the stall every `buyers` minutes (up to 3 waiting).
+  const EFFECTS = {
+    "compost-pit": { makes: 30, cap: 4 },
+    "compost-yard": { makes: 20, cap: 6 },
+    "fertilizer-shop": { makes: 12, cap: 8, power: 3 },
+    "agro-workshop": { makes: 8, cap: 10, power: 5 },
+    beehive: { pollen: 500 },
+    apiary: { pollen: 850 },
+    "apiary-large": { pollen: 1e9 },
+    scarecrow: { scare: 500 },
+    "wind-rattle": { scare: 900 },
+    "fruit-nursery": { saplings: 60, cap: 3 },
+    "tool-shed": { work: 1.15 },
+    workshop: { work: 1.3, power: 2 },
+    "machine-station": { work: 1.5, power: 4 },
+    "gardener-hut": { gnomes: 1.1 },
+    "gnome-house": { gnomes: 1.25 },
+    "gnome-village": { gnomes: 1.4 },
+    "breeding-station": { mutate: 0.1, reach: 900 },
+    "genetic-lab": { mutate: 0.15, reach: 1e9, power: 4 },
+    windmill: { energy: 6 },
+    "solar-station": { energy: 10 },
+    biogas: { energy: 16 },
+    "well-pump": { power: 2 },
+    "water-tower": { power: 3 },
+    "drip-irrigation": { power: 4 },
+    "greenhouse-heated": { power: 3 },
+    orangery: { power: 5 },
+    "trade-stall": { buyers: 30 },
+  };
+  const fx = (o) => EFFECTS[o.kind] || {};
+  // Power made and used, and whether it is enough (every building that uses power works only then).
+  function energy() {
+    let made = 0,
+      used = 0;
+    for (const o of state.objects) (made += fx(o).energy || 0), (used += fx(o).power || 0);
+    return { made, used, ok: made >= used };
+  }
+  const works = (o) => !fx(o).power || energy().ok;
   // All prices are in tens of gold (decided 14.11.2026: the economy ×10, so earnings show in hundreds and thousands).
   for (const k of Object.values(KINDS)) if (k.price) k.price *= 10;
   // The paths left round every object, wide enough for a person.
@@ -384,7 +433,7 @@
   function autoWater(now) {
     if (now - lastPour < 300) return;
     lastPour = now;
-    const sources = state.objects.filter((o) => KINDS[o.kind].pour);
+    const sources = state.objects.filter((o) => KINDS[o.kind].pour && works(o));
     if (!sources.length) return;
     for (const b of beds())
       if (b.crop && !b.wet && !ripe(b) && sources.some((o) => Math.hypot(o.x - b.x, (o.y - b.y) * 1.6) < KINDS[o.kind].pour)) water(b);
@@ -587,6 +636,10 @@
     walkers = [avatar];
   // Gnomes come and go with their buildings (looked at once a second); one's home is by the first of his buildings.
   function syncGnomes() {
+    pace = {
+      work: Math.max(1, ...state.objects.filter((o) => fx(o).work && works(o)).map((o) => fx(o).work)),
+      gnomes: Math.max(1, ...state.objects.filter((o) => fx(o).gnomes).map((o) => fx(o).gnomes)),
+    };
     const places = gnomePlaces();
     for (const w of [...walkers]) if (w.role && (!places.has(w.role) || !GNOME_SHEETS.includes(w.role) || walkers.find((q) => q.role === w.role) !== w)) walkers.splice(walkers.indexOf(w), 1);
     for (const [role, list] of places) {
@@ -800,10 +853,13 @@
     // So do the gnomes still in the shared picture: its work frames are watering, out of place at a building.
     w.jobs.push(["water", "compost", "weed", "guard"].includes(w.role) || w.sheet === "gnome" ? { stroll: at } : { visit: o, at });
   }
+  // How much faster one walks and works: the tools (everyone), the gnomes' homes (the gnomes); the best of each counts.
+  let pace = { work: 1, gnomes: 1 };
+  const paceOf = (w) => pace.work * (w === avatar ? 1 : pace.gnomes);
   function step(w, dt) {
     if (w.doing) {
       w.t += dt;
-      if (w.t >= WORK_TIME * (w === avatar ? 1 : 2)) {
+      if (w.t >= (WORK_TIME * (w === avatar ? 1 : 2)) / paceOf(w)) {
         gnomeDone(w, w.doing);
         w.doing = null;
       }
@@ -825,7 +881,7 @@
       ddy = ty - w.y,
       d = Math.hypot(ddx, ddy);
     if (d > 2) {
-      const k = Math.min(1, (SPEED * (w === avatar ? 1 : 0.75) * dt) / d);
+      const k = Math.min(1, (SPEED * (w === avatar ? 1 : 0.75) * paceOf(w) * dt) / d);
       w.x += ddx * k;
       w.y += ddy * k;
       w.dx = ddx;
@@ -2230,7 +2286,7 @@
   // ---------- Bees (sheet 46, 26.11.2026: bees-1..6, a small swarm, cells of 128) ----------
   // Each hive sends out swarms (a hive 1, an apiary 2, a big apiary 3): a swarm flies to a sown bed in its reach,
   // hovers over it a few seconds, drifting, and goes on to another (home over the hive when none is sown).
-  const BEE_SWARMS = { beehive: [1, 600], apiary: [2, 900], "apiary-large": [3, 1e9] },
+  const BEE_SWARMS = { beehive: [1, 500], apiary: [2, 850], "apiary-large": [3, 1e9] }, // the reaches as their pollen (EFFECTS)
     BEE_SIZE = 110,
     swarms = new Map();
   function drawBees(now) {
@@ -2381,7 +2437,7 @@
   const bedKey = (b) => `${b.x},${b.y}`;
   const pestOn = (b) => state.pests.find((p) => p.bed === bedKey(b));
   const SCARE = 500; // birds keep this far from a scarecrow
-  const scared = (b) => state.objects.some((o) => o.kind === "scarecrow" && Math.hypot(o.x - b.x, o.y - b.y) < SCARE);
+  const scared = (b) => state.objects.some((o) => fx(o).scare && Math.hypot(o.x - b.x, o.y - b.y) < fx(o).scare);
   // since: the game time the pest came; the bed stands still only from then on (decided 23.11.2026).
   function spawnPest(since = state.time) {
     // No pests while the keeper is still showing the newcomer round.
@@ -2448,6 +2504,7 @@
     nextWeed = performance.now() + 45000;
   // Each frame: a pest holds its bed's growth (its start moves on with the time); new ones now and then.
   function stepPests(now) {
+    stepMakers();
     const dt = state.time - lastGame;
     lastGame = state.time;
     state.pests = state.pests.filter((p) => {
@@ -2461,6 +2518,36 @@
     if (now > nextScare) (nextScare = now + 500), scareBirds(now);
     if (now > nextPest) (nextPest = now + 25000 + Math.random() * 20000), Math.random() < 0.6 && spawnPest();
     if (now > nextWeed) (nextWeed = now + 60000 + Math.random() * 60000), Math.random() < 0.5 && spawnWeed();
+  }
+  // Buildings that make something as the time goes (counted in game time, so the time away counts too).
+  function stepMakers() {
+    state.offers ||= [];
+    for (const o of state.objects) {
+      const e = fx(o),
+        every = (e.makes || e.saplings || e.buyers || 0) * MINUTE;
+      if (!every) continue;
+      if (o.madeAt == null || o.madeAt > state.time) o.madeAt = state.time;
+      for (let n = 0; n < 50 && state.time - o.madeAt >= every; n++) {
+        o.madeAt += every;
+        if (!works(o)) continue;
+        if (e.makes && (state.items.yield || 0) + (state.items.grow || 0) < e.cap) {
+          const kind = (o.flip = !o.flip) ? "yield" : "grow";
+          state.items[kind] = (state.items[kind] || 0) + 1;
+        }
+        if (e.saplings) {
+          const trees = Object.keys(CROPS).filter((id) => CROPS[id].tree && opened(id));
+          if (trees.length && trees.reduce((a, id) => a + (state.seeds[id] || 0), 0) < e.cap) {
+            const id = trees[Math.floor(Math.random() * trees.length)];
+            state.seeds[id] = (state.seeds[id] || 0) + 1;
+          }
+        }
+        if (e.buyers && state.offers.length < 3) {
+          const ids = Object.keys(CROPS).filter(opened),
+            id = ids[Math.floor(Math.random() * ids.length)];
+          state.offers.push({ crop: id, n: 2 + Math.floor(Math.random() * 3), price: Math.round(sellFighterPrice(id) * 1.3), id: Math.random().toString(36).slice(2) });
+        }
+      }
+    }
   }
   // Where a pest sits: on its bed, a little left of the middle.
   const pestPlace = (p) => {
@@ -2738,8 +2825,11 @@
     if (walk) job(b);
     // A mutation now and then: one fighter more (5%).
     const tree = CROPS[b.crop].tree,
-      twin = Math.random() < 0.05,
-      n = (tree ? TREE_YIELD[b.n || 0] : CROPS[b.crop].yield + (b.boost || 0)) + (twin ? 1 : 0);
+      near = (o, r) => Math.hypot(o.x - b.x, o.y - b.y) < r,
+      chance = Math.max(0.05, ...state.objects.filter((o) => fx(o).mutate && works(o) && near(o, fx(o).reach)).map((o) => fx(o).mutate)),
+      bees = state.objects.some((o) => fx(o).pollen && near(o, fx(o).pollen)) ? 1 : 0,
+      twin = Math.random() < chance,
+      n = (tree ? TREE_YIELD[b.n || 0] : CROPS[b.crop].yield + (b.boost || 0)) + (twin ? 1 : 0) + bees;
     gloryHarvest(b.crop, n);
     if (twin) say(`Мутация! Урожай больше: ${CROPS[b.crop].name.toLowerCase()} +1.`);
     // Straight into the Сборный пункт: one crop — one fighter (25.11.2026, no barn).
@@ -2834,7 +2924,7 @@
     state.seeds[id]--;
     sl.crop = id;
     sl.quick = false;
-    sl.at = state.time - CROPS[id].grow * MINUTE * (1 - 1 / KINDS[o.kind].speed);
+    sl.at = state.time - CROPS[id].grow * MINUTE * (1 - 1 / (works(o) ? KINDS[o.kind].speed : KINDS.greenhouse.speed));
     sl.boost = 0;
     sl.fast = false;
     gain(4, "sow", id);
@@ -3554,7 +3644,7 @@
     const o = infoObj;
     if (!o || !state.objects.includes(o)) return close();
     const k = KINDS[o.kind],
-      [text, works, chain, step, steps] = ABOUT[o.kind],
+      [text, , chain, step, steps] = ABOUT[o.kind],
       nums = [];
     if (k.hens) nums.push(`Кур: ${k.hens}`);
     if (k.dogs) nums.push(`Собак: ${k.dogs}`);
@@ -3562,11 +3652,36 @@
     if (k.falcons) nums.push(`Соколов: ${k.falcons}`);
     if (k.pour) nums.push(`Поливает грядки вокруг: на ${Math.round(k.pour / 220)} грядки в каждую сторону`);
     if (k.slots) nums.push(`Грядок внутри: ${k.slots}`, `растёт быстрее в ${String(k.speed).replace(".", ",")} раза`);
+    const e = fx(o),
+      reach = (r) => (r >= 1e9 ? "по всему огороду" : `на ${Math.round(r / 270)} грядки вокруг`);
+    if (e.makes) nums.push(`Удобрение (🧪 и ⚡ по очереди) раз в ${e.makes} мин, пока у вас меньше ${e.cap}`);
+    if (e.pollen) nums.push(`+1 боец с каждой грядки ${reach(e.pollen)}`);
+    if (e.scare) nums.push(`Птицы не садятся на грядки ${reach(e.scare)}`);
+    if (e.saplings) nums.push(`Саженец открытого дерева раз в ${e.saplings} мин, пока у вас меньше ${e.cap}`);
+    if (e.work) nums.push(`Огородник и гномы ходят и работают быстрее в ${String(e.work).replace(".", ",")} раза`);
+    if (e.gnomes) nums.push(`Гномы ходят и работают быстрее в ${String(e.gnomes).replace(".", ",")} раза`);
+    if (e.mutate) nums.push(`Мутация (боец сверху) ${Math.round(e.mutate * 100)}% вместо 5% ${reach(e.reach)}`);
+    if (e.energy) nums.push(`Даёт энергии: ${e.energy}`);
+    if (e.buyers) nums.push(`Покупатель приходит раз в ${e.buyers} мин и платит на 30% больше Скупщика`);
+    const en = energy();
+    if (e.power) nums.push(`Нужно энергии: ${e.power}`);
+    const off = e.power && !en.ok ? `<p><em>Не хватает энергии (${en.made} из ${en.used}): не работает. Поставьте ветряк, солнечную станцию или биогаз.</em></p>` : "";
     show(
       `<h3><img src="/assets/garden/obj/${k.pic}.png" alt="" style="object-fit:contain">${k.name}</h3>${steps ? `<p><small>${chain} · ступень ${step} из ${steps}</small></p>` : ""}
-      <p>${text}${works ? "" : " <em>(пока не работает)</em>"}</p>${nums.length ? `<p><b>${nums.join(" · ")}</b></p>` : ""}
+      <p>${text}</p>${nums.length ? `<p><b>${nums.join(" · ")}</b></p>` : ""}${off}${e.energy || e.power ? `<p><small>⚡ Энергия огорода: даётся ${en.made} · нужно ${en.used}</small></p>` : ""}${e.buyers ? stallOffers() : ""}
       <p><small>${k.fixed ? "Подержите палец на здании, чтобы снести его." : "Подержите палец, чтобы передвинуть."}</small></p>`,
     );
+  }
+  function stallOffers() {
+    state.offers ||= [];
+    if (!state.offers.length) return `<p class="soon">Покупателей пока нет — заходят раз в ${EFFECTS["trade-stall"].buyers} мин.</p>`;
+    return state.offers
+      .map((f) => {
+        const have = state.barn[f.crop] || 0;
+        return `<div class="row">${faceImg(f.crop)}<div class="what"><b>${CROPS[f.crop].name} ×${f.n}</b><small>по ${f.price} за бойца · у вас ${have}</small></div>
+        <button class="buy" data-do="offer" data-arg="${f.id}" ${have >= f.n ? "" : "disabled"}>+${f.price * f.n}</button></div>`;
+      })
+      .join("");
   }
   function show(html) {
     if (aboutKind && ABOUT[aboutKind] && panel !== infoCard && !KINDS[aboutKind].slots) html = html.replace("</h3>", `</h3><p>${ABOUT[aboutKind][0]}</p>`);
@@ -3679,7 +3794,7 @@
         <button class="buy" data-do="sellf" data-arg="${id}">+${sellFighterPrice(id)}</button></div>`,
                       )
                       .join("")
-                  : `<p class="soon">Здесь вы выставляете урожай и бойцов другим игрокам по своей цене — хоть 800: купят или нет, решают они. Появится, когда заработает сервер.</p>`
+                  : `<p>Покупатели у вашего Прилавка: платят на 30% больше Скупщика. Живые игроки появятся, когда заработает сервер.</p>${state.objects.some((o) => o.kind === "trade-stall") ? stallOffers() : `<p class="soon">Поставьте Прилавок (с 3 уровня) — к нему начнут заходить покупатели.</p>`}`
       }`,
     );
   }
@@ -3924,6 +4039,16 @@
       say(`Куплен боец: ${CROPS[arg].name.toLowerCase()} — он в Сборном пункте.`);
       save();
       return show_(bazaarCard);
+    }
+    if (what === "offer") {
+      const f = (state.offers || []).find((q) => q.id === arg);
+      if (!f || !((state.barn[f.crop] || 0) >= f.n)) return;
+      state.barn[f.crop] -= f.n;
+      state.gold += f.price * f.n;
+      state.offers.splice(state.offers.indexOf(f), 1);
+      say(`Продано покупателю: ${CROPS[f.crop].name.toLowerCase()} ×${f.n} · +${f.price * f.n}`);
+      save();
+      return show_(panel || infoCard);
     }
     if (what === "sellf") {
       if (!(state.barn[arg] > 0)) return;
@@ -4442,6 +4567,19 @@
     showTop("#xpBar", "width", `${Math.round((1000 * state.xp) / needFor(state.level)) / 10}%`);
     renderArmy();
     showTop("#speed", "text", state.speed === 1 ? "×1" : "×60");
+    // The garden's power: made / used (shown once anything makes or uses it; red when short).
+    const en = energy();
+    if (en.made || en.used) {
+      if (!$("#energy")) {
+        const c = document.createElement("span");
+        c.id = "energy";
+        c.className = "chip";
+        $("#ferts").prepend(c);
+        delete shown["#energytext"];
+      }
+      showTop("#energy", "text", `⚡ ${en.made} / ${en.used}`);
+      $("#energy").style.color = en.ok ? "" : "#ff7a6a";
+    } else $("#energy")?.remove();
     showTop("#gchip", "text", `🌾 ${Math.floor(state.glory.total)} · ${titleOf(G_TITLES, state.glory.total)}`);
     $("#speed").classList.toggle("on", state.speed !== 1);
     const h = hint();
