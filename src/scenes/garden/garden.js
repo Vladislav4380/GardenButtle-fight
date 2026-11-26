@@ -399,7 +399,7 @@
   // ---------- Pictures ----------
   const pic = {};
   const ASSET_V = "20261126d"; // raise when pictures are redrawn under the same names
-  for (const name of [...new Set(Object.values(KINDS).filter((k) => k.pic).map((k) => k.pic)), ...Object.keys(CROPS).filter((id) => !CROPS[id].emoji).flatMap((id) => [1, 2, 3].map((n) => `w-${id}-${n}`)), "tile-dirt", "tile-grass", "tile-grass2", "tile-dirt-stones", "tile-path", "tree", "bush-round", "hen", "dog", "duck", "falcon", "falcon-perched", "bed-dry-v3", "bed-watered-v3", "bed-fertilized-v3", "pit-empty", "pit-dry", "pit-watered", "pit-fertilized", ...["bug", "bird", "mole", "slug", "weed"].flatMap((k) => [1, 2, 3, 4].map((n) => `pest-${k}-${n}`)), ...Object.values(KINDS).filter((k) => k.tree).flatMap((k) => [1, 2, 3, 4, 5].map((n) => `t-${k.tree}-${n}`))]) {
+  for (const name of [...new Set(Object.values(KINDS).filter((k) => k.pic).map((k) => k.pic)), ...Object.keys(CROPS).filter((id) => !CROPS[id].emoji).flatMap((id) => [1, 2, 3].map((n) => `w-${id}-${n}`)), "tile-dirt", "tile-grass", "tile-grass2", "tile-dirt-stones", "tile-path", "tree", "bush-round", "hen", "dog", "duck", "falcon", "falcon-perched", "bed-dry-v3", "bed-watered-v3", "bed-fertilized-v3", "pit-empty", "pit-dry", "pit-watered", "pit-fertilized", ...[1, 2, 3, 4, 5, 6].map((n) => `bees-${n}`), ...["bug", "bird", "mole", "slug", "weed"].flatMap((k) => [1, 2, 3, 4].map((n) => `pest-${k}-${n}`)), ...Object.values(KINDS).filter((k) => k.tree).flatMap((k) => [1, 2, 3, 4, 5].map((n) => `t-${k.tree}-${n}`))]) {
     pic[name] = new Image();
     // A version on the address, so a picture redrawn under the same name is not taken from an old cache; a picture
     // that fails is asked for once more, then reported (the object is drawn as a plain board meanwhile).
@@ -1501,6 +1501,7 @@
     drawDucks(now);
     drawPuffs(now);
     drawFalcons(now);
+    drawBees(now);
     // A building's name: a small plate under it only while it is pointed at (the mouse over it, or a finger just put
     // on it), and under the barracks while the keeper sends the newcomer there; no plates standing on the field.
     for (const o of state.objects) {
@@ -2208,6 +2209,49 @@
     }
     return [WORLD.x0 + 200 + Math.random() * (WORLD.x1 - WORLD.x0 - 400), WORLD.y0 + 200 + Math.random() * (WORLD.y1 - WORLD.y0 - 400), "fly"];
   }
+  // ---------- Bees (sheet 46, 26.11.2026: bees-1..6, a small swarm, cells of 128) ----------
+  // Each hive sends out swarms (a hive 1, an apiary 2, a big apiary 3): a swarm flies to a sown bed in its reach,
+  // hovers over it a few seconds, drifting, and goes on to another (home over the hive when none is sown).
+  const BEE_SWARMS = { beehive: [1, 600], apiary: [2, 900], "apiary-large": [3, 1e9] },
+    BEE_SIZE = 110,
+    swarms = new Map();
+  function drawBees(now) {
+    if (!pic["bees-1"]?.naturalWidth) return;
+    for (const o of state.objects) {
+      const kind = BEE_SWARMS[o.kind];
+      if (!kind || o === ghost?.moving) continue;
+      let list = swarms.get(o);
+      if (!list || list.ox !== o.x || list.oy !== o.y) {
+        list = Array.from({ length: kind[0] }, (_, i) => ({ x: o.x, y: o.y - 120, tx: o.x, ty: o.y - 120, until: now + i * 1500, ph: Math.random() * 10, dir: 1 }));
+        (list.ox = o.x), (list.oy = o.y);
+        swarms.set(o, list);
+      }
+      for (const b of list) {
+        if (now > b.until) {
+          const near = beds().filter((q) => q.crop && !ripe(q) && Math.hypot(q.x - o.x, q.y - o.y) < kind[1]),
+            q = near[Math.floor(Math.random() * near.length)];
+          [b.tx, b.ty] = q ? [q.x + (Math.random() - 0.5) * 120, q.y - 110] : [o.x + (Math.random() - 0.5) * 80, o.y - 140];
+          b.until = now + 4000 + Math.random() * 4000;
+        }
+        const dx = b.tx - b.x,
+          dy = b.ty - b.y,
+          d = Math.hypot(dx, dy),
+          v = Math.min(d, 2.2);
+        if (d > 1) (b.x += (dx / d) * v), (b.y += (dy / d) * v);
+        if (Math.abs(dx) > 4) b.dir = dx > 0 ? 1 : -1;
+        const t = now / 1000 + b.ph,
+          x = b.x + Math.sin(t * 1.3) * 18,
+          y = b.y + Math.sin(t * 2.1) * 10,
+          img = pic[`bees-${1 + (Math.floor(now / 90 + b.ph * 10) % 6)}`];
+        if (!img?.naturalWidth) continue;
+        g.save();
+        g.translate(x, y);
+        if (b.dir < 0) g.scale(-1, 1);
+        g.drawImage(img, -BEE_SIZE / 2, -BEE_SIZE / 2, BEE_SIZE, BEE_SIZE);
+        g.restore();
+      }
+    }
+  }
   function drawFalcons(now) {
     const img = pic.falcon;
     if (!img?.naturalWidth) return;
@@ -2309,10 +2353,10 @@
   // takes quick taps and leaves a small chest. Weeds come up on free ground and are in the way of building (a swipe
   // pulls them). They come while the player is here; while away only a few gather. Nothing ever eats the harvest.
   const PESTS = {
-    bug: { name: "Жук", off: "прогнан", emoji: "🐞", taps: 1, gold: [5, 5] },
-    bird: { name: "Птица", off: "прогнана", emoji: "🐦", taps: 1, gold: [5, 5] },
-    mole: { name: "Крот", emoji: "🦔", taps: 5, gold: [300, 300] },
-    slug: { name: "Слизень", off: "прогнан", emoji: "🐌", taps: 1, gold: [5, 5] },
+    bug: { name: "Жук", off: "прогнан", taps: 1, gold: [5, 5] },
+    bird: { name: "Птица", off: "прогнана", taps: 1, gold: [5, 5] },
+    mole: { name: "Крот", taps: 5, gold: [300, 300] },
+    slug: { name: "Слизень", off: "прогнан", taps: 1, gold: [5, 5] },
   };
   state.pests ||= [];
   state.weeds ||= [];
@@ -2370,7 +2414,6 @@
   }
   // Birds already sitting on a bed near a scarecrow (one just put or moved there) fly off at once: no gold for them,
   // the bed grows on. Checked twice a second, so it looks immediate.
-  const scaredBirds = [];
   let nextScare = 0;
   function scareBirds(now) {
     state.pests = state.pests.filter((p) => {
@@ -2512,21 +2555,15 @@
       g.fillStyle = "#000";
     }
     // A weed: small at first, grown and flowering after 20 game minutes.
-    for (const w of state.weeds)
-      if (!pestFrame("weed", w.at != null && state.time - w.at < 20 * MINUTE ? 1 : 2, w.x, w.y)) {
-        g.font = "64px system-ui";
-        g.fillText("🌿", w.x, w.y - 30);
-      }
+    // No emoji in their place while the pictures load (the old 🐞 showed big for a moment): nothing till they come.
+    for (const w of state.weeds) pestFrame("weed", w.at != null && state.time - w.at < 20 * MINUTE ? 1 : 2, w.x, w.y);
     for (const p of state.pests) {
       const at = pestFeet(p);
       if (!at) continue;
       const ph = now / 1000 + at[0] / 97,
         // the mole: its hill, peeking, half out, peeking; the others: their two sitting frames in turn
         n = p.kind === "mole" ? (p.hits ? 3 : [1, 2, 3, 3, 2, 1][Math.floor(ph * 1.5) % 6]) : 1 + (Math.floor(ph * (p.kind === "slug" ? 1.2 : 1.6)) % 2);
-      if (!pestFrame(p.kind, n, at[0], at[1], p.dir || 1)) {
-        g.font = `${p.kind === "mole" ? 90 : 72}px system-ui`;
-        g.fillText(PESTS[p.kind].emoji, at[0], at[1] - 45);
-      }
+      pestFrame(p.kind, n, at[0], at[1], p.dir || 1);
     }
     // Going away: the last frames, moving off (the bird up and away), fading.
     for (let i = leaving.length - 1; i >= 0; i--) {
@@ -2542,19 +2579,6 @@
       else if (f.kind === "mole") pestFrame("mole", t < 0.45 ? 4 : 1, f.x, f.y, f.dir, fade);
       else if (f.kind === "weed") pestFrame("weed", t < 0.5 ? 3 : 4, f.x, f.y, 1, fade);
       else pestFrame(f.kind, f.kind === "slug" ? 4 : 3 + (Math.floor(t * 8) % 2), f.x + f.dir * t * (f.kind === "slug" ? 60 : 160), f.y, f.dir, fade);
-    }
-    // A scared bird: up and away to the side, fading, in a second.
-    for (let i = scaredBirds.length - 1; i >= 0; i--) {
-      const f = scaredBirds[i],
-        t = (now - f.t0) / 1000;
-      if (t >= 1) {
-        scaredBirds.splice(i, 1);
-        continue;
-      }
-      g.globalAlpha = 1 - t;
-      g.font = "72px system-ui";
-      g.fillText("🐦", f.x + t * 260, f.y - t * t * 420 + Math.sin(t * 40) * 8);
-      g.globalAlpha = 1;
     }
   }
 
@@ -4314,7 +4338,7 @@
     },
     screenOf: (x, y) => toScreen(x, y),
     // For tests from the console.
-    debug: { draw, walkers, animalGrid, drawBox, dogs, hens, ducks, falcons, clearAt, spawnPest, spawnWeed, water, hitPest, pestOn, beds, fertilize, emptyBag, labCard: () => open(labCard) },
+    debug: { draw, walkers, animalGrid, drawBox, swarms, pic, dogs, hens, ducks, falcons, clearAt, spawnPest, spawnWeed, water, hitPest, pestOn, beds, fertilize, emptyBag, labCard: () => open(labCard) },
   };
   addEventListener("resize", resize);
   // The system's own long-press menus (Copy / Paste, the picture menu) would come up over the game's.
