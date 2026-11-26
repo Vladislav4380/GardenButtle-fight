@@ -183,7 +183,7 @@
     "solar-station": ["Солнечные панели дают энергию для машин и насосов в огороде.", false, "Энергия", 0, 0],
     "biogas": ["Из ботвы и сорняков получается газ и удобрение.", false, "Энергия", 0, 0],
     "armory": ["Собранный урожай сразу становится бойцами и ждёт здесь. Отсюда бойцы идут в бой, лишних можно продать.", true, null, 0, 0],
-    "market-tent": ["Здесь покупают семена, удобрения, гномов и готовых бойцов. Скупщик берёт лишних бойцов за золото.", true, null, 0, 0],
+    "market-tent": ["Здесь покупают семена, удобрения и готовых бойцов. Скупщик берёт лишних бойцов за золото.", true, null, 0, 0],
     "order-board": ["Жители оставляют заказы: отдайте нужных бойцов и получите золото и опыт.", true, null, 0, 0],
     "well": ["Засеянные грядки рядом поливаются сами.", true, "Вода", 1, 4],
     "well-pump": ["Насос даёт больше воды: сами поливаются грядки на большем расстоянии.", true, "Вода", 2, 4],
@@ -319,8 +319,8 @@
       const barn = state.objects.find((o) => o.kind === "armory");
       state.objects.push({ kind: "order-board", x: barn ? barn.x + 420 : -1080, y: barn ? barn.y + 10 : -1550 });
     }
-    // Gnomes are bought now (14.11.2026); a new garden, or an older save, starts with one water carrier.
-    state.gnomes ||= ["water"];
+    // Gnomes come with the buildings now (26.11.2026): the bought ones of older saves are gone.
+    state.gnomes = [];
     state.bag ||= { gold: 0, water: 0, weed: 0, pest: 0 };
     state.quests = state.quests.filter((q) => CROPS[q.crop]);
     if (!Number.isFinite(state.gold)) state.gold = START_GOLD;
@@ -536,24 +536,61 @@
       });
   // height: of the figure in world pixels; home: where one stands when there is nothing to do.
   const walker = (sheet, home, height) => ({ sheet, home, height, x: home[0], y: home[1], dx: 0, dy: 1, jobs: [], doing: null, t: 0, rest: 0, aim: null, path: [] });
-  // Gnome helpers are specialists, bought for good, as many of a kind as one likes (each next one dearer): the
-  // water carrier waters growing beds, the weeder pulls weeds, the watchman drives pests off. New tasks — new kinds.
+  // Gnome helpers (Vlad, 26.11.2026): one gnome a chain of buildings, not one a building — five wells, one water
+  // carrier. He comes with the first building of his chain, lives by it and works among its buildings: the water
+  // carrier also waters growing beds, the watchman drives pests off, the weeder (who comes with the gardener's hut)
+  // pulls weeds, the orchard gardener (with the first tree) tends the trees; the others go about their buildings.
+  // All drawn with the one gnome picture and their job's icon until each has his own sheet.
   const GNOMES = {
-    water: { name: "Водонос", emoji: "💧", text: "поливает растущие грядки", price: 1000 },
-    weed: { name: "Полольщик", emoji: "🌿", text: "вырывает сорняки", price: 1000 },
-    guard: { name: "Сторож", emoji: "🛡️", text: "прогоняет вредителей", price: 1500 },
+    water: { name: "Водонос", emoji: "💧", chain: "Вода" },
+    tech: { name: "Техник", emoji: "🔧", kinds: ["drip-irrigation"] },
+    greens: { name: "Тепличник", emoji: "🪴", chain: "Теплицы" },
+    compost: { name: "Компостёр", emoji: "♻️", chain: "Удобрения" },
+    bees: { name: "Пасечник", emoji: "🐝", chain: "Опыление" },
+    guard: { name: "Сторож", emoji: "🛡️", chain: "Защита от птиц" },
+    hens: { name: "Птичник", emoji: "🐔", chain: "Защита от жуков" },
+    ducks: { name: "Утятник", emoji: "🦆", chain: "Защита от слизней" },
+    dogs: { name: "Псарь", emoji: "🐕", chain: "Защита от кротов" },
+    lab: { name: "Лаборант", emoji: "🧪", chain: "Семена" },
+    orchard: { name: "Садовник", emoji: "🍑", chain: "Плодовые" },
+    mech: { name: "Механик", emoji: "🔩", chain: "Инструменты и техника" },
+    power: { name: "Энергетик", emoji: "⚡", chain: "Энергия" },
+    weed: { name: "Полольщик", emoji: "🌿", kinds: ["gardener-hut"] },
   };
-  const gnomePrice = (role) => GNOMES[role].price * 2 ** state.gnomes.filter((r) => r === role).length;
+  const roleOfKind = (kind) =>
+    Object.keys(GNOMES).find((r) => GNOMES[r].kinds?.includes(kind)) ||
+    (kind !== "drip-irrigation" && kind !== "gardener-hut" && Object.keys(GNOMES).find((r) => GNOMES[r].chain && GNOMES[r].chain === ABOUT[kind]?.[2]));
+  const isTree = (o) => o.kind === "bed" && o.pit && o.crop;
+  // The buildings of each gnome present: role → its buildings (the orchard gardener's: the trees too).
+  function gnomePlaces() {
+    const m = new Map();
+    for (const o of state.objects) {
+      const r = isTree(o) ? "orchard" : o.kind !== "bed" && roleOfKind(o.kind);
+      if (r) m.set(r, [...(m.get(r) || []), o]);
+    }
+    return m;
+  }
+  const standBy = (o) => [o.x, footOf(o)[3] + 18];
+  let nextGnomeSync = 0;
   const avatar = walker("gardener", [-1500, -1450], 150),
     walkers = [avatar];
-  function addGnome(role) {
-    const i = walkers.length - 1,
-      w = walker("gnome", [-1780 + (i % 6) * 160, -930 + Math.floor(i / 6) * 120], 110);
-    w.role = role;
-    w.rest = -2 * i;
-    walkers.push(w);
+  // Gnomes come and go with their buildings (looked at once a second); one's home is by the first of his buildings.
+  function syncGnomes() {
+    const places = gnomePlaces();
+    for (const w of [...walkers]) if (w.role && !places.has(w.role)) walkers.splice(walkers.indexOf(w), 1);
+    for (const [role, list] of places) {
+      let w = walkers.find((q) => q.role === role);
+      const home = standBy(list[0]);
+      if (!w) {
+        w = walker("gnome", home, 110);
+        w.role = role;
+        w.rest = -Math.random() * 3;
+        walkers.push(w);
+      }
+      w.home = home;
+      w.places = list;
+    }
   }
-  state.gnomes.forEach(addGnome);
   // The walkable grid over the whole clearing, CELL pixels a cell: 1 where an object's footprint (a little narrower
   // than the GAP round it) is. Built again only when something was placed or moved.
   let nav = null;
@@ -680,7 +717,7 @@
     const free = workSpots(b).sort((p, q) => Math.hypot(p.x - w.x, p.y - w.y) - Math.hypot(q.x - w.x, q.y - w.y));
     return free[Math.floor(Math.random() * Math.min(2, free.length))] || { x: b.x, y: b.y + GAP / 2, fx: 0.4, fy: -1 };
   }
-  const workSpot = (b, w) => (b.stroll ? b.stroll : b.target ? [b.x, b.y + 30] : ((w.spot = pickSpot(b, w)), [w.spot.x, w.spot.y]));
+  const workSpot = (b, w) => (b.stroll ? b.stroll : b.visit ? ((w.spot = { fx: 0.3, fy: -1 }), b.at) : b.target ? [b.x, b.y + 30] : ((w.spot = pickSpot(b, w)), [w.spot.x, w.spot.y]));
   function job(b) {
     if (avatar.jobs.includes(b)) return;
     // What the player asks comes before what he found to do himself.
@@ -698,12 +735,28 @@
       const targets = w.role === "weed" ? state.weeds.map((t) => ({ target: t, x: t.x, y: t.y })) : state.pests.map((t) => ({ target: t, at: pestPlace(t) })).filter((j) => j.at).map((j) => ({ target: j.target, x: j.at[0], y: j.at[1] + 90 }));
       const free = targets.filter((j) => !busy.has(j.target));
       if (free.length) return w.jobs.push(free[0]);
-      return w.jobs.push({ stroll: [w.home[0] + (Math.random() - 0.5) * 300, w.home[1] + (Math.random() - 0.5) * 200] });
+      return visit(w);
     }
+    if (w.role === "orchard") {
+      const trees = (w.places || []).filter((o) => isTree(o) && !busy.has(o));
+      if (trees.length && Math.random() < 0.7) return w.jobs.push(trees[Math.floor(Math.random() * trees.length)]);
+      return visit(w);
+    }
+    if (w.role && w.role !== "water") return visit(w);
     const open = beds().filter((b) => !busy.has(b)),
       list = w === avatar ? [...open.filter((b) => !b.crop), ...open] : open.filter((b) => b.crop && !ripe(b) && !b.wet);
-    if (list.length) return w.jobs.push(list[Math.floor(Math.random() * Math.min(list.length, w === avatar ? 3 : list.length))]);
+    if (list.length && (w === avatar || Math.random() < 0.75)) return w.jobs.push(list[Math.floor(Math.random() * Math.min(list.length, w === avatar ? 3 : list.length))]);
+    if (w.role) return visit(w);
     w.jobs.push({ stroll: [w.home[0] + (Math.random() - 0.5) * 300, w.home[1] + (Math.random() - 0.5) * 200] });
+  }
+  // A gnome goes to one of his buildings and works there a while, facing it.
+  function visit(w) {
+    const list = (w.places || []).filter((o) => !isTree(o)),
+      o = list[Math.floor(Math.random() * list.length)];
+    if (!o) return w.jobs.push({ stroll: [w.home[0] + (Math.random() - 0.5) * 300, w.home[1] + (Math.random() - 0.5) * 200] });
+    const [x, y] = standBy(o),
+      hw = KINDS[o.kind].foot[0];
+    w.jobs.push({ visit: o, at: [x + (Math.random() - 0.5) * hw, y] });
   }
   function step(w, dt) {
     if (w.doing) {
@@ -2189,7 +2242,8 @@
   let awaySummary = null;
   {
     const away = (Date.now() - (state.real || Date.now())) / 60000,
-      has = (role) => state.gnomes.includes(role),
+      roles = gnomePlaces(),
+      has = (role) => roles.has(role),
       done = { water: 0, weed: 0, pest: 0, gold: 0 };
     if (away > 3) {
       if (has("guard")) for (const p of [...state.pests]) state.pests.splice(state.pests.indexOf(p), 1), (done.pest++, (done.gold += PESTS[p.kind].gold[0]));
@@ -3251,7 +3305,6 @@
   const B_TABS = [
     ["seed", "Семена"],
     ["fert", "Удобрения"],
-    ["gnome", "Гномы"],
     ["fighters", "Бойцы"],
     ["sell", "Скупщик"],
     ["players", "Игроки"],
@@ -3292,8 +3345,7 @@
                 Object.entries(GNOMES)
         .map(
           ([role, gn]) =>
-            `<div class="row"><i class="emo">${gn.emoji}</i><div class="what"><b>${gn.name}</b><small>${gn.text} · навсегда · у вас ${state.gnomes.filter((r) => r === role).length}</small></div>
-        <button class="buy" data-do="gnome" data-arg="${role}" ${state.gold < gnomePrice(role) ? "disabled" : ""}>${goldTag(gnomePrice(role))}</button></div>`,
+            `<div class="row"><i class="emo">${gn.emoji}</i><div class="what"><b>${gn.name}</b></div></div>`,
         )
         .join("")
               : bazaarTab === "fighters"
@@ -3588,16 +3640,6 @@
       say(`Продано: ${CROPS[id].name.toLowerCase()} ×${m} · +${m * sellFighterPrice(id)}`);
       save();
       return show_(barracksCard);
-    }
-    if (what === "gnome") {
-      const price = gnomePrice(arg);
-      if (state.gold < price) return say("Не хватает золота.");
-      state.gold -= price;
-      state.gnomes.push(arg);
-      addGnome(arg);
-      save();
-      say(`${GNOMES[arg].name} пришёл в огород: ${GNOMES[arg].text}.`);
-      return show_(bazaarCard);
     }
     if (what === "fert") {
       const f = FERTS[arg];
@@ -4072,6 +4114,7 @@
     autoWater(now);
     stepLab();
     stepOrders();
+    if (!(now < nextGnomeSync)) syncGnomes(), (nextGnomeSync = now + 1000);
     for (const w of walkers) step(w, Math.min(1, (now - lastFrame) / 1000));
     lastFrame = now;
     if (now - saved > 5000) (saved = now), save();
@@ -4108,7 +4151,7 @@
     },
     screenOf: (x, y) => toScreen(x, y),
     // For tests from the console.
-    debug: { draw, dogs, hens, ducks, falcons, clearAt, spawnPest, spawnWeed, water, hitPest, pestOn, beds, fertilize, emptyBag, labCard: () => open(labCard) },
+    debug: { draw, walkers, dogs, hens, ducks, falcons, clearAt, spawnPest, spawnWeed, water, hitPest, pestOn, beds, fertilize, emptyBag, labCard: () => open(labCard) },
   };
   addEventListener("resize", resize);
   // The system's own long-press menus (Copy / Paste, the picture menu) would come up over the game's.
