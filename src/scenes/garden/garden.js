@@ -1394,6 +1394,12 @@
     if (part === "warriors") {
       g.save();
       g.globalAlpha = alpha;
+      if (PEST_WILT && o.kind === "bed" && pestOn(o)) {
+        if ("filter" in g) g.filter = "saturate(0.55) sepia(0.6) brightness(1.08)";
+        g.translate(o.x, o.y);
+        g.scale(0.93, 0.88);
+        g.translate(-o.x, -o.y);
+      }
       drawWarriors(o, now);
       g.restore();
       return;
@@ -2457,12 +2463,21 @@
     const b = beds().find((q) => bedKey(q) === p.bed);
     return b && [b.x - 60, b.y - 90];
   };
+  // A tap on any one of a band takes the whole band (or on the middle of its bed's pests).
   function pestUnder(sx, sy) {
+    const now = performance.now();
     return state.pests.find((p) => {
-      const at = pestPlace(p);
+      const at = pestPlace(p),
+        feet = pestFeet(p);
       if (!at) return false;
       const [x, y] = toScreen(...at);
-      return Math.hypot(sx - x, sy - y) < Math.max(28, 70 * cam.zoom);
+      if (Math.hypot(sx - x, sy - y) < Math.max(36, 70 * cam.zoom)) return true;
+      for (let i = 0; i < (PEST_BAND ? BAND[p.kind] : 1); i++) {
+        const m = bandMember(p, i, feet, now),
+          [mx, my] = toScreen(m.x, m.y - 20);
+        if (Math.hypot(sx - mx, sy - my) < Math.max(30, 50 * cam.zoom)) return true;
+      }
+      return false;
     });
   }
   // Pests and weeds as drawn (sheet 47, 26.11.2026): pest-<kind>-1..4, cells of 140 px, all facing right (mirrored for
@@ -2489,9 +2504,32 @@
     const at = pestPlace(p);
     return at && [at[0], at[1] + 45];
   };
+  // Pest visibility (Vlad, 26.11.2026: small ones are not seen, big ones look silly): a band of small ones moving about
+  // the bed, and the bed's plants wilting under them. Both can be switched off here.
+  const PEST_BAND = true,
+    PEST_WILT = true,
+    BAND = { bug: 4, bird: 3, slug: 2, mole: 1 };
+  // Where one of the band is now, the bed's middle at (x, y): its own place, wandering slowly about it.
+  function bandMember(p, i, at, now) {
+    const n = PEST_BAND ? BAND[p.kind] : 1;
+    if (n === 1) return { x: at[0], y: at[1], dir: p.dir || 1, ph: now / 1000 + at[0] / 97 };
+    const seed = i * 2.39 + (at[0] % 97) / 13,
+      t = now / 1000,
+      sp = p.kind === "slug" ? 0.12 : p.kind === "bird" ? 0.18 : 0.3,
+      bx = at[0] + 60 + Math.cos(seed * 2.1) * 60,
+      by = at[1] + Math.sin(seed * 1.7) * 22,
+      dx = Math.sin(t * sp + seed) * (p.kind === "bird" ? 14 : 24),
+      dy = Math.sin(t * sp * 0.7 + seed * 2) * 8;
+    return { x: bx + dx, y: by + dy, dir: Math.cos(t * sp + seed) >= 0 ? 1 : -1, ph: t + seed * 3.1 };
+  }
   function pestLeaves(p) {
     const at = pestFeet(p);
-    if (at) leaving.push({ kind: p.kind, x: at[0], y: at[1], dir: p.dir || 1, t0: performance.now() });
+    if (!at) return;
+    const now = performance.now();
+    for (let i = 0; i < (PEST_BAND ? BAND[p.kind] : 1); i++) {
+      const m = bandMember(p, i, at, now);
+      leaving.push({ kind: p.kind, x: m.x, y: m.y, dir: m.dir, t0: now + i * 90 });
+    }
   }
   // TEST (Vlad, 26.11.2026: they come rarely and go before one can look): one of each pest on sown beds near the view
   // (test beds made if too few), and a weed; none of the helpers touch them, they stay till tapped.
@@ -2594,7 +2632,7 @@
     for (let i = leaving.length - 1; i >= 0; i--) {
       const f = leaving[i];
       if ((now - f.t0) / 1000 >= (f.kind === "weed" ? 1.4 : f.kind === "mole" ? 1 : 0.9)) leaving.splice(i, 1);
-      else paint(f.kind === "bird" ? 1e9 : f.y + 46, () => drawLeaving(f, now));
+      else if (now >= f.t0) paint(f.kind === "bird" ? 1e9 : f.y + 46, () => drawLeaving(f, now));
     }
   }
   function drawBag(now) {
@@ -2636,8 +2674,9 @@
     }
   }
   function drawPest(p, at, now) {
-    {
-      const ph = now / 1000 + at[0] / 97,
+    for (let i = 0; i < (PEST_BAND ? BAND[p.kind] : 1); i++) {
+      const m = bandMember(p, i, at, now),
+        ph = m.ph,
         // the mole: its hill, peeking, half out, peeking; the others: their two sitting frames in turn
         n =
           p.kind === "mole"
@@ -2649,7 +2688,7 @@
                 ? 2
                 : 1
               : 1 + (Math.floor(ph * 1.2) % 2);
-      pestFrame(p.kind, n, at[0], at[1], p.dir || 1);
+      pestFrame(p.kind, n, m.x, m.y, m.dir);
     }
   }
   // Going away: the last frames, moving off (the bird up and away), fading.
