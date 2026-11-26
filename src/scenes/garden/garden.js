@@ -57,7 +57,7 @@
   // warriors, badge, the basket) goes with it.
   const BED_K = 0.67;
   const KINDS = {
-    bed: { name: "Грядка", pic: "bed-empty-v2", sc: BED_K, foot: [200, 235], price: 50, fixed: true },
+    bed: { name: "Грядка", pic: "bed-empty-v3", sc: BED_K, foot: [200, 235], price: 50, fixed: true },
     // The barracks (the armory's picture): fighters are made here from the harvest and wait for battle, no limit.
     armory: { name: "Сборный пункт", pic: "gathering-post", sc: 1.178, foot: [150, 130], price: 200, unique: true, fixed: true, opens: "barracks" },
     // The barn: what was grown (the harvest), by crop.
@@ -373,7 +373,7 @@
   // ---------- Pictures ----------
   const pic = {};
   const ASSET_V = "20261125f"; // raise when pictures are redrawn under the same names
-  for (const name of [...new Set(Object.values(KINDS).filter((k) => k.pic).map((k) => k.pic)), ...STARTERS.flatMap((id) => [1, 2, 3].map((n) => `w-${id}-${n}`)), "tile-dirt", "tile-grass", "tile-grass2", "tile-dirt-stones", "tile-path", "tree", "bush-round", "hen", "dog", "duck", "falcon", "falcon-perched", "bed-dry-v2", "bed-watered-v2", "bed-fertilized-v2"]) {
+  for (const name of [...new Set(Object.values(KINDS).filter((k) => k.pic).map((k) => k.pic)), ...STARTERS.flatMap((id) => [1, 2, 3].map((n) => `w-${id}-${n}`)), "tile-dirt", "tile-grass", "tile-grass2", "tile-dirt-stones", "tile-path", "tree", "bush-round", "hen", "dog", "duck", "falcon", "falcon-perched", "bed-dry-v3", "bed-watered-v3", "bed-fertilized-v3"]) {
     pic[name] = new Image();
     // A version on the address, so a picture redrawn under the same name is not taken from an old cache; a picture
     // that fails is asked for once more, then reported (the object is drawn as a plain board meanwhile).
@@ -1092,7 +1092,7 @@
   // The size an object is drawn at: its picture's own size (the sheet's scale is the world's).
   function drawBox(o) {
     // Every stage of a bed is drawn in the empty bed's box, so a bed keeps its shape as it grows.
-    const img = pic[o.kind === "bed" ? "bed-empty-v2" : picOf(o)],
+    const img = pic[o.kind === "bed" ? "bed-empty-v3" : picOf(o)],
       sc = KINDS[o.kind].sc || 1,
       [w, h] = KINDS[o.kind].size || [(img?.naturalWidth || 100) * sc, (img?.naturalHeight || 100) * sc];
     return [o.x - w / 2, o.y - h + footPad(o), w, h];
@@ -1129,8 +1129,8 @@
   // dark and wet; with a fertilizer — dark with grains (that look wins over the watered one).
   function picOf(o) {
     if (o.kind !== "bed") return KINDS[o.kind].pic;
-    if (!o.crop || ripe(o)) return "bed-empty-v2";
-    return o.boost || o.fast ? "bed-fertilized-v2" : o.wet ? "bed-watered-v2" : "bed-dry-v2";
+    if (!o.crop || ripe(o)) return "bed-empty-v3";
+    return o.boost || o.fast ? "bed-fertilized-v3" : o.wet ? "bed-watered-v3" : "bed-dry-v3";
   }
   // The army growing on a bed: its warriors in a row on the soil, as many as it will give. First only their helmets show above
   // little mounds, from half the growth they are half out of the ground, ripe they stand with their weapons.
@@ -1300,17 +1300,6 @@
       for (let i = 0; i < 2; i++) g.drawImage(sil, cx - (img.width * sx * k) / 2, cy - (img.height * sy * k) / 2, img.width * sx * k, img.height * sy * k);
       g.filter = "none";
       g.globalAlpha = alpha;
-    }
-    // A bed sits in the ground: a soft dark shadow round its edge, under it.
-    if (o.kind === "bed" && !glow) {
-      g.save();
-      g.fillStyle = "rgba(25,15,5,0.32)";
-      g.shadowColor = "rgba(25,15,5,0.45)";
-      g.shadowBlur = 14 * cam.zoom * dpr;
-      g.beginPath();
-      g.roundRect(l + bw * 0.03, t + bh * 0.12, bw * 0.94, bh * 0.86, 10);
-      g.fill();
-      g.restore();
     }
     g.drawImage(img, l - M * sx, t - M * sy, img.width * sx, img.height * sy);
     g.restore();
