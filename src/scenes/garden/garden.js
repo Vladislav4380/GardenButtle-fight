@@ -25,7 +25,7 @@
     // The other heroes of the battle: opened only in the laboratory (locked). Time and yield follow the same rule:
     // about as many fighters an hour as any other crop. No growing pictures yet: drawn as their mark (emoji).
     pepper: { name: "Перец", words: "стрелок · плод", grow: 30, yield: 3, seed: 90, boost: 1, locked: true, emoji: "🫑" },
-    beet: { name: "Свёкла", words: "боец · корнеплод", grow: 20, yield: 2, seed: 70, boost: 1, locked: true, emoji: "🟣" },
+    beet: { name: "Свёкла", words: "боец · корнеплод", grow: 20, yield: 2, seed: 70, boost: 1, locked: true }, // growing pictures: sheet 20
     zucchini: { name: "Кабачок", words: "страж · плод", grow: 45, yield: 3, seed: 110, boost: 1, locked: true, emoji: "🥒" },
     walnut: { name: "Орех", words: "страж · зерно", grow: 90, yield: 5, seed: 150, boost: 2, locked: true, emoji: "🌰" },
     eggplant: { name: "Баклажан", words: "стрелок · плод", grow: 60, yield: 4, seed: 120, boost: 2, locked: true, emoji: "🍆" },
