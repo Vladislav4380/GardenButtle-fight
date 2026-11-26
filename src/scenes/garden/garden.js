@@ -156,7 +156,7 @@
     "tree-grape": { name: "Виноградная лоза", pic: "t-grape-1", sc: 1.05, foot: [70, 35], price: 0, fixed: true, tree: "grape" },
     // A pit for a tree (Vlad, 26.11.2026): bought and placed like a bed, one price; set out it is a bed marked `pit`:
     // saplings only (beds take seeds only). Its pictures: pit-empty/dry/watered/fertilized (26.11.2026).
-    pit: { name: "Лунка под дерево", pic: "pit-empty", sc: BED_K, foot: [200, 235], price: 500, fixed: true },
+    pit: { name: "Лунка под дерево", pic: "pit-empty", sc: BED_K, foot: [200, 235], price: 50, fixed: true },
     "order-board": { name: "Доска заказов", pic: "order-board", foot: [70, 30], price: 30, unique: true, opens: "orders", level: 2 },
     // The gardener's dwelling, better with the gardener's glory: one on the plot, a new one replaces the old.
     "home-1": { name: "Палатка", emoji: "⛺", box: "#8a6d3b", foot: [90, 60], price: 0, dwelling: 1, size: [190, 160] },
