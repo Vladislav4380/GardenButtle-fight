@@ -591,7 +591,8 @@
     for (const [role, list] of places) {
       if (!GNOME_SHEETS.includes(role)) continue;
       let w = walkers.find((q) => q.role === role);
-      const home = standBy(list[0]);
+      const sb = standBy(list[0]),
+        home = freeNear(...sb) || sb;
       if (!w) {
         w = GNOME_SHEETS.includes(role) ? walker(`gnome-${role}`, home, 120) : walker("gnome", home, 110);
         w.role = role;
@@ -634,7 +635,8 @@
   }
   // The way to a point round the objects: A* on the grid (a binary heap of open cells); a straight line if none.
   // strict: null when there is no way (else a straight line).
-  function findPath(px0, py0, px1, py1, grid = navGrid(), strict = false) {
+  // nearest: with no way to the goal, the way to the reached cell nearest it (else null or a straight line).
+  function findPath(px0, py0, px1, py1, grid = navGrid(), strict = false, nearest = false) {
     const { x0, y0, w, h, cells } = grid,
       clampX = (x) => Math.max(0, Math.min(w - 1, x)),
       clampY = (y) => Math.max(0, Math.min(h - 1, y)),
@@ -677,12 +679,16 @@
       free = (x, y) => x >= 0 && y >= 0 && x < w && y < h && !cells[y * w + x];
     cost[start] = 0;
     push(0, start);
-    let steps = 0;
-    while (heap.length && steps++ < 30000) {
+    let steps = 0,
+      best = start,
+      bestH = Math.hypot(tx - sx, ty - sy);
+    while (heap.length && steps++ < 80000) {
       const [, k] = pop();
       if (k === goal) break;
       const x = k % w,
-        y = (k - x) / w;
+        y = (k - x) / w,
+        hk = Math.hypot(tx - x, ty - y);
+      if (hk < bestH) (bestH = hk), (best = k);
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
         const nx = x + dx,
           ny = y + dy,
@@ -696,6 +702,11 @@
         from[nk] = k;
         push(c + Math.hypot(tx - nx, ty - ny), nk);
       }
+    }
+    if (from[goal] < 0 && nearest && best !== start) {
+      const way = [];
+      for (let k = best; k >= 0 && k !== start; k = from[k]) way.push([((k % w) + x0) * CELL, (Math.floor(k / w) + y0) * CELL]);
+      return way.reverse();
     }
     if (from[goal] < 0) return strict && start !== goal ? null : [[px1, py1]];
     const path = [];
@@ -1682,25 +1693,62 @@
   // picture but its very top, and an animal's half-width round it), not only the narrow footprint the gardener
   // keeps off; a bed its footprint and the path's edge.
   let navA = null;
+  // The free cell (on the animals' grid) nearest a point, or null when the point is free itself.
+  // Only cells of the open ground's biggest stretch count: a pocket shut in between buildings and the forest is no place to
+  // stand (one would have to walk out of it through a building).
+  function mainGround(grid) {
+    if (grid.main) return grid.main;
+    const { w: gw, h: gh, cells } = grid,
+      label = new Int32Array(gw * gh),
+      sizes = [0];
+    for (let k = 0; k < gw * gh; k++) {
+      if (cells[k] || label[k]) continue;
+      const id = sizes.length,
+        stack = [k];
+      label[k] = id;
+      let n = 0;
+      while (stack.length) {
+        const c = stack.pop(),
+          x = c % gw,
+          y = (c - x) / gw;
+        n++;
+        for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+          const nk = ny * gw + nx;
+          if (nx >= 0 && ny >= 0 && nx < gw && ny < gh && !cells[nk] && !label[nk]) (label[nk] = id), stack.push(nk);
+        }
+      }
+      sizes.push(n);
+    }
+    const big = sizes.indexOf(Math.max(...sizes));
+    grid.main = label.map((l) => (l === big ? 1 : 0));
+    return grid.main;
+  }
+  function freeNear(px, py) {
+    const grid = animalGrid(),
+      { x0, y0, w: gw, h: gh } = grid,
+      main = mainGround(grid),
+      free = (gx, gy) => gx >= 0 && gy >= 0 && gx < gw && gy < gh && main[gy * gw + gx],
+      cx = Math.round(px / CELL) - x0,
+      cy = Math.round(py / CELL) - y0;
+    if (free(cx, cy)) return null;
+    for (let r = 1; r < 30; r++)
+      for (let dy = -r; dy <= r; dy++)
+        for (let dx = -r; dx <= r; dx++) if ((Math.abs(dx) === r || Math.abs(dy) === r) && free(cx + dx, cy + dy)) return [(cx + dx + x0) * CELL, (cy + dy + y0) * CELL];
+    return null;
+  }
   function walkerPath(w, x1, y1) {
     const grid = animalGrid(),
-      { x0, y0, w: gw, h: gh, cells } = grid,
-      free = (gx, gy) => gx >= 0 && gy >= 0 && gx < gw && gy < gh && !cells[gy * gw + gx],
-      near = (px, py) => {
-        const cx = Math.round(px / CELL) - x0,
-          cy = Math.round(py / CELL) - y0;
-        if (free(cx, cy)) return null;
-        for (let r = 1; r < 20; r++)
-          for (let dy = -r; dy <= r; dy++)
-            for (let dx = -r; dx <= r; dx++) if ((Math.abs(dx) === r || Math.abs(dy) === r) && free(cx + dx, cy + dy)) return [(cx + dx + x0) * CELL, (cy + dy + y0) * CELL];
-        return null;
-      };
+      near = freeNear;
     const from = near(w.x, w.y) || [w.x, w.y],
       // A bed's work spot is on the path round it: free already. A point inside a picture: the free cell nearest it.
       to = near(x1, y1) || [x1, y1],
-      path = findPath(from[0], from[1], to[0], to[1], grid, true);
-    if (!path) return findPath(w.x, w.y, x1, y1);
-    return [...(from[0] !== w.x || from[1] !== w.y ? [from] : []), ...path, ...(to[0] !== x1 || to[1] !== y1 ? [[x1, y1]] : [])];
+      path = findPath(from[0], from[1], to[0], to[1], grid, true, true);
+    // No way at all (shut in): stay put rather than walk through a building.
+    if (!path) return from[0] !== w.x || from[1] !== w.y ? [from] : [];
+    // Only part of the way (the goal is shut off): as far as one can get.
+    if (Math.hypot(path[path.length - 1][0] - to[0], path[path.length - 1][1] - to[1]) > CELL * 1.5) return [...(from[0] !== w.x || from[1] !== w.y ? [from] : []), ...path];
+    // To the free cell by the goal (a point inside a picture or a pocket stays out of reach).
+    return [...(from[0] !== w.x || from[1] !== w.y ? [from] : []), ...path];
   }
   function animalGrid() {
     const key = layoutKey();
@@ -2371,7 +2419,7 @@
   // (beetle: sits, eats; bird: pecks, looks up; slug: crawls; mole: hill, peeks, half out — 1–3), 3–4 as it goes
   // (beetle and slug crawl off, the bird takes off and flies, the mole dives back; the weed: pulled, lying uprooted).
   const PEST_FOOT = { bug: 108, bird: 125, mole: 119, slug: 91, weed: 122 },
-    PEST_SIZE = { bug: 150, bird: 150, mole: 160, slug: 85, weed: 125 },
+    PEST_SIZE = { bug: 55, bird: 62, mole: 100, slug: 70, weed: 90 },
     leaving = []; // { kind, x, y, dir, t0 }
   function pestFrame(kind, n, x, y, dir = 1, alpha = 1) {
     const img = pic[`pest-${kind}-${n}`];
