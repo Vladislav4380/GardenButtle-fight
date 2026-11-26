@@ -112,7 +112,7 @@
     "water-tower": { name: "Водонапорная башня", pic: "water-tower", sc: 0.674, foot: [160, 101], price: 0, fixed: true },
     "drip-irrigation": { name: "Капельный полив", pic: "drip-irrigation", sc: 0.677, foot: [224, 101], price: 0, fixed: true },
     "greenhouse-heated": { name: "Отапливаемая теплица", pic: "greenhouse-heated-v2", sc: 0.722, slots: 6, speed: 1.35, opens: "greenhouse", beds: [[132, 195, 85], [215, 195, 45], [397, 195, 90], [132, 250, 95], [215, 250, 45], [400, 250, 95]], foot: [230, 84], price: 0, fixed: true },
-    "orangery": { name: "Оранжерея", pic: "orangery-v2", sc: 0.821, slots: 8, speed: 1.6, opens: "greenhouse", beds: [[115, 165, 90], [257, 165, 100], [570, 165, 100], [715, 165, 100], [115, 198, 95], [257, 198, 105], [570, 198, 105], [715, 198, 105]], foot: [348, 65], price: 0, fixed: true },
+    "orangery": { name: "Оранжерея", pic: "orangery-v2", sc: 0.745, slots: 8, speed: 1.6, opens: "greenhouse", beds: [[115, 165, 90], [257, 165, 100], [570, 165, 100], [715, 165, 100], [115, 198, 95], [257, 198, 105], [570, 198, 105], [715, 198, 105]], foot: [348, 65], price: 0, fixed: true },
     "compost-pit": { name: "Компостная яма", pic: "compost-pit-v2", sc: 0.458, foot: [200, 95], price: 0, fixed: true },
     "compost-yard": { name: "Компостная площадка", pic: "compost-yard-v2", sc: 0.377, foot: [497, 103], price: 0, fixed: true },
     "fertilizer-shop": { name: "Малый цех удобрений", pic: "fertilizer-shop", sc: 0.716, foot: [176, 92], price: 0, fixed: true },
