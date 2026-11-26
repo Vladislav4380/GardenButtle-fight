@@ -111,8 +111,8 @@
     "well-pump": { name: "Колодец с насосом", pic: "well-pump", sc: 0.836, foot: [124, 56], price: 0, fixed: true },
     "water-tower": { name: "Водонапорная башня", pic: "water-tower", sc: 0.674, foot: [160, 101], price: 0, fixed: true },
     "drip-irrigation": { name: "Капельный полив", pic: "drip-irrigation", sc: 0.677, foot: [224, 101], price: 0, fixed: true },
-    "greenhouse-heated": { name: "Отапливаемая теплица", pic: "greenhouse-heated", sc: 0.668, slots: 6, speed: 1.35, opens: "greenhouse", beds: [[124, 342, 55], [221, 342, 80], [330, 342, 78], [105, 420, 88], [220, 420, 82], [332, 420, 84]], foot: [198, 93], price: 0, fixed: true },
-    "orangery": { name: "Оранжерея", pic: "orangery", sc: 0.689, slots: 8, speed: 1.6, opens: "greenhouse", beds: [[118, 386, 78], [219, 386, 76], [323, 386, 76], [429, 386, 78], [118, 462, 78], [219, 462, 76], [323, 462, 76], [429, 462, 78]], foot: [217, 101], price: 0, fixed: true },
+    "greenhouse-heated": { name: "Отапливаемая теплица", pic: "greenhouse-heated-v2", sc: 0.722, slots: 6, speed: 1.35, opens: "greenhouse", beds: [[132, 195, 85], [215, 195, 45], [397, 195, 90], [132, 250, 95], [215, 250, 45], [400, 250, 95]], foot: [230, 84], price: 0, fixed: true },
+    "orangery": { name: "Оранжерея", pic: "orangery-v2", sc: 0.821, slots: 8, speed: 1.6, opens: "greenhouse", beds: [[115, 165, 90], [257, 165, 100], [570, 165, 100], [715, 165, 100], [115, 198, 95], [257, 198, 105], [570, 198, 105], [715, 198, 105]], foot: [348, 65], price: 0, fixed: true },
     "compost-pit": { name: "Компостная яма", pic: "compost-pit-v2", sc: 0.458, foot: [200, 95], price: 0, fixed: true },
     "compost-yard": { name: "Компостная площадка", pic: "compost-yard-v2", sc: 0.377, foot: [497, 103], price: 0, fixed: true },
     "fertilizer-shop": { name: "Малый цех удобрений", pic: "fertilizer-shop", sc: 0.716, foot: [176, 92], price: 0, fixed: true },
@@ -150,9 +150,9 @@
     "home-4": { name: "Каменный дом", emoji: "🏡", box: "#6b6b70", foot: [130, 90], price: 0, dwelling: 4, size: [260, 220] },
     "home-5": { name: "Замок", emoji: "🏰", box: "#5a5f7a", foot: [150, 110], price: 0, dwelling: 5, size: [300, 260] },
     // Greenhouses hold their own beds (slots), sown in their window; under glass a crop grows `speed` times faster.
-    greenhouse: { name: "Теплица", pic: "greenhouse", sc: 0.788, foot: [130, 100], price: 800, fixed: true, max: 2, level: 4, slots: 4, speed: 1.2, opens: "greenhouse",
+    greenhouse: { name: "Теплица", pic: "greenhouse-v2", sc: 0.759, foot: [156, 67], price: 800, fixed: true, max: 2, level: 4, slots: 4, speed: 1.2, opens: "greenhouse",
       // The beds drawn inside the picture, a slot each: [x of the middle, y of the front edge, width] in its pixels.
-      beds: [[91, 240, 70], [187, 240, 70], [89, 322, 74], [188, 322, 74]] },
+      beds: [[142, 180, 70], [237, 180, 70], [140, 235, 75], [237, 235, 72]] },
   };
   // sc: the picture drawn larger or smaller, so buildings keep one scale (25.11.2026); its footprint goes with it.
   for (const k of Object.values(KINDS)) if (k.sc) (k.foot0 = k.foot), (k.foot = k.foot.map((v) => Math.round(v * k.sc)));
