@@ -2463,7 +2463,7 @@
   // (beetle: sits, eats; bird: pecks, looks up; slug: crawls; mole: hill, peeks, half out — 1–3), 3–4 as it goes
   // (beetle and slug crawl off, the bird takes off and flies, the mole dives back; the weed: pulled, lying uprooted).
   const PEST_FOOT = { bug: 108, bird: 125, mole: 119, slug: 91, weed: 122 },
-    PEST_SIZE = { bug: 55, bird: 62, mole: 100, slug: 70, weed: 90 },
+    PEST_SIZE = { bug: 60, bird: 66, mole: 110, slug: 80, weed: 85 },
     leaving = []; // { kind, x, y, dir, t0 }
   function pestFrame(kind, n, x, y, dir = 1, alpha = 1) {
     const img = pic[`pest-${kind}-${n}`];
@@ -2493,8 +2493,8 @@
       cy = cam.y,
       near = (o) => Math.hypot(o.x - cx, o.y - cy);
     const kinds = ["bug", "bird", "mole", "slug"],
-      free = beds().filter((b) => b.crop && !ripe(b) && !CROPS[b.crop].tree && !pestOn(b)).sort((a, b) => near(a) - near(b));
-    for (let r = 200; free.length < kinds.length && r < 2000; r += 150)
+      free = beds().filter((b) => b.crop && !ripe(b) && !CROPS[b.crop].tree && !pestOn(b) && near(b) < 600).sort((a, b) => near(a) - near(b));
+    for (let r = 150; free.length < kinds.length && r < 2000; r += 120)
       for (let a = 0; a < 12 && free.length < kinds.length; a++) {
         const x = Math.round((cx + Math.cos((a * Math.PI) / 6) * r) / 10) * 10,
           y = Math.round((cy + Math.sin((a * Math.PI) / 6) * r * 0.7) / 10) * 10,
@@ -2592,13 +2592,39 @@
     }
     // A weed: small at first, grown and flowering after 20 game minutes.
     // No emoji in their place while the pictures load (the old 🐞 showed big for a moment): nothing till they come.
-    for (const w of state.weeds) pestFrame("weed", w.at != null && state.time - w.at < 20 * MINUTE ? 1 : 2, w.x, w.y);
+    for (const w of state.weeds) {
+      // On a patch of loose dark earth (a weed comes up where the ground was stirred), so it is not taken for a wild bush.
+      g.save();
+      g.fillStyle = "rgba(62, 38, 20, 0.55)";
+      g.beginPath();
+      g.ellipse(w.x, w.y - 6, 48, 17, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = "rgba(92, 60, 32, 0.5)";
+      g.beginPath();
+      g.ellipse(w.x - 6, w.y - 8, 34, 11, 0, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+      g.save();
+      g.translate(w.x, w.y);
+      g.rotate(Math.sin(now / 500 + w.y) * 0.05);
+      pestFrame("weed", w.at != null && state.time - w.at < 20 * MINUTE ? 1 : 2, 0, 0);
+      g.restore();
+    }
     for (const p of state.pests) {
       const at = pestFeet(p);
       if (!at) continue;
       const ph = now / 1000 + at[0] / 97,
         // the mole: its hill, peeking, half out, peeking; the others: their two sitting frames in turn
-        n = p.kind === "mole" ? (p.hits ? 3 : [1, 2, 3, 3, 2, 1][Math.floor(ph * 1.5) % 6]) : 1 + (Math.floor(ph * (p.kind === "slug" ? 1.2 : 1.6)) % 2);
+        n =
+          p.kind === "mole"
+            ? p.hits
+              ? 3
+              : [2, 3, 3, 3, 3, 2][Math.floor(ph * 1.2) % 6]
+            : p.kind === "bird" || p.kind === "bug"
+              ? ph % 3.5 < 0.7
+                ? 2
+                : 1
+              : 1 + (Math.floor(ph * 1.2) % 2);
       pestFrame(p.kind, n, at[0], at[1], p.dir || 1);
     }
     // Going away: the last frames, moving off (the bird up and away), fading.
