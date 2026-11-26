@@ -154,6 +154,9 @@
     "tree-walnut": { name: "Ореховое дерево", pic: "t-walnut-1", sc: 1.0, foot: [65, 45], price: 0, fixed: true, tree: "walnut" },
     "tree-pineapple": { name: "Куст ананаса", pic: "t-pineapple-1", sc: 0.95, foot: [60, 35], price: 0, fixed: true, tree: "pineapple" },
     "tree-grape": { name: "Виноградная лоза", pic: "t-grape-1", sc: 1.05, foot: [70, 35], price: 0, fixed: true, tree: "grape" },
+    // A pit for a tree (Vlad, 26.11.2026): bought and placed like a bed, one price; set out it is a bed marked `pit`:
+    // saplings only (beds take seeds only). Drawn for now as a narrow bed, until its own picture comes.
+    pit: { name: "Лунка под дерево", pic: "bed-empty-v3", sc: BED_K, foot: [200, 235], price: 500, fixed: true },
     "order-board": { name: "Доска заказов", pic: "order-board", foot: [70, 30], price: 30, unique: true, opens: "orders", level: 2 },
     // The gardener's dwelling, better with the gardener's glory: one on the plot, a new one replaces the old.
     "home-1": { name: "Палатка", emoji: "⛺", box: "#8a6d3b", foot: [90, 60], price: 0, dwelling: 1, size: [190, 160] },
@@ -237,6 +240,7 @@
     const objects = [],
       ids = STARTERS;
     for (let k = 0; k < 6; k++) objects.push({ kind: "bed", x: BEDS_X + (k % 2) * 330, y: BEDS_Y + Math.floor(k / 2) * 215, crop: null, at: 0 });
+    objects.push({ kind: "bed", pit: true, x: BEDS_X + 660, y: BEDS_Y, crop: null, at: 0 });
     // The camp round them; the player moves all of it as he likes.
     // The buildings stand in a row under the palisade at the top; the beds begin below them, by the top left corner,
     // and the player spreads them right and down as he likes.
@@ -266,6 +270,10 @@
   // objects are dropped, such beds are emptied, the barn gets the new crops, such tasks are let go. Without this one
   // unknown name would stop the game on its first frame.
   function mend() {
+    for (const o of state.objects || []) {
+      if (o.kind && o.kind.startsWith("tree-")) Object.assign(o, { crop: o.kind.slice(5), kind: "bed", pit: true });
+      if (o.kind === "bed" && o.crop && CROPS[o.crop]?.tree) o.pit = true;
+    }
     // The training dummy is the scarecrow now (14.11.2026): the same picture on the same spot.
     for (const o of state.objects || []) if (o.kind === "dummy") o.kind = "scarecrow";
     // No barn since 25.11.2026 (Vlad): the harvest goes straight into the Сборный пункт as fighters, one crop — one
@@ -1320,7 +1328,8 @@
       g.filter = "none";
       g.globalAlpha = alpha;
     }
-    g.drawImage(img, l - M * sx, t - M * sy, img.width * sx, img.height * sy);
+    if (o.kind === "bed" && o.pit) g.drawImage(img, l + bw * 0.2 - M * sx * 0.6, t - M * sy, img.width * sx * 0.6, img.height * sy);
+    else g.drawImage(img, l - M * sx, t - M * sy, img.width * sx, img.height * sy);
     g.restore();
     if (o.kind === "bed" && part !== "box") {
       g.save();
@@ -2324,7 +2333,7 @@
   // ---------- Sowing and gathering ----------
   // Sow one empty bed with a seed of the crop (used up); gather one ripe bed into the barn.
   function sow(b, id) {
-    if (b.crop || !(state.seeds[id] > 0)) return false;
+    if (b.crop || !(state.seeds[id] > 0) || !!CROPS[id].tree !== !!b.pit) return false;
     // One way for all (Vlad, 26.11.2026): a sapling is planted in a bed like a seed; the bed then holds the tree (or
     // bush, or vine) through its 10 harvests; withered, a tap clears the bed.
     if (CROPS[id].tree) {
@@ -2729,8 +2738,8 @@
     showMenu(
       sx,
       sy,
-      `<p>Нажмите на семя — оно посадится на эту грядку. Или ведите его пальцем по пустым грядкам, чтобы засадить сразу несколько</p><div class="seeds">${Object.keys(CROPS)
-        .filter((id) => opened(id))
+      `<p>${menuBed?.pit ? "Нажмите на саженец — в лунке вырастет дерево (10 урожаев)" : "Нажмите на семя — оно посадится на эту грядку. Или ведите его пальцем по пустым грядкам, чтобы засадить сразу несколько"}</p><div class="seeds">${Object.keys(CROPS)
+        .filter((id) => opened(id) && !!CROPS[id].tree === !!menuBed?.pit)
         .map(
           (id) =>
             `<button class="seed${state.seeds[id] > 0 ? "" : " none"}" data-crop="${id}">${faceImg(id)}<b>${state.seeds[id] || 0}</b><small>${clock(CROPS[id].grow * MINUTE)} → ${CROPS[id].yield}</small></button>`,
@@ -3608,7 +3617,7 @@
   // and it is bought and placed; let go over the drawer, or where it does not fit, and it is put back.
   const TEST_KINDS = ["well", "well-pump", "water-tower", "drip-irrigation", "greenhouse", "greenhouse-heated", "orangery", "compost-pit", "compost-yard", "fertilizer-shop", "agro-workshop", "beehive", "apiary", "apiary-large", "scarecrow", "wind-rattle", "falcon-yard", "chicken-coop", "poultry-house", "poultry-farm", "duck-pond", "duck-farm", "dog-kennel", "kennel-yard", "dog-training", "laboratory", "breeding-station", "genetic-lab", "fruit-nursery", "tool-shed", "workshop", "machine-station", "gardener-hut", "gnome-house", "gnome-village", "windmill", "solar-station", "biogas", "site-small", "site-medium", "site-large", "order-board"];
   const SHELVES = [
-    ["Грядки", ["bed"]],
+    ["Грядки", ["bed", "pit"]],
     ["Жилище", ["home-1", "home-2", "home-3", "home-4", "home-5"]],
     ["Постройки", ["order-board", "well", "laboratory", "trade-stall", "greenhouse"]],
     // TEMPORARY (Vlad, 25.11.2026): every new building, free and at any level, to set out and look at.
@@ -3706,6 +3715,8 @@
     paidFor(ghost.kind);
     const o = { kind: ghost.kind, x: ghost.x, y: ghost.y };
     if (o.kind === "bed") Object.assign(o, { crop: null, at: 0 });
+    // A pit set out is a bed for saplings.
+    if (o.kind === "pit") Object.assign(o, { kind: "bed", pit: true, crop: null, at: 0 });
     // A sapling planted: one of the crop's seeds is used, the tree starts growing.
     if (k.tree) state.seeds[k.tree]--, Object.assign(o, { at: state.time, n: 0 });
     // A new dwelling: the old one is gone.
@@ -3806,6 +3817,8 @@
     paidFor(ghost.kind);
     const o = { kind: ghost.kind, x: ghost.x, y: ghost.y };
     if (o.kind === "bed") Object.assign(o, { crop: null, at: 0 });
+    // A pit set out is a bed for saplings.
+    if (o.kind === "pit") Object.assign(o, { kind: "bed", pit: true, crop: null, at: 0 });
     state.objects.push(o);
     save();
     window.Telegram?.WebApp?.HapticFeedback?.impactOccurred?.("medium");
@@ -4052,6 +4065,17 @@
       }
     state.bedsSpread2 = true;
     save();
+  }
+  // A garden with no pit (an older save; the starting peach is a sapling now) gets one by its beds, free.
+  if (!state.objects.some((o) => o.kind === "bed" && o.pit)) {
+    const b0 = beds()[0] || { x: -1500, y: -1240 };
+    search: for (let r = 330; r < 2400; r += 110)
+      for (const [dx, dy] of [[r, 0], [0, r * 0.65], [-r, 0], [r, r * 0.65], [-r, r * 0.65], [0, -r * 0.65]])
+        if (fits({ kind: "bed" }, b0.x + dx, b0.y + dy)) {
+          state.objects.push({ kind: "bed", pit: true, x: b0.x + dx, y: b0.y + dy, crop: null, at: 0 });
+          save();
+          break search;
+        }
   }
   for (const kind of CORE) {
     if (state.objects.some((o) => o.kind === kind)) continue;
