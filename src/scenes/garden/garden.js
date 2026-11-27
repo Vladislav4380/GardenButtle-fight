@@ -524,19 +524,31 @@
   }
 
   // ---------- Pictures ----------
-  const pic = {};
   const ASSET_V = "20261126d"; // raise when pictures are redrawn under the same names
-  for (const name of [...new Set(Object.values(KINDS).filter((k) => k.pic).map((k) => k.pic)), ...Object.keys(CROPS).filter((id) => !CROPS[id].emoji).flatMap((id) => [1, 2, 3].map((n) => `w-${id}-${n}`)), "tile-dirt", "tile-grass", "tile-grass2", "tile-dirt-stones", "tile-path", "tree", "bush-round", "hen", "dog", "duck", "falcon", "falcon-perched", "bed-dry-v3", "bed-watered-v3", "bed-fertilized-v3", "pit-empty", "pit-dry", "pit-watered", "pit-fertilized", "bed-harvested", "pit-harvested", ...[1, 2, 3, 4, 5, 6].map((n) => `bees-${n}`), ...["bug", "bird", "mole", "slug", "weed"].flatMap((k) => [1, 2, 3, 4].map((n) => `pest-${k}-${n}`)), ...Object.values(KINDS).filter((k) => k.tree).flatMap((k) => [1, 2, 3, 4, 5].map((n) => `t-${k.tree}-${n}`))]) {
-    pic[name] = new Image();
-    // A version on the address, so a picture redrawn under the same name is not taken from an old cache; a picture
-    // that fails is asked for once more, then reported (the object is drawn as a plain board meanwhile).
-    pic[name].onerror = function () {
-      if (!this.retried) return (this.retried = true), (this.src = `/assets/garden/obj/${name}.png?v=${ASSET_V}-${Date.now()}`);
-      this.failed = true;
-      console.warn(`[garden] picture not loaded: ${name}`);
-    };
-    pic[name].src = `/assets/garden/obj/${name}.png?v=${ASSET_V}`;
-  }
+  let groundPicturesVersion = 0;
+  const groundPictures = new Set(["tile-dirt", "tile-grass", "tile-grass2", "tile-dirt-stones", "tile-path", "tree", "bush-round", "gate", "palisade"]);
+  // Request an image only when the scene first needs it. Keep the Image so repeated frames share one request.
+  const pic = new Proxy({}, {
+    get(images, name) {
+      if (typeof name !== "string" || name in images) return images[name];
+      const img = new Image();
+      images[name] = img;
+      img.onload = () => {
+        if (groundPictures.has(name)) groundPicturesVersion++;
+      };
+      img.onerror = function () {
+        if (!this.retried) {
+          this.retried = true;
+          this.src = `/assets/garden/obj/${name}.png?v=${ASSET_V}-${Date.now()}`;
+          return;
+        }
+        this.failed = true;
+        console.warn(`[garden] picture not loaded: ${name}`);
+      };
+      img.src = `/assets/garden/obj/${name}.png?v=${ASSET_V}`;
+      return img;
+    },
+  });
   // The basket of the harvest, without the round gold badge it was drawn on (cut by tools/cut-basket.cjs).
   pic["icon-basket"] = new Image();
   pic["icon-basket"].src = "/assets/garden/icon-basket.png";
@@ -567,6 +579,7 @@
     }
     ground = g.createPattern(c, "repeat");
     groundTile = c;
+    groundPicturesVersion++;
   };
   // Each crop's portrait: the standing figure facing the camera, cut from the hero's sprite sheet.
   const face = {},
@@ -1154,6 +1167,7 @@
   function shade(name, tint) {
     const key = name + tint;
     if (tinted[key]) return tinted[key];
+    groundPictures.add(name);
     const img = pic[name];
     if (!img?.complete || !img.naturalWidth) return null;
     if (!tint) return (tinted[key] = img);
@@ -1253,6 +1267,7 @@
   const blots = {};
   function blot(kind) {
     if (blots[kind]) return blots[kind];
+    groundPictures.add(kind);
     const t = pic[kind];
     if (!t?.complete || !t.naturalWidth) return null;
     const S = 256,
@@ -1288,8 +1303,6 @@
       // moved bed does not freeze the screen while the whole view is drawn again.
       if (have.key === chunkKey || builtThisFrame >= 2) return have.c;
     } else if (builtThisFrame >= 2) return null;
-    // Not before every picture of the ground is loaded, or the chunk would be kept without it.
-    if (!ground || ![...new Set(["tile-path", "tile-grass", "tile-grass2", "tile-dirt-stones", ...scenery.map((o) => o.pic)])].every((n) => pic[n].complete && pic[n].naturalWidth)) return null;
     const c = document.createElement("canvas"),
       size = Math.round(CHUNK * GROUND_K);
     c.width = c.height = size;
@@ -1298,7 +1311,8 @@
       wy = iy * CHUNK;
     cg.scale(GROUND_K, GROUND_K);
     cg.translate(-wx, -wy);
-    cg.fillStyle = cg.createPattern(groundTile, "repeat");
+    cg.fillStyle = "#705532";
+    if (groundTile) cg.fillStyle = cg.createPattern(groundTile, "repeat");
     cg.fillRect(wx, wy, CHUNK, CHUNK);
     const draw0 = g;
     g = cg; // the helpers below draw on `g`
@@ -1340,7 +1354,7 @@
     chunkKey = state.objects
       .filter((o) => o.kind === "bed" || KINDS[o.kind].unique)
       .map((o) => `${o.x},${o.y}`)
-      .join("|");
+      .join("|") + `:${groundPicturesVersion}`;
     builtThisFrame = 0;
     const [x0, y0] = toWorld(0, 0),
       [x1, y1] = toWorld(W, H);
