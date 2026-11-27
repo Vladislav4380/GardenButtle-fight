@@ -3060,7 +3060,9 @@
   }
   // ---------- Fruit trees ----------
   const TREE_YIELD = [1, 2, 3, 4, 4, 3, 2, 2, 1, 1];
-  const treeCrop = (o) => o.crop || KINDS[o.kind]?.tree;
+  function treeCrop(o) {
+    return o.crop || KINDS[o.kind]?.tree;
+  }
   function treeLife(o) {
     return 10 * CROPS[treeCrop(o)].grow * MINUTE;
   }
