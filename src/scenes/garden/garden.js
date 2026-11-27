@@ -162,7 +162,7 @@
     // A pit for a tree (Vlad, 26.11.2026): bought and placed like a bed, one price; set out it is a bed marked `pit`:
     // saplings only (beds take seeds only). Its pictures: pit-empty/dry/watered/fertilized (26.11.2026).
     pit: { name: "Лунка под дерево", pic: "pit-empty", sc: BED_K, foot: [200, 235], price: 50, fixed: true },
-    "order-board": { name: "Доска задач", pic: "order-board", foot: [70, 30], price: 30, unique: true, opens: "orders", level: 2 },
+    "order-board": { name: "Доска задач", pic: "order-board", foot: [70, 30], price: 0, unique: true, fixed: true, opens: "orders" },
     // The gardener's dwelling, better with the gardener's glory: one on the plot, a new one replaces the old.
     "home-1": { name: "Палатка", emoji: "⛺", box: "#8a6d3b", foot: [90, 60], price: 0, dwelling: 1, size: [190, 160] },
     "home-2": { name: "Шалаш", emoji: "🛖", box: "#6f5a2e", foot: [100, 70], price: 0, dwelling: 2, size: [210, 180] },
@@ -351,7 +351,6 @@
     for (const [kind, x, y, flip] of [
       ["armory", -1500, -1560],
       ["banner-stand", -880, -1600],
-      ["market-tent", -480, -1560],
       ["spear-rack", -1780, -1300],
       ["shield-rack", -1770, -1050],
       ["scarecrow", -1790, -820],
@@ -375,6 +374,8 @@
   // objects are dropped, such beds are emptied, the barn gets the new crops, such tasks are let go. Without this one
   // unknown name would stop the game on its first frame.
   function mend() {
+    // The Bazaar is a button on the screen now (Vlad, 27.11.2026), not a building on the plot: the old one goes.
+    state.objects = (state.objects || []).filter((o) => o.kind !== "market-tent");
     for (const o of state.objects || [])
       if (o.kind === "bed" && o.pit && o.crop && CROPS[o.crop]?.tree && o.born == null) o.born = (o.at || 0) - (o.n || 0) * CROPS[o.crop].grow * MINUTE;
     state.objects = (state.objects || []).filter((o) => o.kind !== "bed" || o.crop || o.spent);
@@ -3574,7 +3575,8 @@
   // or a building is not moved — «Снести» (half its price back). Selling and razing ask once more: the first tap turns
   // the button into «Точно?», the second does it. A tap anywhere else closes the menu and nothing happens.
   let holdObj = null;
-  const CORE = ["armory", "market-tent"];
+  // Always there, by the Сборный пункт: neither bought, sold, razed nor moved (the task board — Vlad, 27.11.2026).
+  const CORE = ["armory", "order-board"];
   const backPrice = (o) => Math.floor((KINDS[o.kind].price || 0) / 2);
   function pickUp(o) {
     pressAt = null;
@@ -4438,7 +4440,7 @@
   const SHELVES = [
     ["Жилище", ["home-1", "home-2", "home-3", "home-4", "home-5"]],
     // The buildings by their chains, each opening at its level (26.11.2026: every one works, nothing hidden).
-    ["Постройки", ["order-board", "laboratory", "trade-stall"]],
+    ["Постройки", ["laboratory", "trade-stall"]],
     ...["Вода", "Теплицы", "Удобрения", "Опыление", "Защита от птиц", "Защита от жуков", "Защита от слизней", "Защита от кротов", "Семена", "Плодовые", "Инструменты и техника", "Помощники", "Энергия"].map((chain) => [
       chain,
       Object.keys(ABOUT)
@@ -4500,6 +4502,8 @@
     $("#drawer").classList.toggle("open", open);
   }
   $("#drawerTab").onclick = () => toggleDrawer(!($("#drawer").classList.contains("open") && drawerMode === "build"), "build");
+  // The Bazaar: a button by the tasks, top right (no building on the plot).
+  $("#bazaarBtn").onclick = () => (hideMenu(), (aboutKind = null), open(() => bazaarCard()));
   $("#plantTab").onclick = () => toggleDrawer(!($("#drawer").classList.contains("open") && drawerMode === "plant"), "plant");
   // A finger on an item may mean to scroll the list (up or down) or to take the item (sideways, towards the field):
   // it is taken only once it has moved left. The items let the browser do nothing with the finger (touch-action: none),
@@ -5030,10 +5034,21 @@
     state.bedsSpread2 = true;
     save();
   }
+  {
+    const boards = state.objects.filter((o) => o.kind === "order-board"),
+      a = state.objects.find((o) => o.kind === "armory");
+    if (a && boards.length) {
+      const near = boards.sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y))[0];
+      state.objects = state.objects.filter((o) => o.kind !== "order-board" || (o === near && Math.hypot(o.x - a.x, o.y - a.y) < 700));
+    }
+  }
   for (const kind of CORE) {
     if (state.objects.some((o) => o.kind === kind)) continue;
     const a = state.objects.find((o) => CORE.includes(o.kind)) || { x: -1500, y: -1560 };
-    const spots = [[0, 0], [600, 0], [900, 0], [-600, 0], [-300, 300], [600, 280], [300, 300], [0, 330], [1200, 300], [-300, 600], [600, 600], [0, 650]];
+    const spots =
+      kind === "order-board"
+        ? [[300, 10], [-300, 10], [300, 200], [-300, 200], [420, 100], [-420, 100], [0, 230], [500, 260], [-500, 260], [600, 0], [-600, 0]]
+        : [[0, 0], [600, 0], [900, 0], [-600, 0], [-300, 300], [600, 280], [300, 300], [0, 330], [1200, 300], [-300, 600], [600, 600], [0, 650]];
     for (const [dx, dy] of spots)
       if (fits({ kind }, a.x + dx, a.y + dy)) {
         state.objects.push({ kind, x: a.x + dx, y: a.y + dy });
@@ -5067,7 +5082,7 @@
       show(
         `<h3>Пока тебя не было…</h3><p>Прошло ${hours}.</p><ul class="away">${line(a.water, `Водонос полил грядок: ${a.water}`)}${line(a.weed, `Полольщик вырвал сорняков: ${a.weed}`)}${line(a.pest, `Сторож прогнал вредителей: ${a.pest}`)}${line(
           a.pestsLeft,
-          `На грядках вредители: ${a.pestsLeft} — прогоните (или наймите сторожа на Базаре)`,
+          `На грядках вредители: ${a.pestsLeft} — прогоните (или поставьте чучело, курятник, будку, пруд)`,
         )}${line(a.weedsLeft, `Выросли сорняки: ${a.weedsLeft} — проведите по ним пальцем`)}</ul>${state.bag.gold ? `<p>В мешочке у Сборного пункта 💰 ${state.bag.gold} золота — нажмите на него.</p>` : ""}`,
       ),
     );
