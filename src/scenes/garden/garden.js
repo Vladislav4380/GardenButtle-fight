@@ -24,7 +24,8 @@
     corn: { name: "Кукуруза", words: "стрелок · зерно", grow: 90, yield: 5, seed: 150, boost: 2 },
     // The other heroes of the battle: opened only in the laboratory (locked). Time and yield follow the same rule:
     // about as many fighters an hour as any other crop. No growing pictures yet: drawn as their mark (emoji).
-    pepper: { name: "Перец", words: "стрелок · плод", grow: 30, yield: 3, seed: 90, boost: 1, locked: true }, // growing pictures drawn 26.11.2026
+    // The sixth starting crop (27.11.2026, in the peach's place: a battle hero of the tomato > carrot > pepper ring).
+    pepper: { name: "Перец", words: "стрелок · плод", grow: 30, yield: 3, seed: 90, boost: 1 }, // growing pictures drawn 26.11.2026
     beet: { name: "Свёкла", words: "боец · корнеплод", grow: 20, yield: 2, seed: 70, boost: 1, locked: true }, // growing pictures: sheet 20
     zucchini: { name: "Кабачок", words: "страж · плод", grow: 45, yield: 3, seed: 110, boost: 1, locked: true }, // growing pictures drawn 26.11.2026
     walnut: { name: "Орех", words: "страж · зерно", grow: 90, yield: 5, seed: 150, boost: 2, locked: true, emoji: "🌰", tree: true },
@@ -358,8 +359,8 @@
       ["hay-sacks", -720, -1050],
     ])
       objects.push({ kind, x, y, flip: !!flip });
-    // The keeper's chest: a seed of each starting vegetable, and one more of the quickest (the tomato).
-    return { scale: 10, gold: START_GOLD, seeds: Object.fromEntries(ids.map((id) => [id, id === "tomato" ? 2 : 1])), barn: {}, objects, time: 0, real: Date.now(), speed: 1, xp: 0, level: 1, quests: [], tut: 1, newbie: true };
+    // The keeper's chest: a seed of each of the six starting vegetables.
+    return { scale: 10, gold: START_GOLD, seeds: Object.fromEntries(ids.map((id) => [id, 1])), barn: {}, objects, time: 0, real: Date.now(), speed: 1, xp: 0, level: 1, quests: [], tut: 1, newbie: true, pepperGiven: true };
   }
   let state;
   try {
@@ -374,6 +375,8 @@
   // objects are dropped, such beds are emptied, the barn gets the new crops, such tasks are let go. Without this one
   // unknown name would stop the game on its first frame.
   function mend() {
+    // The pepper became a starting crop (27.11.2026): a garden below level 5 gets its seed once.
+    if (!state.pepperGiven && (state.level || 1) < 5) (state.pepperGiven = true), (state.seeds ||= {}), (state.seeds.pepper = (state.seeds.pepper || 0) + 1);
     // The Bazaar is a button on the screen now (Vlad, 27.11.2026), not a building on the plot: the old one goes.
     state.objects = (state.objects || []).filter((o) => o.kind !== "market-tent");
     for (const o of state.objects || [])
@@ -660,20 +663,20 @@
   // pulls weeds, the orchard gardener (with the first tree) tends the trees; the others go about their buildings.
   // All drawn with the one gnome picture and their job's icon until each has his own sheet.
   const GNOMES = {
-    water: { name: "Водонос", emoji: "💧", chain: "Вода" },
-    tech: { name: "Техник", emoji: "🔧", kinds: ["drip-irrigation"] },
-    greens: { name: "Тепличник", emoji: "🪴", chain: "Теплицы" },
-    compost: { name: "Компостёр", emoji: "♻️", chain: "Удобрения" },
-    bees: { name: "Пасечник", emoji: "🐝", chain: "Опыление" },
-    guard: { name: "Сторож", emoji: "🛡️", chain: "Защита от птиц" },
-    hens: { name: "Птичник", emoji: "🐔", chain: "Защита от жуков" },
-    ducks: { name: "Утятник", emoji: "🦆", chain: "Защита от слизней" },
-    dogs: { name: "Псарь", emoji: "🐕", chain: "Защита от кротов" },
-    lab: { name: "Лаборант", emoji: "🧪", chain: "Семена" },
-    orchard: { name: "Садовник", emoji: "🍑", chain: "Плодовые" },
-    mech: { name: "Механик", emoji: "🔩", chain: "Инструменты и техника" },
-    power: { name: "Энергетик", emoji: "⚡", chain: "Энергия" },
-    weed: { name: "Полольщик", emoji: "🌿", kinds: ["gardener-hut"] },
+    water: { name: "Водонос", emoji: "💧", does: "поливает грядки", chain: "Вода" },
+    tech: { name: "Техник", emoji: "🔧", does: "следит за капельным поливом", kinds: ["drip-irrigation"] },
+    greens: { name: "Тепличник", emoji: "🪴", does: "сажает рассаду и смотрит за теплицами", chain: "Теплицы" },
+    compost: { name: "Компостёр", emoji: "♻️", does: "подсыпает компост на грядки", chain: "Удобрения" },
+    bees: { name: "Пасечник", emoji: "🐝", does: "ухаживает за ульями", chain: "Опыление" },
+    guard: { name: "Сторож", emoji: "🛡️", does: "прогоняет вредителей с грядок", chain: "Защита от птиц" },
+    hens: { name: "Птичник", emoji: "🐔", does: "кормит кур", chain: "Защита от жуков" },
+    ducks: { name: "Утятник", emoji: "🦆", does: "смотрит за утками", chain: "Защита от слизней" },
+    dogs: { name: "Псарь", emoji: "🐕", does: "водит собак", chain: "Защита от кротов" },
+    lab: { name: "Лаборант", emoji: "🧪", does: "работает в лаборатории", chain: "Семена" },
+    orchard: { name: "Садовник", emoji: "🍑", does: "ухаживает за деревьями", chain: "Плодовые" },
+    mech: { name: "Механик", emoji: "🔩", does: "чинит инструменты и машины", chain: "Инструменты и техника" },
+    power: { name: "Энергетик", emoji: "⚡", does: "следит за энергией", chain: "Энергия" },
+    weed: { name: "Полольщик", emoji: "🌿", does: "вырывает сорняки", kinds: ["gardener-hut"] },
   };
   const roleOfKind = (kind) =>
     Object.keys(GNOMES).find((r) => GNOMES[r].kinds?.includes(kind)) ||
@@ -707,7 +710,9 @@
   const avatar = walker(keeperSheet, [-1500, -1450], 150),
     walkers = [avatar];
   // Gnomes come and go with their buildings (looked at once a second); one's home is by the first of his buildings.
+  let gnomesSeen = false; // after the first look, a gnome coming is told
   function syncGnomes() {
+    setTimeout(() => (gnomesSeen = true), 0);
     pace = {
       work: Math.max(1, ...state.objects.filter((o) => fx(o).work && works(o)).map((o) => fx(o).work)),
       gnomes: Math.max(1, ...state.objects.filter((o) => fx(o).gnomes).map((o) => fx(o).gnomes)),
@@ -724,6 +729,7 @@
         w.role = role;
         w.rest = -Math.random() * 3;
         walkers.push(w);
+        if (gnomesSeen) say(`От постройки «${KINDS[list[0].kind].name}» пришёл гном — ${GNOMES[role].name}: он ${GNOMES[role].does}.`);
       }
       w.home = home;
       w.places = list;
@@ -990,6 +996,25 @@
       state.bag.pest++;
     }
   }
+  // A walker under a screen point (his body above his feet).
+  function walkerAt(sx, sy) {
+    let best = null,
+      bd = Infinity;
+    for (const w of walkers) {
+      const [x, y] = toScreen(w.x, w.y - w.height * 0.45),
+        d = Math.hypot(sx - x, sy - y);
+      if (d < Math.max(26, w.height * 0.4 * cam.zoom) && d < bd) (bd = d), (best = w);
+    }
+    return best;
+  }
+  function walkerText(w) {
+    if (!w.role) return "Огородник — это вы: сажает и собирает урожай, за которым вы его посылаете.";
+    const g = GNOMES[w.role],
+      home = w.places?.[0] ? KINDS[w.places[0].kind].name : "",
+      now = w.doing ? (w.doing.visit ? "работает у постройки" : w.doing.target ? "прогоняет вредителя" : "работает на грядке") : w.walking ? "идёт" : "отдыхает";
+    return `${g.name}${home ? ` (от постройки «${home}»)` : ""}: ${g.does}. Сейчас ${now}.`;
+  }
+  let hoverW = null;
   function drawWalker(w) {
     const s = sheets[w.sheet];
     if (!s) return;
@@ -1017,6 +1042,20 @@
     g.fill();
     g.drawImage(img, col * sheet.cell.w, sheet.rows.indexOf(row) * sheet.cell.h, sheet.cell.w, sheet.cell.h, -sheet.feet.x * k, -sheet.feet.y * k, cw, ch);
     g.restore();
+    if (hoverW === w) {
+      const t = w.role ? GNOMES[w.role].name : "Огородник";
+      g.font = "800 26px system-ui";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      const tw = g.measureText(t).width + 24,
+        y = w.y - w.height - 26;
+      g.fillStyle = "#1a130be0";
+      g.beginPath();
+      g.roundRect?.(w.x - tw / 2, y - 18, tw, 36, 14);
+      g.fill();
+      g.fillStyle = "#ffe9a8";
+      g.fillText(t, w.x, y);
+    }
   }
 
   // ---------- The world: its bounds, the forest round it, grass and wild plants on the ground ----------
@@ -3476,6 +3515,7 @@
     if (e.pointerType !== "mouse" || e.buttons) return;
     const p = local(e),
       o = objectAt(p.x, p.y);
+    hoverW = walkerAt(p.x, p.y);
     if (o && KINDS[o.kind].fixed && o.kind !== "bed") (nameOf.o = o), (nameOf.until = performance.now() + 600);
     canvas.style.cursor = o && KINDS[o.kind].opens ? "pointer" : "";
   });
@@ -3537,6 +3577,9 @@
       return;
     }
     if (bagUnder(sx, sy)) return emptyBag();
+    // A gnome (or the gardener): who he is, where from, what he does.
+    const wk = walkerAt(sx, sy);
+    if (wk) return (hoverW = wk), setTimeout(() => hoverW === wk && (hoverW = null), 3000), say(walkerText(wk));
     const pest = pestUnder(sx, sy);
     if (pest) return hitPest(pest);
     if (weedUnder(sx, sy)) return say("Сорняк: проведите по нему пальцем, чтобы вырвать.");
@@ -3873,6 +3916,10 @@
     if (k.falcons) nums.push(`Соколов: ${k.falcons}`);
 
     if (k.slots) nums.push(`Грядок внутри: ${k.slots}`, `растёт быстрее в ${String(k.speed).replace(".", ",")} раза`);
+    {
+      const role = roleOfKind(o.kind);
+      if (role && GNOME_SHEETS.includes(role)) nums.push(`Гном: ${GNOMES[role].name} — ${GNOMES[role].does}`);
+    }
     const e = fx(o),
       reach = (r) => (r >= 1e9 ? "по всему огороду" : `на ${Math.round(r / 270)} грядки вокруг`);
     const E0 = EFFECTS[o.kind] || {},
@@ -5070,7 +5117,7 @@
     open(() =>
       show(
         `<div class="keeper"><img src="/assets/ui/avatars/${face}-preview.webp" alt=""><div><h3>Добро пожаловать в огород${p?.name ? `, ${p.name}` : ""}!</h3>
-        <p>Вот мой сундук: семена пяти овощей и ещё одно семя помидора — он растёт быстрее всех. Посади их — первый урожай созреет быстро. Урожай сразу станет бойцами в Сборном пункте — и в бой!</p>
+        <p>Вот мой сундук: в нём по семени шести овощей. Посади их — первый урожай созреет быстро. Урожай сразу станет бойцами в Сборном пункте — и в бой!</p>
         <p class="seedsline">${STARTERS.map((id) => faceImg(id)).join("")}</p></div></div>`,
       ),
     );
