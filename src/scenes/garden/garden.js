@@ -4665,6 +4665,19 @@
     if (k.dwelling && k.dwelling <= homeStanding()) return "у вас дом не хуже";
     return null;
   }
+  // One seed bought for a planting (from the game's shop, as on the Bazaar; counts as a purchase), and given back.
+  function buySeed(id) {
+    if (state.gold < CROPS[id].seed) return say("Не хватает золота."), false;
+    state.gold -= CROPS[id].seed;
+    state.seeds[id] = (state.seeds[id] || 0) + 1;
+    bump("buy");
+    return true;
+  }
+  function unbuySeed(id) {
+    state.gold += CROPS[id].seed;
+    state.seeds[id] = Math.max(0, (state.seeds[id] || 0) - 1);
+    lvl().buy = Math.max(0, lvl().buy - 1);
+  }
   // «1 семя», «2 семени», «5 семян» (a tree: «1 саженец», «2 саженца», «5 саженцев»).
   function seedsWord(n, tree) {
     const f = n % 10 === 1 && n % 100 !== 11 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 1 : 2;
@@ -4679,12 +4692,11 @@
         row = (id) => {
           const c = CROPS[id],
             have = state.seeds[id] || 0;
-          return `<div class="item${have > 0 ? "" : " poor"}" data-kind="crop:${id}">${faceImg(id)}<span>${c.name}<br><small>${
+          return `<div class="item${have > 0 || state.gold >= c.seed ? "" : " poor"}" data-kind="crop:${id}">${faceImg(id)}<span>${c.name}<br><small>${
             c.tree ? `живёт ${mins(c.grow * 10)}, плоды каждые ${mins(c.grow)} (1–4 бойца)` : `Урожай: ${fighters(c.yield)} · растёт ${mins(c.grow)}`
           }</small></span>${
-            have > 0
-              ? `<b class="stock">У вас ${seedsWord(have, c.tree)}</b>`
-              : `<b class="stock">Нет ${c.tree ? "саженцев" : "семян"}</b><button class="buyseed" data-buyseed="${id}" ${state.gold < c.seed ? "disabled" : ""}>Купить · ${c.seed} 🪙</button>`
+            // No seed: drag it all the same — one is bought when it is planted (Vlad, 27.11.2026).
+            have > 0 ? `<b class="stock">У вас ${seedsWord(have, c.tree)}</b>` : state.gold >= c.seed ? `<b class="stock">🪙 ${c.seed}</b>` : `<b class="stock">Нужно 🪙${c.seed}</b>`
           }</div>`;
         };
       const lockedRow = (id) => {
@@ -4784,9 +4796,10 @@
       maybe = null;
       if (kind.startsWith("crop:")) {
         crop = kind.slice(5);
-        if (!(state.seeds[crop] > 0)) return say(`Нет ${CROPS[crop].tree ? "саженцев" : "семян"}: ${CROPS[crop].name.toLowerCase()}. Купите на Базаре.`);
+        const buy = !(state.seeds[crop] > 0);
+        if (buy && state.gold < CROPS[crop].seed) return say(`Не хватает золота на ${CROPS[crop].tree ? "саженец" : "семя"}: нужно ${CROPS[crop].seed}.`);
         carry = { id: e.pointerId, kind: CROPS[crop].tree ? "pit" : "bed", crop };
-        ghost = { kind: carry.kind, x: 0, y: 0, fromDrawer: true, crop };
+        ghost = { kind: carry.kind, x: 0, y: 0, fromDrawer: true, crop, buy };
         $("#drawer").classList.remove("open");
         return say("Отпустите на свободном месте. Передумали — отпустите у правого края.");
       }
@@ -4831,9 +4844,11 @@
     if (ghost.crop) {
       const on = ghost.onBed || emptyBedAt(ghost.x, ghost.y);
       if (on && !on.crop) {
-        const crop = ghost.crop;
+        const crop = ghost.crop,
+          buy = ghost.buy;
         ghost = null;
-        if (!sow(on, crop)) return say(on.pit ? "В лунку — только деревья и кусты." : "На грядку — только овощи. Деревья и кусты — в лунку или на свободное место.");
+        if (buy && !buySeed(crop)) return;
+        if (!sow(on, crop)) return buy && unbuySeed(crop), say(on.pit ? "В лунку — только деревья и кусты." : "На грядку — только овощи. Деревья и кусты — в лунку или на свободное место.");
         save();
         renderDrawer();
         window.Telegram?.WebApp?.HapticFeedback?.impactOccurred?.("medium");
@@ -4846,6 +4861,7 @@
     }
     // A crop put down: a bed (or a pit) sown with it on the spot; one seed or sapling spent, nothing else.
     if (ghost.crop) {
+      if (ghost.buy && !buySeed(ghost.crop)) return (ghost = null);
       const b = { kind: "bed", pit: !!CROPS[ghost.crop].tree, x: ghost.x, y: ghost.y, crop: null, at: 0 };
       state.objects.push(b);
       sow(b, ghost.crop);
