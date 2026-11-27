@@ -3839,7 +3839,7 @@
         id = ids.sort((a, b) => (state.seeds[a] || 0) - (state.seeds[b] || 0))[0];
       if (id) (state.seeds[id] = (state.seeds[id] || 0) + 3), gifts.push(`+3 семени: ${CROPS[id].name.toLowerCase()}`);
     }
-    const opened = Object.entries(KINDS)
+    const openedKinds = Object.entries(KINDS)
       .filter(([, k]) => k.level === level)
       .map(([, k]) => k.name);
     // The order board is put up by itself when it opens (it is the first thing of level 2).
@@ -3857,7 +3857,7 @@
     setTimeout(() => open(() =>
       show(
         `<h3>⭐ Уровень огорода ${level}!</h3><p>Подарок: ${gifts.join(", ")}.</p>${
-          opened.length ? `<p>Открыто: <b>${opened.join(", ")}</b>.</p>` : ""
+          openedKinds.length ? `<p>Открыто: <b>${openedKinds.join(", ")}</b>.</p>` : ""
         }${nextOpen(level)}`,
       ),
     ), 60);
@@ -4177,11 +4177,13 @@
         .join("")
               : bazaarTab === "fighters"
                 ? `<p>Готовые бойцы от Базара — сразу в Сборный пункт. Дороже, чем вырастить самому.</p>` +
-                  STARTERS.map(
-                    (id) =>
-                      `<div class="row">${faceImg(id)}<div class="what"><b>${CROPS[id].name}</b><small>${CROPS[id].words} · в Сборном пункте ${state.barn[id] || 0}</small></div>
-        <button class="buy" data-do="buyf" data-arg="${id}" ${state.gold < buyFighterPrice(id) ? "disabled" : ""}>${goldTag(buyFighterPrice(id))}</button></div>`,
-                  ).join("")
+                  Object.keys(CROPS)
+                    .map(
+                      (id) =>
+                        `<div class="row">${faceImg(id)}<div class="what"><b>${CROPS[id].name}</b><small>${CROPS[id].words} · в Сборном пункте ${state.barn[id] || 0}</small></div>
+        ${state.gold < buyFighterPrice(id) ? `<button class="buy" disabled>Нужно ${buyFighterPrice(id)}</button>` : `<button class="buy" data-do="buyf" data-arg="${id}">${goldTag(buyFighterPrice(id))}</button>`}</div>`,
+                    )
+                    .join("")
                 : bazaarTab === "sell"
                   ? `<p>Скупщик берёт бойцов сразу, по своей твёрдой цене. Хотите дороже — выставьте их на продажу во вкладке «Заявки»: покупатель найдётся не сразу.</p>` +
                     `<h4>Бойцы</h4>` +
@@ -4649,6 +4651,16 @@
     ["Декор", ["crates-barrels", "barrels", "hay-sacks", "rocks-big", "rocks-small", "rock-moss", "bush", "bush-berries", "bush-white", "bush-yellow", "fern", "fern2", "stump", "logs"]],
   ];
   const BUSHES = ["grape", "pineapple"];
+  // Why a building cannot be bought now (null — it can; the gold is checked when it is put down).
+  function buildBlock(kind) {
+    const k = KINDS[kind];
+    if (!TEST && k.level > state.level) return `с ${k.level} уровня`;
+    if (k.unique && state.objects.some((o) => o.kind === kind)) return "уже стоит";
+    if (k.max && state.objects.filter((o) => o.kind === kind).length >= k.max) return `не больше ${k.max}`;
+    if (k.dwelling && k.dwelling > homeAllowed()) return "нужно больше славы садовника";
+    if (k.dwelling && k.dwelling <= homeStanding()) return "у вас дом не хуже";
+    return null;
+  }
   // «1 семя», «2 семени», «5 семян» (a tree: «1 саженец», «2 саженца», «5 саженцев»).
   function seedsWord(n, tree) {
     const f = n % 10 === 1 && n % 100 !== 11 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 1 : 2;
@@ -4694,16 +4706,14 @@
       ([title, kinds]) =>
         `<h5>${title}</h5>` +
         kinds
-          // A building that stands one at a time is offered only while there is none.
-          .filter((kind) => !KINDS[kind].unique || !state.objects.some((o) => o.kind === kind))
-          .filter((kind) => !KINDS[kind].max || state.objects.filter((o) => o.kind === kind).length < KINDS[kind].max)
-          .filter((kind) => !KINDS[kind].dwelling || (KINDS[kind].dwelling === homeAllowed() && KINDS[kind].dwelling > homeStanding()))
-          .filter((kind) => !KINDS[kind].tree || opened(KINDS[kind].tree))
+          // Everything in sight (Vlad, 27.11.2026: the player sees all, even what he cannot have yet).
+          .filter((kind) => !KINDS[kind].tree)
           .map((kind) => {
             const k = KINDS[kind],
-              locked = !TEST && k.level > state.level;
-            const price = priceOf(kind);
-            return `<div class="item${state.gold < price || locked ? " poor" : ""}" data-kind="${kind}">${k.emoji ? `<i class="emo">${k.emoji}</i>` : `<img src="/assets/garden/obj/${k.pic}.png" alt="">`}<span>${k.name}${locked ? `<br>с ${k.level} уровня` : ""}</span><b>${k.tree ? `саженцев ${state.seeds[k.tree] || 0}` : price || "даром"}</b></div>`;
+              price = priceOf(kind),
+              why = buildBlock(kind),
+              power = (EFFECTS[kind] || {}).power;
+            return `<div class="item${state.gold < price || why ? " poor" : ""}" data-kind="${kind}">${k.emoji ? `<i class="emo">${k.emoji}</i>` : `<img src="/assets/garden/obj/${k.pic}.png" alt="">`}<span>${why ? "🔒 " : ""}${k.name}${why ? `<br><small>${why}</small>` : power ? `<br><small>нужно ⚡${power}</small>` : ""}</span><b>${price || "даром"}</b></div>`;
           })
           .join(""),
     ).join("");
@@ -4775,6 +4785,10 @@
         ghost = { kind: carry.kind, x: 0, y: 0, fromDrawer: true, crop };
         $("#drawer").classList.remove("open");
         return say("Отпустите на свободном месте. Передумали — отпустите у правого края.");
+      }
+      {
+        const why = buildBlock(kind);
+        if (why && !(!TEST && KINDS[kind].level > state.level)) return say(`${KINDS[kind].name}: ${why}.`);
       }
       if (!TEST && KINDS[kind].level > state.level) return say(`${KINDS[kind].name} откроется с ${KINDS[kind].level} уровня огорода.`);
       if (state.gold < priceOf(kind)) return say(`Не хватает золота: ${KINDS[kind].name.toLowerCase()} стоит ${priceOf(kind)}.`);
