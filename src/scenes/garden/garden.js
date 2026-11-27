@@ -477,6 +477,7 @@
       b.fast = true;
     }
     state.items[kind]--;
+    bump("fert");
     return true;
   }
   // Watering: a watered bed grows 1.25 times faster for the rest of its time (once a sowing): what is left shrinks.
@@ -921,6 +922,16 @@
   }
   // A gnome goes to one of his buildings and works there a while, facing it.
   function visit(w) {
+    // Idle, no gnome stands frozen (Vlad, 27.11.2026): often he walks a round among the sown beds (the watchman
+    // patrols them, the water carrier and the compost worker look them over, the beekeeper goes by the flowering
+    // ones), or about his building; only now and then he goes back to it.
+    const sown = beds().filter((b) => b.crop),
+      roam = ["guard", "water", "compost", "weed", "bees", "hens", "ducks", "dogs", "orchard"].includes(w.role);
+    if (roam && sown.length && Math.random() < 0.6) {
+      const b = sown[Math.floor(Math.random() * sown.length)];
+      return w.jobs.push({ stroll: [b.x + (Math.random() - 0.5) * 260, b.y + 30 + Math.random() * 40] });
+    }
+    if (Math.random() < 0.35) return w.jobs.push({ stroll: [w.home[0] + (Math.random() - 0.5) * 500, w.home[1] + (Math.random() - 0.5) * 300] });
     const list = (w.places || []).filter((o) => !isTree(o)),
       o = list[Math.floor(Math.random() * list.length)];
     if (!o) return w.jobs.push({ stroll: [w.home[0] + (Math.random() - 0.5) * 300, w.home[1] + (Math.random() - 0.5) * 200] });
@@ -2823,6 +2834,7 @@
     if (p.hits < k.taps) return say(`${k.name}: ещё ${k.taps - p.hits}! Быстрее, пока не спрятался.`);
     pestLeaves(p);
     state.pests.splice(state.pests.indexOf(p), 1);
+    bump("pests");
     const gold = k.gold[0] + Math.floor(Math.random() * (k.gold[1] - k.gold[0] + 1)),
       b = beds().find((q) => bedKey(q) === p.bed);
     state.gold += gold;
@@ -2960,12 +2972,14 @@
     if (CROPS[id].tree) {
       job(b);
       state.seeds[id]--;
+      bump("sow");
       Object.assign(b, { crop: id, at: state.time, born: state.time, n: 0, quick: false, wet: false, boost: 0, fast: false });
       gain(4, "sow", id);
       return true;
     }
     job(b);
     state.seeds[id]--;
+    bump("sow");
     b.crop = id;
     b.at = state.time;
     b.quick = !!state.tut;
@@ -2989,7 +3003,8 @@
       twin = Math.random() < chance,
       n = Math.max(1, (tree ? TREE_YIELD[Math.min(9, Math.floor(treeAge(b) / (CROPS[b.crop].grow * MINUTE)))] : CROPS[b.crop].yield + (b.boost || 0)) + (twin ? 1 : 0) + bees - poor);
     gloryHarvest(b.crop, n);
-    (state.lvlDone ||= { orders: 0, harvest: 0 }).harvest += n;
+    bump("harvest", n);
+    lvl().crops[b.crop] = (lvl().crops[b.crop] || 0) + n;
     if (twin) say(`Мутация! Урожай больше: ${CROPS[b.crop].name.toLowerCase()} +1.`);
     // Straight into the Сборный пункт: one crop — one fighter (25.11.2026, no barn).
     state.barn[b.crop] = (state.barn[b.crop] || 0) + n;
@@ -3098,6 +3113,7 @@
   function sowSlot(o, sl, id) {
     if (sl.crop || !(state.seeds[id] > 0)) return false;
     state.seeds[id]--;
+    bump("sow");
     sl.crop = id;
     sl.quick = false;
     sl.at = state.time - CROPS[id].grow * MINUTE * (1 - 1 / (works(o) ? KINDS[o.kind].speed : KINDS.greenhouse.speed));
@@ -3698,27 +3714,55 @@
   //   harvest: N   — N fighters gathered at this level.
   // Built or upgraded already — the task is done at once. The table is docs/Задачи по уровням.md, to tune.
   const LEVEL_TASKS = {
-    1: [{ harvest: 6 }],
-    2: [{ build: "well" }, { build: "chicken-coop" }, { orders: 1 }],
-    3: [{ build: "dog-kennel" }, { build: "compost-pit" }, { beds: 8 }],
-    4: [{ build: "duck-pond" }, { build: "windmill" }, { build: "beehive" }],
-    5: [{ up: "well-pump" }, { build: "greenhouse" }, { orders: 2 }],
-    6: [{ up: "poultry-house" }, { up: "compost-yard" }, { up: "wind-rattle" }],
-    7: [{ up: "kennel-yard" }, { build: "solar-station" }, { up: "apiary" }],
-    8: [{ up: "duck-farm" }, { up: "water-tower" }, { beds: 14 }],
-    9: [{ up: "falcon-yard" }, { orders: 3 }, { harvest: 60 }],
-    10: [{ up: "poultry-farm" }, { build: "biogas" }, { up: "fertilizer-shop" }],
-    11: [{ up: "dog-training" }, { up: "greenhouse-heated" }, { orders: 3 }],
-    12: [{ up: "apiary-large" }, { up: "drip-irrigation" }, { beds: 20 }],
-    13: [{ up: "orangery" }, { up: "agro-workshop" }, { harvest: 120 }],
-    14: [{ up: "workshop" }, { build: "gnome-house" }, { orders: 4 }],
-    15: [{ up: "machine-station" }, { build: "genetic-lab" }, { beds: 24 }],
-    16: [{ build: "gnome-village" }, { orders: 4 }, { harvest: 200 }],
-    17: [{ beds: 28 }, { orders: 5 }, { harvest: 250 }],
-    18: [{ beds: 30 }, { orders: 5 }, { harvest: 300 }],
-    19: [{ beds: 32 }, { orders: 6 }, { harvest: 350 }],
-    20: [{ beds: 34 }, { orders: 6 }, { harvest: 400 }],
+    1: [{sow: 15}, {harvest: 40}, {harvest: 7, crop: "tomato"}, {beds: 7}, {battles: 3}, {wins: 1}, {orders: 2}, {sell: 3}, {buy: 2}],
+    2: [{build: "well"}, {build: "chicken-coop"}, {build: "compost-pit"}, {sow: 25}, {harvest: 70}, {harvest: 10, crop: "carrot"}, {beds: 8}, {battles: 4}, {wins: 2}, {orders: 3}, {sell: 4}, {buy: 3}],
+    3: [{build: "dog-kennel"}, {build: "beehive"}, {build: "laboratory"}, {sow: 25}, {harvest: 80}, {harvest: 15, crop: "potato"}, {beds: 9}, {battles: 4}, {wins: 2}, {orders: 3}, {sell: 4}, {buy: 3}],
+    4: [{build: "duck-pond"}, {build: "windmill"}, {build: "greenhouse"}, {sow: 30}, {harvest: 90}, {harvest: 15, crop: "onion"}, {beds: 10}, {battles: 4}, {wins: 2}, {orders: 3}, {sell: 4}, {buy: 3}],
+    5: [{up: "well-pump"}, {build: "gardener-hut"}, {build: "fruit-nursery"}, {sow: 30}, {harvest: 95}, {harvest: 15, crop: "corn"}, {beds: 11}, {battles: 4}, {wins: 2}, {orders: 3}, {sell: 4}, {buy: 3}],
+    6: [{up: "poultry-house"}, {up: "compost-yard"}, {up: "wind-rattle"}, {sow: 40}, {harvest: 110}, {harvest: 20, crop: "pepper"}, {beds: 12}, {battles: 4}, {wins: 2}, {orders: 3}, {sell: 5}, {buy: 3}],
+    7: [{up: "kennel-yard"}, {build: "solar-station"}, {up: "apiary"}, {sow: 45}, {harvest: 130}, {harvest: 20, crop: "tomato"}, {beds: 13}, {battles: 5}, {wins: 2}, {orders: 3}, {sell: 5}, {buy: 3}],
+    8: [{up: "duck-farm"}, {up: "water-tower"}, {build: "workshop"}, {sow: 50}, {harvest: 150}, {harvest: 25, crop: "carrot"}, {beds: 14}, {battles: 5}, {wins: 3}, {orders: 3}, {sell: 5}, {buy: 4}],
+    9: [{up: "falcon-yard"}, {build: "gnome-house"}, {build: "tool-shed"}, {sow: 60}, {harvest: 180}, {harvest: 30, crop: "potato"}, {beds: 15}, {battles: 6}, {wins: 3}, {orders: 4}, {sell: 6}, {buy: 4}],
+    10: [{up: "poultry-farm"}, {build: "biogas"}, {up: "fertilizer-shop"}, {sow: 65}, {harvest: 200}, {harvest: 35, crop: "onion"}, {beds: 16}, {battles: 6}, {wins: 3}, {orders: 4}, {sell: 6}, {buy: 4}],
+    11: [{up: "dog-training"}, {up: "greenhouse-heated"}, {build: "breeding-station"}, {sow: 75}, {harvest: 220}, {harvest: 40, crop: "corn"}, {beds: 17}, {battles: 6}, {wins: 3}, {orders: 4}, {sell: 7}, {buy: 4}],
+    12: [{up: "apiary-large"}, {up: "drip-irrigation"}, {build: "trade-stall"}, {sow: 80}, {harvest: 240}, {harvest: 40, crop: "pepper"}, {beds: 18}, {battles: 6}, {wins: 3}, {orders: 4}, {sell: 7}, {buy: 5}],
+    13: [{up: "orangery"}, {up: "agro-workshop"}, {build: "gnome-village"}, {sow: 90}, {harvest: 270}, {harvest: 45, crop: "tomato"}, {beds: 19}, {battles: 7}, {wins: 3}, {orders: 4}, {sell: 7}, {buy: 5}],
+    14: [{up: "machine-station"}, {build: "genetic-lab"}, {sow: 100}, {harvest: 290}, {harvest: 50, crop: "carrot"}, {beds: 20}, {battles: 7}, {wins: 4}, {orders: 4}, {sell: 8}, {buy: 5}, {pests: 4}],
+    15: [{build: "windmill", n: 2}, {sow: 110}, {harvest: 320}, {harvest: 55, crop: "potato"}, {beds: 21}, {battles: 7}, {wins: 4}, {orders: 5}, {sell: 8}, {buy: 5}, {pests: 4}, {fert: 4}],
+    16: [{build: "well", n: 2}, {sow: 120}, {harvest: 360}, {harvest: 60, crop: "onion"}, {beds: 22}, {battles: 8}, {wins: 4}, {orders: 5}, {sell: 8}, {buy: 6}, {pests: 4}, {fert: 4}],
+    17: [{build: "compost-pit", n: 2}, {sow: 130}, {harvest: 390}, {harvest: 65, crop: "corn"}, {beds: 23}, {battles: 8}, {wins: 4}, {orders: 5}, {sell: 9}, {buy: 6}, {pests: 4}, {fert: 4}],
+    18: [{build: "beehive", n: 2}, {sow: 140}, {harvest: 420}, {harvest: 75, crop: "pepper"}, {beds: 24}, {battles: 8}, {wins: 4}, {orders: 5}, {sell: 9}, {buy: 6}, {pests: 4}, {fert: 4}],
+    19: [{build: "solar-station", n: 2}, {sow: 150}, {harvest: 460}, {harvest: 80, crop: "tomato"}, {beds: 25}, {battles: 9}, {wins: 4}, {orders: 5}, {sell: 9}, {buy: 6}, {pests: 5}, {fert: 5}],
+    20: [{build: "chicken-coop", n: 2}, {sow: 160}, {harvest: 490}, {harvest: 85, crop: "carrot"}, {beds: 26}, {battles: 9}, {wins: 4}, {orders: 6}, {sell: 10}, {buy: 6}, {pests: 5}, {fert: 5}],
+    21: [{build: "dog-kennel", n: 2}, {sow: 170}, {harvest: 520}, {harvest: 90, crop: "potato"}, {beds: 27}, {battles: 9}, {wins: 5}, {orders: 6}, {sell: 10}, {buy: 7}, {pests: 5}, {fert: 5}],
+    22: [{build: "duck-pond", n: 2}, {sow: 190}, {harvest: 560}, {harvest: 95, crop: "onion"}, {beds: 28}, {battles: 10}, {wins: 5}, {orders: 6}, {sell: 10}, {buy: 7}, {pests: 5}, {fert: 5}],
+    23: [{build: "windmill", n: 3}, {sow: 200}, {harvest: 610}, {harvest: 110, crop: "corn"}, {beds: 29}, {battles: 10}, {wins: 5}, {orders: 6}, {sell: 10}, {buy: 7}, {pests: 5}, {fert: 5}],
+    24: [{build: "well", n: 3}, {sow: 220}, {harvest: 650}, {harvest: 110, crop: "pepper"}, {beds: 30}, {battles: 10}, {wins: 5}, {orders: 6}, {sell: 10}, {buy: 7}, {pests: 6}, {fert: 6}],
+    25: [{build: "compost-pit", n: 3}, {sow: 230}, {harvest: 690}, {harvest: 120, crop: "tomato"}, {beds: 31}, {battles: 10}, {wins: 5}, {orders: 7}, {sell: 10}, {buy: 8}, {pests: 6}, {fert: 6}],
+    26: [{build: "beehive", n: 3}, {sow: 240}, {harvest: 730}, {harvest: 130, crop: "carrot"}, {beds: 32}, {battles: 10}, {wins: 5}, {orders: 7}, {sell: 10}, {buy: 8}, {pests: 6}, {fert: 6}],
+    27: [{build: "solar-station", n: 3}, {sow: 260}, {harvest: 780}, {harvest: 130, crop: "potato"}, {beds: 33}, {battles: 10}, {wins: 6}, {orders: 7}, {sell: 10}, {buy: 8}, {pests: 6}, {fert: 6}],
+    28: [{build: "chicken-coop", n: 3}, {sow: 270}, {harvest: 820}, {harvest: 140, crop: "onion"}, {beds: 34}, {battles: 10}, {wins: 6}, {orders: 7}, {sell: 10}, {buy: 8}, {pests: 6}, {fert: 6}],
+    29: [{build: "dog-kennel", n: 3}, {sow: 290}, {harvest: 860}, {harvest: 150, crop: "corn"}, {beds: 35}, {battles: 10}, {wins: 6}, {orders: 7}, {sell: 15}, {buy: 8}, {pests: 6}, {fert: 6}],
+    30: [{build: "duck-pond", n: 3}, {sow: 310}, {harvest: 930}, {harvest: 160, crop: "pepper"}, {beds: 36}, {battles: 10}, {wins: 6}, {orders: 8}, {sell: 15}, {buy: 9}, {pests: 7}, {fert: 7}],
+    31: [{build: "windmill", n: 4}, {sow: 330}, {harvest: 980}, {harvest: 170, crop: "tomato"}, {battles: 15}, {wins: 6}, {orders: 8}, {sell: 15}, {buy: 9}, {pests: 7}, {fert: 7}, {study: 1}],
+    32: [{build: "well", n: 4}, {sow: 340}, {harvest: 1030}, {harvest: 180, crop: "carrot"}, {battles: 15}, {wins: 6}, {orders: 8}, {sell: 15}, {buy: 9}, {pests: 7}, {fert: 7}],
+    33: [{build: "compost-pit", n: 4}, {sow: 360}, {harvest: 1080}, {harvest: 180, crop: "potato"}, {battles: 15}, {wins: 7}, {orders: 8}, {sell: 15}, {buy: 9}, {pests: 7}, {fert: 7}, {study: 1}],
+    34: [{build: "beehive", n: 4}, {sow: 380}, {harvest: 1130}, {harvest: 190, crop: "onion"}, {battles: 15}, {wins: 7}, {orders: 8}, {sell: 15}, {buy: 10}, {pests: 7}, {fert: 7}],
+    35: [{build: "solar-station", n: 4}, {sow: 380}, {harvest: 1150}, {harvest: 200, crop: "corn"}, {battles: 15}, {wins: 7}, {orders: 9}, {sell: 15}, {buy: 10}, {pests: 7}, {fert: 7}, {study: 1}],
+    36: [{build: "chicken-coop", n: 4}, {sow: 390}, {harvest: 1180}, {harvest: 200, crop: "pepper"}, {battles: 15}, {wins: 7}, {orders: 9}, {sell: 15}, {buy: 10}, {pests: 8}, {fert: 8}],
+    37: [{build: "dog-kennel", n: 4}, {sow: 410}, {harvest: 1220}, {harvest: 210, crop: "tomato"}, {battles: 15}, {wins: 7}, {orders: 9}, {sell: 15}, {buy: 10}, {pests: 8}, {fert: 8}, {study: 1}],
+    38: [{build: "duck-pond", n: 4}, {sow: 420}, {harvest: 1250}, {harvest: 210, crop: "carrot"}, {battles: 15}, {wins: 7}, {orders: 9}, {sell: 15}, {buy: 10}, {pests: 8}, {fert: 8}],
+    39: [{build: "windmill", n: 5}, {sow: 420}, {harvest: 1270}, {harvest: 220, crop: "potato"}, {battles: 15}, {wins: 8}, {orders: 9}, {sell: 15}, {buy: 10}, {pests: 8}, {fert: 8}, {study: 1}],
+    40: [{build: "well", n: 5}, {sow: 430}, {harvest: 1290}, {harvest: 220, crop: "onion"}, {battles: 15}, {wins: 8}, {orders: 10}, {sell: 15}, {buy: 10}, {pests: 8}, {fert: 8}],
   };
+  // What was done at this level (counted from its start; the battle page adds battles and wins to the save).
+  const lvl = () => {
+    state.lvlDone ||= {};
+    for (const k of ["orders", "harvest", "sow", "battles", "wins", "sell", "buy", "pests", "fert", "study"]) state.lvlDone[k] ||= 0;
+    state.lvlDone.crops ||= {};
+    return state.lvlDone;
+  };
+  const bump = (k, n = 1) => (lvl()[k] += n);
   // Has the garden a K, or (for an upgrade) K or any higher step of K's chain — a finished one.
   function hasBuilt(kind, orHigher) {
     const a = ABOUT[kind];
@@ -3731,16 +3775,31 @@
   }
   // One task: its text, how far it is, whether done, and the building to show in the shop.
   function taskOf(t) {
-    state.lvlDone ||= { orders: 0, harvest: 0 };
-    const sown = state.objects.filter((o) => o.kind === "bed" && o.crop).length;
+    const L = lvl(),
+      sown = state.objects.filter((o) => o.kind === "bed" && o.crop).length,
+      count = (n, need) => ({ have: `${Math.min(n, need)}/${need}`, done: n >= need });
+    if (t.build && t.n) {
+      const a = ABOUT[t.build],
+        have = state.objects.filter((o) => !building(o) && (o.kind === t.build || (a?.[2] && ABOUT[o.kind]?.[2] === a[2] && ABOUT[o.kind][3] >= a[3]))).length;
+      return { text: `Постройте: ${KINDS[t.build].name} — нужно ${t.n}`, have: `${Math.min(have, t.n)}/${t.n}`, done: have >= t.n, kind: t.build };
+    }
     if (t.build) return { text: `Постройте: ${KINDS[t.build].name}`, done: hasBuilt(t.build, true), kind: t.build };
     if (t.up) {
       const low = Object.keys(ABOUT).find((k) => ABOUT[k][2] && ABOUT[k][2] === ABOUT[t.up][2] && ABOUT[k][3] === 1);
       return { text: `${KINDS[t.up].name}${low && low !== t.up ? ` — постройте или улучшите (с первой ступени: ${KINDS[low].name.toLowerCase()})` : ""}`, done: hasBuilt(t.up, true), kind: t.up };
     }
-    if (t.beds) return { text: `Засейте грядок одновременно: ${t.beds}`, have: `${Math.min(sown, t.beds)}/${t.beds}`, done: sown >= t.beds };
-    if (t.orders) return { text: `Выполните заказов: ${t.orders}`, have: `${Math.min(state.lvlDone.orders, t.orders)}/${t.orders}`, done: state.lvlDone.orders >= t.orders };
-    if (t.harvest) return { text: `Соберите бойцов: ${t.harvest}`, have: `${Math.min(state.lvlDone.harvest, t.harvest)}/${t.harvest}`, done: state.lvlDone.harvest >= t.harvest };
+    if (t.beds) return { text: `Засейте грядок одновременно`, ...count(sown, t.beds) };
+    if (t.orders) return { text: `Выполните заказы жителей`, ...count(L.orders, t.orders) };
+    if (t.harvest && t.crop) return { text: `Соберите бойцов: ${CROPS[t.crop].name.toLowerCase()}`, ...count(L.crops[t.crop] || 0, t.harvest) };
+    if (t.harvest) return { text: `Соберите бойцов`, ...count(L.harvest, t.harvest) };
+    if (t.sow) return { text: `Посадите на грядки`, ...count(L.sow, t.sow) };
+    if (t.battles) return { text: `Сыграйте боёв`, ...count(L.battles, t.battles) };
+    if (t.wins) return { text: `Победите в боях`, ...count(L.wins, t.wins) };
+    if (t.sell) return { text: `Продайте бойцов (Скупщику или на Прилавке)`, ...count(L.sell, t.sell) };
+    if (t.buy) return { text: `Купите на Базаре (семена, удобрения, бойцов)`, ...count(L.buy, t.buy) };
+    if (t.pests) return { text: `Прогоните вредителей`, ...count(L.pests, t.pests) };
+    if (t.fert) return { text: `Удобрите грядки`, ...count(L.fert, t.fert) };
+    if (t.study) return { text: `Изучите культуру в Лаборатории`, ...count(L.study, t.study), kind: "laboratory" };
     return { text: "", done: true };
   }
   const levelTasks = () => (LEVEL_TASKS[state.level] || []).map(taskOf);
@@ -3756,7 +3815,7 @@
     while (state.xp >= needFor(state.level) && tasksDone()) {
       state.xp -= needFor(state.level);
       state.level++;
-      state.lvlDone = { orders: 0, harvest: 0 };
+      state.lvlDone = null;
       levelUp(state.level);
     }
     if (state.xp >= needFor(state.level) && !state.toldTasks) {
@@ -4039,7 +4098,7 @@
   function bazaarCard(tab) {
     if (typeof tab === "string") bazaarTab = tab;
     const seedRow = (id) =>
-      `<div class="row">${faceImg(id)}<div class="what">${CROPS[id].tree ? `<b>Саженец: ${CROPS[id].name}</b><small>дерево · живёт ${clock(CROPS[id].grow * MINUTE * 10)}, плоды каждые ${clock(CROPS[id].grow * MINUTE)} (1–4 бойца) · у вас ${state.seeds[id] || 0}</small>` : `<b>Семена: ${CROPS[id].name}</b><small>растёт ${clock(CROPS[id].grow * MINUTE)} · с грядки ${CROPS[id].yield} · с удобрением +${CROPS[id].boost} · у вас ${state.seeds[id] || 0}</small>`}</div>
+      `<div class="row">${faceImg(id)}<div class="what">${CROPS[id].tree ? `<b>Саженец: ${CROPS[id].name}</b><small>дерево · живёт ${clock(CROPS[id].grow * MINUTE * 10)}, плоды каждые ${clock(CROPS[id].grow * MINUTE)} (1–4 бойца) · у вас ${seedsWord(state.seeds[id] || 0, true)}</small>` : `<b>Семена: ${CROPS[id].name}</b><small>растёт ${clock(CROPS[id].grow * MINUTE)} · с грядки ${CROPS[id].yield} · с удобрением +${CROPS[id].boost} · у вас ${seedsWord(state.seeds[id] || 0)}</small>`}</div>
         <button class="buy" data-do="seed" data-arg="${id}" ${state.gold < CROPS[id].seed ? "disabled" : ""}>${goldTag(CROPS[id].seed)}</button></div>`;
     show(
       `<h3><img src="/assets/garden/icon-gold.png" alt="">Базар</h3>
@@ -4237,6 +4296,7 @@
     const L = state.lab;
     if (L.research && state.time >= L.research.until) {
       L.opened.push(L.research.id);
+      bump("study");
       say(`Лаборатория: изучена новая культура — ${CROPS[L.research.id].name}! Её семена делаются здесь же.`);
       L.research = null;
       save();
@@ -4302,7 +4362,7 @@
       state.gold += o.gold;
       // Stays pinned with the stamp till the next notice comes in its place.
       o.done = true;
-      (state.lvlDone ||= { orders: 0, harvest: 0 }).orders++;
+      bump("orders");
       gain(o.xp, "order");
       addGlory(30);
       say(`Заказ выполнен: +${o.gold} золота.`);
@@ -4355,6 +4415,7 @@
       if (state.gold < p) return say("Не хватает золота.");
       state.gold -= p;
       state.barn[arg] = (state.barn[arg] || 0) + 1;
+      bump("buy");
       say(`Куплен боец: ${CROPS[arg].name.toLowerCase()} — он в Сборном пункте.`);
       save();
       return show_(bazaarCard);
@@ -4413,6 +4474,7 @@
       if (!f || !((state.barn[f.crop] || 0) >= f.n)) return;
       state.barn[f.crop] -= f.n;
       state.gold += f.price * f.n;
+      bump("sell", f.n);
       state.offers.splice(state.offers.indexOf(f), 1);
       say(`Продано покупателю: ${CROPS[f.crop].name.toLowerCase()} ×${f.n} · +${f.price * f.n}`);
       save();
@@ -4427,6 +4489,7 @@
       confirmSellf = false;
       state.barn[arg]--;
       state.gold += sellFighterPrice(arg);
+      bump("sell");
       say(`Продан боец: ${CROPS[arg].name.toLowerCase()} · +${sellFighterPrice(arg)}`);
       save();
       return show_(bazaarCard);
@@ -4443,6 +4506,7 @@
       confirmSellf = false;
       state.barn[id] -= m;
       state.gold += m * sellFighterPrice(id);
+      bump("sell", m);
       say(`Продано: ${CROPS[id].name.toLowerCase()} ×${m} · +${m * sellFighterPrice(id)}`);
       save();
       return show_(barracksCard);
@@ -4452,6 +4516,7 @@
       if (state.gold < f.price) return say("Не хватает золота.");
       state.gold -= f.price;
       state.items[arg] = (state.items[arg] || 0) + 1;
+      bump("buy");
       save();
       return show_(bazaarCard);
     }
@@ -4460,6 +4525,7 @@
       if (state.gold < c.seed) return say("Не хватает золота.");
       state.gold -= c.seed;
       state.seeds[arg] = (state.seeds[arg] || 0) + 1;
+      bump("buy");
       save();
       return show_(bazaarCard);
     }
@@ -4498,6 +4564,11 @@
     ["Декор", ["crates-barrels", "barrels", "hay-sacks", "rocks-big", "rocks-small", "rock-moss", "bush", "bush-berries", "bush-white", "bush-yellow", "fern", "fern2", "stump", "logs"]],
   ];
   const BUSHES = ["grape", "pineapple"];
+  // «1 семя», «2 семени», «5 семян» (a tree: «1 саженец», «2 саженца», «5 саженцев»).
+  function seedsWord(n, tree) {
+    const f = n % 10 === 1 && n % 100 !== 11 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 1 : 2;
+    return `${n} ${(tree ? ["саженец", "саженца", "саженцев"] : ["семя", "семени", "семян"])[f]}`;
+  }
   function renderDrawer() {
     if (drawerMode === "plant") {
       // Plain words (Vlad, 27.11.2026: «семян 99» was not clear): what one planting gives, how long it grows, how many
@@ -4509,7 +4580,11 @@
             have = state.seeds[id] || 0;
           return `<div class="item${have > 0 ? "" : " poor"}" data-kind="crop:${id}">${faceImg(id)}<span>${c.name}<br><small>${
             c.tree ? `живёт ${mins(c.grow * 10)}, плоды каждые ${mins(c.grow)} (1–4 бойца)` : `Урожай: ${fighters(c.yield)} · растёт ${mins(c.grow)}`
-          }</small></span><b class="stock">${have > 0 ? `В запасе: ${have}` : "Купить на Базаре"}</b></div>`;
+          }</small></span>${
+            have > 0
+              ? `<b class="stock">У вас ${seedsWord(have, c.tree)}</b>`
+              : `<b class="stock">Нет ${c.tree ? "саженцев" : "семян"}</b><button class="buyseed" data-buyseed="${id}" ${state.gold < c.seed ? "disabled" : ""}>Купить · ${c.seed} 🪙</button>`
+          }</div>`;
         };
       const ids = Object.keys(CROPS).filter(opened);
       $("#drawerList").innerHTML = [
@@ -4557,7 +4632,20 @@
   // so it never takes the gesture away midway to scroll; the list is scrolled here instead.
   let carry = null, // { id: the pointer, kind }
     maybe = null; // { id, kind, x, y, top, scroll }: a press on an item not yet decided, or scrolling the list
+  // «Купить» on a 🌱 card: one seed from the game's shop, right here.
+  $("#drawerList").addEventListener("click", (e) => {
+    const id = e.target.closest("[data-buyseed]")?.dataset.buyseed;
+    if (!id) return;
+    if (state.gold < CROPS[id].seed) return say("Не хватает золота.");
+    state.gold -= CROPS[id].seed;
+    state.seeds[id] = (state.seeds[id] || 0) + 1;
+    bump("buy");
+    save();
+    renderDrawer();
+    say(`Куплено: ${CROPS[id].tree ? "саженец" : "семя"} — ${CROPS[id].name.toLowerCase()}. Теперь перетащите его на поле.`);
+  });
   $("#drawerList").addEventListener("pointerdown", (e) => {
+    if (e.target.closest("[data-buyseed]")) return;
     const item = e.target.closest(".item");
     if (!item || carry || (ghost && !ghost.fromDrawer)) return;
     ghost = null;

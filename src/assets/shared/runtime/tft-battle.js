@@ -194,13 +194,17 @@ const inBarn = (c) => (GARDEN_BARN ? GARDEN_BARN[c] || 0 : Infinity);
 // The garden's own save (src/scenes/garden/garden.js, SAVE_KEY): a match fought from the garden takes its losses
 // out of that barn (and, see matchPay, puts the gold in).
 const GARDEN_SAVE = "garden-test-v13";
-function gardenSettle(lost, gold) {
+function gardenSettle(lost, gold, won) {
   if (!GARDEN_BARN) return;
   try {
     const save = JSON.parse(localStorage.getItem(GARDEN_SAVE));
     if (!save) return;
     for (const c of lost) save.barn[c] = Math.max(0, (save.barn[c] || 0) - 1);
     save.gold = (save.gold || 0) + gold;
+    // the garden level's tasks count battles and wins (27.11.2026)
+    save.lvlDone = save.lvlDone || {};
+    save.lvlDone.battles = (save.lvlDone.battles || 0) + 1;
+    if (won) save.lvlDone.wins = (save.lvlDone.wins || 0) + 1;
     localStorage.setItem(GARDEN_SAVE, JSON.stringify(save));
     localStorage.setItem("garden-barn", JSON.stringify(save.barn));
     for (const c of Object.keys(GARDEN_BARN)) delete GARDEN_BARN[c];
@@ -2037,7 +2041,7 @@ function initPage() {
       const lost = lostOf(),
         gold = matchPay(match.wins),
         glory = 10 + (match.wins[0] > match.wins[1] ? 20 : 0);
-      gardenSettle(lost, gold);
+      gardenSettle(lost, gold, match.wins[0] > match.wins[1]);
       addBattleGlory(glory);
       losses = (lost.length ? `Погибли: ${listNames(lost)}` : "Погибших нет — все вернулись в Сборный пункт") + (GARDEN_BARN ? `\n+${gold} золота` : "") + `\n+${glory} боевой славы · ${battleTitle(battleGlory())}`;
     } else {
