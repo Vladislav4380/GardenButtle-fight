@@ -4148,6 +4148,14 @@
       ${
         bazaarTab === "seed"
           ? `<p>Семя одноразовое: одно семя — одна посадка.</p>${Object.keys(CROPS).filter(opened).map(seedRow).join("")}${
+              Object.keys(CROPS).some((id) => !opened(id))
+                ? `<h4>Пока закрыты</h4>` +
+                  Object.keys(CROPS)
+                    .filter((id) => !opened(id))
+                    .map((id) => `<div class="row" style="opacity:.6">${faceImg(id)}<div class="what"><b>🔒 ${CROPS[id].name}</b><small>${cropWay(id).text}</small></div></div>`)
+                    .join("")
+                : ""
+            }${
               // TEMPORARY (Vlad, 26.11.2026): open every crop at once, to try them all; remove with the test shelf.
               TEST && Object.keys(CROPS).some((id) => !opened(id)) ? `<button class="tobazaar" data-do="testunlock">Открыть все культуры (тест)</button>` : ""
             }`
@@ -4331,6 +4339,18 @@
   // for half their price each, in 10 minutes). Prices are for the test: the n-th study costs 2000 + 1000·n gold and
   // takes 1 + n hours.
   const opened = (id) => (!CROPS[id].tree || TEST || state.level >= TREE_LEVEL) && (!CROPS[id].locked || state.lab.opened.includes(id));
+  // The way to a crop not open yet (Vlad, 27.11.2026: the whole range is in sight from the start).
+  function cropWay(id) {
+    const c = CROPS[id],
+      lab = state.objects.some((o) => o.kind === "laboratory" && !building(o)),
+      labLvl = KINDS.laboratory.level;
+    if (c.tree && state.level < TREE_LEVEL) return { text: `С ${TREE_LEVEL} уровня${c.locked ? ", потом изучить в Лаборатории" : ""}` };
+    if (!c.locked) return { text: "" };
+    if (state.lab.research?.id === id) return { text: `Изучается: ещё ${clock(state.lab.research.until - state.time)}` };
+    if (state.level < labLvl) return { text: `Изучить в Лаборатории (с ${labLvl} уровня)` };
+    if (!lab) return { text: "Постройте Лабораторию и изучите", where: "laboratory" };
+    return { text: `Изучить в Лаборатории · ${studyCost()} 🪙 · ${clock(studyTime())}`, lab: true };
+  }
   const studyCost = () => 2000 + 1000 * state.lab.opened.length,
     studyTime = () => (1 + state.lab.opened.length) * 60 * MINUTE,
     MAKE_N = 3,
@@ -4365,10 +4385,13 @@
           : locked
               .map(
                 (id) =>
-                  `<div class="row">${faceImg(id)}<div class="what"><b>${CROPS[id].emoji} ${CROPS[id].name}</b><small>${CROPS[id].words} · изучать ${clock(studyTime())}</small></div><button class="buy" data-do="study" data-arg="${id}" ${state.gold < studyCost() ? "disabled" : ""}>${goldTag(studyCost())}</button></div>`,
+                  `<div class="row">${faceImg(id)}<div class="what"><b>${CROPS[id].emoji} ${CROPS[id].name}</b><small>${CROPS[id].words} · изучать ${clock(studyTime())}</small></div>${state.gold < studyCost() ? `<button class="buy" disabled>Нужно ${studyCost()}</button>` : `<button class="buy" data-do="study" data-arg="${id}">${goldTag(studyCost())}</button>`}</div>`,
               )
-              .join("") || "<p>Изучены все культуры.</p>"
-      }
+              .join("") || "<p>Сейчас изучать нечего.</p>"
+      }${(() => {
+        const later = Object.keys(CROPS).filter((id) => !opened(id) && !locked.includes(id) && state.lab.research?.id !== id);
+        return later.length ? `<h4>Позже</h4>` + later.map((id) => `<div class="row" style="opacity:.6">${faceImg(id)}<div class="what"><b>🔒 ${CROPS[id].name}</b><small>${cropWay(id).text}</small></div></div>`).join("") : "";
+      })()}
       <h4>Свои семена</h4>${
         !mine.length
           ? `<p class="soon">Пока нечего делать: сначала изучите культуру.</p>`
@@ -4648,14 +4671,22 @@
               : `<b class="stock">Нет ${c.tree ? "саженцев" : "семян"}</b><button class="buyseed" data-buyseed="${id}" ${state.gold < c.seed ? "disabled" : ""}>Купить · ${c.seed} 🪙</button>`
           }</div>`;
         };
-      const ids = Object.keys(CROPS).filter(opened);
+      const lockedRow = (id) => {
+        const c = CROPS[id],
+          way = cropWay(id);
+        return `<div class="item poor locked" data-kind="lock:${id}">${faceImg(id)}<span>🔒 ${c.name}<br><small>${
+          c.tree ? `живёт ${mins(c.grow * 10)}, плоды каждые ${mins(c.grow)}` : `Урожай: ${fighters(c.yield)} · растёт ${mins(c.grow)}`
+        }</small></span><b class="stock">${way.text}</b>${way.lab ? `<button class="buyseed" data-tolab="1">В Лабораторию</button>` : ""}</div>`;
+      };
+      const all = Object.keys(CROPS),
+        ids = [...all.filter(opened), ...all.filter((id) => !opened(id))];
       $("#drawerList").innerHTML = [
         ["Овощи", ids.filter((id) => !CROPS[id].tree)],
         ["Кусты и лозы", ids.filter((id) => BUSHES.includes(id))],
         ["Деревья", ids.filter((id) => CROPS[id].tree && !BUSHES.includes(id))],
       ]
         .filter(([, list]) => list.length)
-        .map(([title, list]) => `<h5>${title}</h5>` + list.map(row).join(""))
+        .map(([title, list]) => `<h5>${title}</h5>` + list.map((id) => (opened(id) ? row(id) : lockedRow(id))).join(""))
         .join("");
       return;
     }
@@ -4696,6 +4727,12 @@
     maybe = null; // { id, kind, x, y, top, scroll }: a press on an item not yet decided, or scrolling the list
   // «Купить» on a 🌱 card: one seed from the game's shop, right here.
   $("#drawerList").addEventListener("click", (e) => {
+    if (e.target.closest("[data-tolab]")) return toggleDrawer(false), (aboutKind = null), open(labCard);
+    const lock = e.target.closest('[data-kind^="lock:"]')?.dataset.kind.slice(5);
+    if (lock) {
+      const c = CROPS[lock];
+      return say(`${c.name} (${c.words}): ${c.tree ? `дерево, плоды каждые ${clock(c.grow * MINUTE)}` : `${c.yield} бойца с грядки, растёт ${clock(c.grow * MINUTE)}`}. Как получить: ${cropWay(lock).text.toLowerCase()}.`);
+    }
     const id = e.target.closest("[data-buyseed]")?.dataset.buyseed;
     if (!id) return;
     if (state.gold < CROPS[id].seed) return say("Не хватает золота.");
@@ -4707,7 +4744,7 @@
     say(`Куплено: ${CROPS[id].tree ? "саженец" : "семя"} — ${CROPS[id].name.toLowerCase()}. Теперь перетащите его на поле.`);
   });
   $("#drawerList").addEventListener("pointerdown", (e) => {
-    if (e.target.closest("[data-buyseed]")) return;
+    if (e.target.closest("[data-buyseed], [data-tolab], .locked")) return;
     const item = e.target.closest(".item");
     if (!item || carry || (ghost && !ghost.fromDrawer)) return;
     ghost = null;
