@@ -2675,6 +2675,7 @@
   // Each frame: a pest holds its bed's growth (its start moves on with the time); new ones now and then.
   function stepPests(now) {
     stepMakers();
+    stepListings();
     const dt = state.time - lastGame;
     lastGame = state.time;
     state.pests = state.pests.filter((p) => {
@@ -3795,7 +3796,7 @@
     if (t.sow) return { text: `Посадите на грядки`, ...count(L.sow, t.sow) };
     if (t.battles) return { text: `Сыграйте боёв`, ...count(L.battles, t.battles) };
     if (t.wins) return { text: `Победите в боях`, ...count(L.wins, t.wins) };
-    if (t.sell) return { text: `Продайте бойцов (Скупщику или на Прилавке)`, ...count(L.sell, t.sell) };
+    if (t.sell) return { text: `Продайте бойцов на Базаре (Скупщику или по заявке)`, ...count(L.sell, t.sell), go: "tosell" };
     if (t.buy) return { text: `Купите на Базаре (семена, удобрения, бойцов)`, ...count(L.buy, t.buy) };
     if (t.pests) return { text: `Прогоните вредителей`, ...count(L.pests, t.pests) };
     if (t.fert) return { text: `Удобрите грядки`, ...count(L.fert, t.fert) };
@@ -4021,6 +4022,40 @@
       <p><small>${k.fixed ? "Подержите палец на здании, чтобы снести его." : "Подержите палец, чтобы передвинуть."}</small></p>`,
     );
   }
+  // «Выставить на продажу»: fighters put up at your price (taken from the Сборный пункт meanwhile). Till the server
+  // comes the buyers are the game's: a lot priced up to 1.5 of the merchant's sells within LIST_MIN game minutes; a
+  // dearer one waits (it can be taken back). Live players come with the server.
+  const LIST_MIN = 30,
+    listPrice = (id) => Math.round(sellFighterPrice(id) * 1.3);
+  function listingsTab() {
+    state.listings ||= [];
+    const mine = state.listings
+      .map(
+        (l, i) =>
+          `<div class="row">${faceImg(l.crop)}<div class="what"><b>${CROPS[l.crop].name} ×${l.n}</b><small>по ${l.price} · ${l.price <= sellFighterPrice(l.crop) * 1.5 ? `купят примерно через ${clock(Math.max(0, l.at + LIST_MIN * MINUTE - state.time))}` : "дороже рынка — могут не купить"}</small></div><button class="buy" data-do="unlist" data-arg="${i}">Снять</button></div>`,
+      )
+      .join("");
+    const offer = Object.keys(CROPS)
+      .filter((id) => state.barn[id] > 0)
+      .map(
+        (id) =>
+          `<div class="row">${faceImg(id)}<div class="what"><b>${CROPS[id].name}</b><small>в Сборном пункте ${state.barn[id]} · Скупщик даёт ${sellFighterPrice(id)}</small></div><button class="buy" data-do="list" data-arg="${id}">Выставить ${Math.min(5, state.barn[id])} по ${listPrice(id)}</button></div>`,
+      )
+      .join("");
+    return `<p>Выставьте бойцов на продажу — по цене выше, чем у Скупщика, но покупатель найдётся не сразу. Пока нет сервера, покупают жители; живые игроки появятся позже.</p>
+      ${mine ? `<h4>Ваши заявки</h4>${mine}` : ""}<h4>Выставить на продажу</h4>${offer || `<p class="soon">В Сборном пункте нет бойцов.</p>`}
+      ${state.objects.some((o) => o.kind === "trade-stall") ? `<h4>Покупатели у Прилавка</h4>${stallOffers()}` : ""}`;
+  }
+  // The buyers take the lots in time.
+  function stepListings() {
+    for (const l of [...(state.listings || [])])
+      if (l.price <= sellFighterPrice(l.crop) * 1.5 && state.time >= l.at + LIST_MIN * MINUTE) {
+        state.listings.splice(state.listings.indexOf(l), 1);
+        state.gold += l.n * l.price;
+        bump("sell", l.n);
+        say(`Куплено с вашей заявки: ${CROPS[l.crop].name.toLowerCase()} ×${l.n} · +${l.n * l.price}`);
+      }
+  }
   function stallOffers() {
     state.offers ||= [];
     if (!state.offers.length) return `<p class="soon">Покупателей пока нет — заходят раз в ${EFFECTS["trade-stall"].buyers} мин.</p>`;
@@ -4063,8 +4098,8 @@
     const army = Object.values(state.barn).reduce((a, b) => a + b, 0);
     const row = (id) => {
       const n = state.barn[id] || 0;
-      return `<div class="row brow">${faceImg(id)}<div class="what"><b>${CROPS[id].name}</b><small>бойцов ${n} · продать по ${sellFighterPrice(id)}</small></div>
-        <div class="bbtns"><button class="buy" data-do="sellb" data-arg="${id}:1" ${n ? "" : "disabled"}>+${sellFighterPrice(id)}</button><button class="buy" data-do="sellb" data-arg="${id}:all" ${n ? "" : "disabled"}>Всё</button></div></div>`;
+      // Only the fighters here (Vlad, 27.11.2026): selling is at the Bazaar — the merchant, or the buyers.
+      return `<div class="row brow">${faceImg(id)}<div class="what"><b>${CROPS[id].name}</b><small>${CROPS[id].words}</small></div><b class="cnt">${n}</b></div>`;
     };
     show(
       `<h3><img src="/assets/garden/obj/gathering-post.png" alt="">Сборный пункт</h3><p>Бойцов здесь сколько угодно, в бой берут шестерых. Сейчас: ${army}.</p>
@@ -4072,7 +4107,9 @@
         .filter((id) => opened(id) || state.barn[id] > 0)
         .map(row)
         .join("")}
-      <button class="tobazaar" data-do="tofight" ${army ? "" : "disabled"}>⚔ В бой</button>`,
+      <button class="tobazaar" data-do="tofight" ${army ? "" : "disabled"}>⚔ В бой</button>
+      <p><small>Лишних бойцов можно продать на Базаре: Скупщику сразу или покупателям на Прилавке.</small></p>
+      <button class="tobazaar" data-do="tosell">Продать на Базаре</button>`,
     );
   }
   // The bazaar: seeds of the starting crops, fertilizers and gnome helpers from the game; seeds of new crops and
@@ -4084,7 +4121,7 @@
     ["fert", "Удобрения"],
     ["fighters", "Бойцы"],
     ["sell", "Скупщик"],
-    ["players", "Игроки"],
+    ["players", "Заявки"],
   ];
   // Prices of the game's own trade (decided 17.11.2026): every way pays. One unit of harvest costs about its seed's
   // share (seed ÷ yield, ~50 on Vlad's scale); the game buys it at ~1.6 of that (~80); a fighter is worth ~2.7 per
@@ -4133,17 +4170,19 @@
         <button class="buy" data-do="buyf" data-arg="${id}" ${state.gold < buyFighterPrice(id) ? "disabled" : ""}>${goldTag(buyFighterPrice(id))}</button></div>`,
                   ).join("")
                 : bazaarTab === "sell"
-                  ? `<p>Скупщик Базара берёт бойцов сразу, по своей твёрдой цене. Хотите дороже — выставьте их другим игрокам во вкладке «Игроки», цену там ставите вы.</p>` +
+                  ? `<p>Скупщик берёт бойцов сразу, по своей твёрдой цене. Хотите дороже — выставьте их на продажу во вкладке «Заявки»: покупатель найдётся не сразу.</p>` +
                     `<h4>Бойцы</h4>` +
                     Object.keys(CROPS)
                       .filter((id) => state.barn[id] > 0)
                       .map(
                         (id) =>
-                          `<div class="row">${faceImg(id)}<div class="what"><b>${CROPS[id].name}</b><small>в Сборном пункте ${state.barn[id]}</small></div>
-        <button class="buy" data-do="sellf" data-arg="${id}">+${sellFighterPrice(id)}</button></div>`,
+                          `<div class="row brow">${faceImg(id)}<div class="what"><b>${CROPS[id].name}</b><small>в Сборном пункте ${state.barn[id]} · по ${sellFighterPrice(id)} за бойца</small></div>
+        <div class="bbtns"><button class="buy" data-do="sellb" data-arg="${id}:1:b">Продать 1 · +${sellFighterPrice(id)}</button>${
+          state.barn[id] >= 5 ? `<button class="buy" data-do="sellb" data-arg="${id}:5:b">5 · +${5 * sellFighterPrice(id)}</button>` : ""
+        }${state.barn[id] > 1 ? `<button class="buy" data-do="sellb" data-arg="${id}:all:b">Всех ${state.barn[id]} · +${state.barn[id] * sellFighterPrice(id)}</button>` : ""}</div></div>`,
                       )
                       .join("")
-                  : `<p>Покупатели у вашего Прилавка: платят на 30% больше Скупщика. Живые игроки появятся, когда заработает сервер.</p>${state.objects.some((o) => o.kind === "trade-stall") ? stallOffers() : `<p class="soon">Поставьте Прилавок (с 3 уровня) — к нему начнут заходить покупатели.</p>`}`
+                  : listingsTab()
       }`,
     );
   }
@@ -4272,7 +4311,7 @@
         .map(
           (t) =>
             `<div class="row"><i class="emo">${t.done ? "✅" : "🔑"}</i><div class="what"><b>${t.text}</b>${t.have ? `<small>${t.have}</small>` : ""}</div>${
-              !t.done && t.kind ? `<button class="buy" data-do="where" data-arg="${t.kind}">Где построить</button>` : ""
+              !t.done && t.go ? `<button class="buy" data-do="${t.go}">На Базар</button>` : !t.done && t.kind ? `<button class="buy" data-do="where" data-arg="${t.kind}">Где построить</button>` : ""
             }</div>`,
         )
         .join("")}
@@ -4494,9 +4533,27 @@
       save();
       return show_(bazaarCard);
     }
+    if (what === "tosell") return (aboutKind = null), (bazaarTab = "sell"), show_(bazaarCard);
+    if (what === "list") {
+      const n = Math.min(5, state.barn[arg] || 0);
+      if (!n) return;
+      state.barn[arg] -= n;
+      (state.listings ||= []).push({ crop: arg, n, price: listPrice(arg), at: state.time });
+      save();
+      say(`Выставлено: ${CROPS[arg].name.toLowerCase()} ×${n} по ${listPrice(arg)}.`);
+      return show_(bazaarCard);
+    }
+    if (what === "unlist") {
+      const l = state.listings?.[+arg];
+      if (!l) return;
+      state.listings.splice(+arg, 1);
+      state.barn[l.crop] = (state.barn[l.crop] || 0) + l.n;
+      save();
+      return show_(bazaarCard);
+    }
     if (what === "sellb") {
-      const [id, n] = arg.split(":"),
-        m = n === "all" ? state.barn[id] || 0 : Math.min(1, state.barn[id] || 0);
+      const [id, n, from] = arg.split(":"),
+        m = n === "all" ? state.barn[id] || 0 : Math.min(+n || 1, state.barn[id] || 0);
       if (!m) return;
       const army = Object.values(state.barn).reduce((a, b) => a + b, 0);
       if (army - m < 6 && !confirmSellf) {
@@ -4509,7 +4566,7 @@
       bump("sell", m);
       say(`Продано: ${CROPS[id].name.toLowerCase()} ×${m} · +${m * sellFighterPrice(id)}`);
       save();
-      return show_(barracksCard);
+      return show_(from === "b" ? bazaarCard : barracksCard);
     }
     if (what === "fert") {
       const f = FERTS[arg];
