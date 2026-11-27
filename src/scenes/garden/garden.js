@@ -4707,6 +4707,30 @@
   let lastFrame = performance.now();
   // Text and widths of the top bar are written only when they change (a write each frame costs layout).
   const shown = {};
+  // The resources' numbers and what to build when short: a small box over the row, closed by a tap anywhere.
+  const RES_HINT = {
+    energy: ["⚡ Энергия", "поставьте ветряк, солнечную станцию или биогаз"],
+    water: ["💧 Вода", "поставьте колодец или улучшите его до насоса и башни"],
+    fert: ["♻️ Плодородие", "поставьте компостную яму или улучшите её"],
+    pollen: ["🐝 Опыление", "поставьте улей или улучшите его до пасеки"],
+  };
+  function toggleResPop() {
+    if ($("#respop")) return $("#respop").remove();
+    const r = resources(),
+      box = document.createElement("div");
+    box.id = "respop";
+    box.className = "respop";
+    box.innerHTML =
+      `<div><small>даётся / нужно</small></div>` +
+      Object.entries(RES_HINT)
+        .filter(([k]) => r[k].made || r[k].used)
+        .map(([k, [name, hint]]) => `<div class="${r[k].made < r[k].used ? "bad" : ""}">${name}: <b>${r[k].made} / ${r[k].used}</b>${r[k].made < r[k].used ? ` — не хватает: ${hint}` : ""}</div>`)
+        .join("");
+    document.body.appendChild(box);
+  }
+  addEventListener("pointerdown", (e) => {
+    if ($("#respop") && !e.target.closest("#respop, .res")) $("#respop").remove();
+  });
   function showTop(el, prop, value) {
     const key = el + prop;
     if (shown[key] === value) return;
@@ -4748,14 +4772,17 @@
           continue;
         }
         if (!$(`#${id}`)) {
-          const c = document.createElement("span");
+          const c = document.createElement("button");
           c.id = id;
-          c.className = "chip";
+          c.className = "chip res";
+          c.innerHTML = `${mark}<span class="n"></span>`;
+          c.onclick = (e) => (e.stopPropagation(), toggleResPop());
           $("#ferts").prepend(c);
-          delete shown[`#${id}text`];
         }
-        showTop(`#${id}`, "text", `${mark} ${v.made} / ${v.used}`);
-        $(`#${id}`).style.color = v.made >= v.used ? "" : "#ff7a6a";
+        const c = $(`#${id}`),
+          txt = `${v.made}/${v.used}`;
+        if (c.querySelector(".n").textContent !== txt) c.querySelector(".n").textContent = txt;
+        c.classList.toggle("short", v.made < v.used);
       }
     }
     showTop("#gchip", "text", `🌾 ${Math.floor(state.glory.total)} · ${titleOf(G_TITLES, state.glory.total)}`);

@@ -146,8 +146,16 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 .chip.army{font-size:13px}
 .fight{display:flex;flex-direction:column;align-items:center;justify-content:center;width:76px;height:76px;padding:0;border-radius:50%;border:3px solid #8a6a2a;background:radial-gradient(circle at 50% 35%,#5a4022,#2b2013);color:#ffd56b;font:900 26px/1 system-ui;text-decoration:none;box-shadow:0 4px 14px #000a}
 .fight span{font-size:12px;margin-top:2px}.fight.ready{background:radial-gradient(circle at 50% 35%,#ffe794,#f0a531);color:#2a1600;border-color:#b07a1a}
-.ferts{gap:6px}.ferts .chip{height:40px;padding:0 10px;font-size:20px}.ferts .chip b{font-size:13px}.ferts .chip.none{opacity:.55}
-.drawer-tab{top:50%!important;transform:translateY(-50%)}.drawer-tab.plant{top:calc(50% + 60px)!important}
+.ferts{gap:6px}.ferts .chip{height:40px;padding:0 10px;font-size:20px}.ferts .chip b{font-size:13px}.ferts .chip.none{opacity:.55}.ferts{flex-direction:row!important;flex-wrap:nowrap;align-items:center;gap:4px!important}
+.ferts .chip{position:relative;height:30px!important;padding:0 7px!important;font-size:16px!important;gap:2px;border-radius:15px}
+.ferts .chip b{font-size:11px!important}
+.ferts .res .n{display:none;font:800 11px system-ui;color:#ffe9a8;margin-left:2px}
+@media (min-width:900px) and (min-height:500px){.ferts .res .n{display:inline}}
+.ferts .res.short{border-color:#ff6a5a;background:#3a120cd0}
+.ferts .res.short::after{content:"";position:absolute;top:-2px;right:-2px;width:8px;height:8px;border-radius:50%;background:#ff4a3a;box-shadow:0 0 0 1px #0008}
+.respop{position:absolute;z-index:6;left:calc(var(--sl,0px) + 8px);bottom:calc(var(--sb,0px) + 50px);max-width:min(300px,calc(100vw - 24px));padding:10px 12px;border-radius:14px;background:#1a130bf0;border:1px solid #c8a24a88;color:#ffe9a8;font:600 13px/1.35 system-ui;box-shadow:0 4px 16px #000a}
+.respop b{color:#fff}.respop .bad{color:#ff8a7a}
+.drawer-tab{top:50%!important;transform:translateY(-50%)}.drawer-tab.plant{top:calc(50% - 60px)!important}
 .drawer{top:calc(var(--st,0px));bottom:calc(var(--sb,0px));right:var(--sr,0px)}
 .stage .hint{top:calc(var(--st,0px) + 96px);max-width:calc(100% - 32px)}
 .stage .quests{top:calc(var(--st,0px) + 52px);right:calc(var(--sr,0px) + 8px)}
