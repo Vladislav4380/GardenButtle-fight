@@ -121,8 +121,8 @@
     "drip-irrigation": { name: "Капельный полив", pic: "drip-irrigation", sc: 0.677, pour: 1050, foot: [224, 101], price: 1000, level: 10, fixed: true },
     "greenhouse-heated": { name: "Отапливаемая теплица", pic: "greenhouse-heated-v2", sc: 0.722, slots: 6, speed: 1.35, opens: "greenhouse", beds: [[132, 195, 85], [215, 195, 45], [397, 195, 90], [132, 250, 95], [215, 250, 45], [400, 250, 95]], foot: [230, 84], price: 1500, level: 7, fixed: true },
     "orangery": { name: "Оранжерея", pic: "orangery-v2", sc: 0.745, slots: 8, speed: 1.6, opens: "greenhouse", beds: [[115, 165, 90], [257, 165, 100], [570, 165, 100], [715, 165, 100], [115, 198, 95], [257, 198, 105], [570, 198, 105], [715, 198, 105]], foot: [348, 65], price: 2500, level: 12, fixed: true },
-    "compost-pit": { name: "Компостная яма", pic: "compost-pit-v2", sc: 0.458, foot: [200, 95], price: 80, level: 2, fixed: true },
-    "compost-yard": { name: "Компостная площадка", pic: "compost-yard-v2", sc: 0.377, foot: [497, 103], price: 300, level: 6, fixed: true },
+    "compost-pit": { name: "Компостная яма", pic: "compost-pit-v2", sc: 0.458, foot: [215, 250], price: 80, level: 2, fixed: true },
+    "compost-yard": { name: "Компостная площадка", pic: "compost-yard-v2", sc: 0.377, foot: [600, 300], price: 300, level: 6, fixed: true },
     "fertilizer-shop": { name: "Малый цех удобрений", pic: "fertilizer-shop", sc: 0.716, foot: [176, 92], price: 800, level: 8, fixed: true },
     "agro-workshop": { name: "Агроцех", pic: "agro-workshop", sc: 0.695, foot: [241, 99], price: 1800, level: 12, fixed: true },
     "beehive": { name: "Улей", pic: "beehive", sc: 0.534, foot: [50, 35], price: 150, level: 3, fixed: true },
@@ -3848,6 +3848,17 @@
   // The building a window was opened from (by a tap on it): its description goes under the window's title.
   let aboutKind = null,
     infoObj = null;
+  let upMove = null; // the building whose upgrade found no room (its card offers to carry it)
+  // Does it stand over a neighbour (footprints overlap, the path between left out) — an older save's upgrade.
+  const crowded = (o) =>
+    !building(o) &&
+    o.kind !== "bed" &&
+    state.objects.some((q) => {
+      if (q === o) return false;
+      const a = footOf(o),
+        b = footOf(q);
+      return a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+    });
   function infoCard() {
     const o = infoObj;
     if (!o || !state.objects.includes(o)) return close();
@@ -3881,6 +3892,7 @@
       build = building(o) ? `<p><em>Идёт стройка: ещё ${clock(o.buildUntil - state.time)}. Пока не работает.</em></p>` : "",
       // The upgrade button always says why it cannot be pressed (no silently grey button): the level, the gold.
       upNeed = up && (EFFECTS[up] || {}).power,
+      noRoom = upMove === o && up ? `<p><em>Не хватает места для «${KINDS[up].name}». Уберите мешающее рядом или перенесите на свободное место.</em></p><button class="tobazaar" data-do="upmove">Перенести и улучшить</button>` : "",
       upBtn =
         up && !building(o)
           ? `<p>Следующая ступень: <b>${KINDS[up].name}</b>${upNeed ? ` · будет тратить ⚡${upNeed}` : ""}</p>${
@@ -3897,7 +3909,7 @@
     const off = (EFFECTS[o.kind] || {}).power && !en.ok && !building(o) ? `<p><em>Не хватает энергии (${en.made} из ${en.used}): не работает. Поставьте ветряк, солнечную станцию или биогаз.</em></p>` : "";
     show(
       `<h3><img src="/assets/garden/obj/${k.pic}.png" alt="" style="object-fit:contain">${k.name}</h3>${steps ? `<p><small>${chain} · ступень ${step} из ${steps}</small></p>` : ""}
-      <p>${text}</p>${nums.length ? `<p><b>${nums.join(" · ")}</b></p>` : ""}${off}${build}${bal}${upBtn}${e.buyers ? stallOffers() : ""}
+      <p>${text}</p>${nums.length ? `<p><b>${nums.join(" · ")}</b></p>` : ""}${off}${build}${bal}${upBtn}${noRoom}${crowded(o) ? `<p><em>⚠ Стоит вплотную к соседям — передвиньте его или соседнее.</em></p>` : ""}${e.buyers ? stallOffers() : ""}
       <p><small>${k.fixed ? "Подержите палец на здании, чтобы снести его." : "Подержите палец, чтобы передвинуть."}</small></p>`,
     );
   }
@@ -4298,6 +4310,23 @@
       save();
       return show_(bazaarCard);
     }
+    if (what === "upmove") {
+      // Carry the upgraded building elsewhere: placed as an upgrade (its price and build time), the old one goes.
+      const o = upMove,
+        up = o && nextStep(o.kind);
+      if (!up) return;
+      close();
+      const probe = { kind: up };
+      let best = null;
+      for (let r = 0; r < 2000 && !best; r += 40)
+        for (let a = 0; a < 16 && !best; a++) {
+          const x = Math.round((o.x + Math.cos((a * Math.PI) / 8) * r) / 10) * 10,
+            y = Math.round((o.y + Math.sin((a * Math.PI) / 8) * r) / 10) * 10;
+          if (fits(probe, x, y)) best = { x, y };
+        }
+      ghost = { kind: up, upgradeOf: o, ...(best || { x: o.x, y: o.y }) };
+      return startPlacing();
+    }
     if (what === "upgrade") {
       const o = infoObj,
         up = o && nextStep(o.kind);
@@ -4305,9 +4334,24 @@
       const cost = Math.round((priceOf0(up) - priceOf0(o.kind)) * 0.7);
       if (!TEST && KINDS[up].level > state.level) return say(`${KINDS[up].name} — с ${KINDS[up].level} уровня.`);
       if (state.gold < cost) return say("Не хватает золота.");
-      const was = o.kind;
+      const was = o.kind,
+        x0 = o.x,
+        y0 = o.y;
       o.kind = up;
-      if (!fits(o, o.x, o.y)) return (o.kind = was), say(`${KINDS[up].name} больше: освободите место вокруг.`);
+      const [hw, d] = KINDS[up].foot,
+        spot = [[0, 0], ...[-1, 1].flatMap((sx) => [[sx * 0.25, 0], [sx * 0.5, 0], [0, sx * 0.3], [sx * 0.25, sx * 0.3], [sx * 0.5, -sx * 0.3]])]
+          .map(([kx, ky]) => [Math.round((x0 + kx * hw) / 10) * 10, Math.round((y0 + ky * d) / 10) * 10])
+          .find(([x, y]) => fits(o, x, y));
+      if (!spot) {
+        o.kind = was;
+        const box = footOf({ kind: up, x: x0, y: y0 }, GAP / 2),
+          over = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3],
+          blockers = state.objects.filter((q) => q !== o && over(box, footOf(q, GAP / 2))).map((q) => KINDS[q.kind].name.toLowerCase());
+        upMove = o;
+        say(`Не хватает места для «${KINDS[up].name}»${blockers.length ? `: мешает ${[...new Set(blockers)].join(", ")}` : ""}.`);
+        return show_(infoCard);
+      }
+      [o.x, o.y] = spot;
       state.gold -= cost;
       o.buildUntil = state.time + buildMin(up) * MINUTE;
       o.buildFrom = state.time;
@@ -4592,7 +4636,9 @@
       mode === "raze"
         ? btn("keep", "no", "Оставить") + btn("raze", "no del", `Снести · вернётся ${Math.floor((k.price || 0) / 2)}`)
         : mode === "new"
-        ? btn("cancel", "no", "✕ Не покупать") + btn("ok", "ok", `✓ Купить и поставить · ${priceOf(ghost.kind) || "даром"}`)
+        ? ghost.upgradeOf
+          ? btn("cancel", "no", "✕ Отмена") + btn("ok", "ok", `✓ Улучшить здесь · ${Math.round((priceOf0(ghost.kind) - priceOf0(ghost.upgradeOf.kind)) * 0.7)}`)
+          : btn("cancel", "no", "✕ Не покупать") + btn("ok", "ok", `✓ Купить и поставить · ${priceOf(ghost.kind) || "даром"}`)
         : mode === "move"
           ? btn("cancel", "no", "↩ Вернуть на место") + (sellable ? btn("sell", "no del", `Продать за ${Math.floor((k.price || 0) / 2)}`) : "") + btn("ok", "ok", "✓ Поставить сюда")
           : btn("done", "no", "Готово") + btn("more", "ok", `+ Ещё одну · ${priceOf(lastPlaced.kind) || "даром"}`);
@@ -4657,6 +4703,20 @@
       return endPlacing();
     }
     const k = KINDS[ghost.kind];
+    if (ghost.upgradeOf) {
+      const old = ghost.upgradeOf,
+        cost = Math.round((priceOf0(ghost.kind) - priceOf0(old.kind)) * 0.7);
+      if (state.gold < cost) return say("Не хватает золота.");
+      state.objects.splice(state.objects.indexOf(old), 1);
+      if (!fits(ghost, ghost.x, ghost.y)) return state.objects.push(old), say("Здесь тесно: вокруг нужен проход.");
+      state.gold -= cost;
+      Object.assign(old, { kind: ghost.kind, x: ghost.x, y: ghost.y, buildFrom: state.time, buildUntil: state.time + buildMin(ghost.kind) * MINUTE });
+      state.objects.push(old);
+      upMove = null;
+      save();
+      say(`Стройка: ${k.name.toLowerCase()} на новом месте.`);
+      return endPlacing();
+    }
     if (state.gold < priceOf(ghost.kind)) return say("Не хватает золота.");
     if (!fits(ghost, ghost.x, ghost.y)) return say("Здесь тесно: вокруг нужен проход.");
     state.gold -= priceOf(ghost.kind);
