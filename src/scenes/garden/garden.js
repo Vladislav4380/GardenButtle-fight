@@ -4280,8 +4280,17 @@
   const BUSHES = ["grape", "pineapple"];
   function renderDrawer() {
     if (drawerMode === "plant") {
-      const row = (id) =>
-        `<div class="item${state.seeds[id] > 0 ? "" : " poor"}" data-kind="crop:${id}">${faceImg(id)}<span>${CROPS[id].name}</span><b>${CROPS[id].tree ? "саженцев" : "семян"} ${state.seeds[id] || 0}</b></div>`;
+      // Plain words (Vlad, 27.11.2026: «семян 99» was not clear): what one planting gives, how long it grows, how many
+      // are in stock — or where to get them.
+      const mins = (m) => (m < 60 ? `${m} мин` : `${m / 60} ч`),
+        fighters = (n) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? "боец" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? "бойца" : "бойцов"}`,
+        row = (id) => {
+          const c = CROPS[id],
+            have = state.seeds[id] || 0;
+          return `<div class="item${have > 0 ? "" : " poor"}" data-kind="crop:${id}">${faceImg(id)}<span>${c.name}<br><small>${
+            c.tree ? `10 сборов по 1–4 бойца · раз в ${mins(c.grow)}` : `Урожай: ${fighters(c.yield)} · растёт ${mins(c.grow)}`
+          }</small></span><b class="stock">${have > 0 ? `В запасе: ${have}` : "Купить на Базаре"}</b></div>`;
+        };
       const ids = Object.keys(CROPS).filter(opened);
       $("#drawerList").innerHTML = [
         ["Овощи", ids.filter((id) => !CROPS[id].tree)],
