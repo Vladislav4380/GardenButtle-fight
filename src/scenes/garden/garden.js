@@ -162,7 +162,7 @@
     // A pit for a tree (Vlad, 26.11.2026): bought and placed like a bed, one price; set out it is a bed marked `pit`:
     // saplings only (beds take seeds only). Its pictures: pit-empty/dry/watered/fertilized (26.11.2026).
     pit: { name: "Лунка под дерево", pic: "pit-empty", sc: BED_K, foot: [200, 235], price: 50, fixed: true },
-    "order-board": { name: "Доска заказов", pic: "order-board", foot: [70, 30], price: 30, unique: true, opens: "orders", level: 2 },
+    "order-board": { name: "Доска задач", pic: "order-board", foot: [70, 30], price: 30, unique: true, opens: "orders", level: 2 },
     // The gardener's dwelling, better with the gardener's glory: one on the plot, a new one replaces the old.
     "home-1": { name: "Палатка", emoji: "⛺", box: "#8a6d3b", foot: [90, 60], price: 0, dwelling: 1, size: [190, 160] },
     "home-2": { name: "Шалаш", emoji: "🛖", box: "#6f5a2e", foot: [100, 70], price: 0, dwelling: 2, size: [210, 180] },
@@ -187,7 +187,7 @@
     "biogas": ["Из ботвы и сорняков получается газ: больше всего энергии для огорода.", true, "Энергия", 0, 0],
     "armory": ["Собранный урожай сразу становится бойцами и ждёт здесь. Отсюда бойцы идут в бой, лишних можно продать.", true, null, 0, 0],
     "market-tent": ["Здесь покупают семена, удобрения и готовых бойцов. Скупщик берёт лишних бойцов за золото.", true, null, 0, 0],
-    "order-board": ["Жители оставляют заказы: отдайте нужных бойцов и получите золото и опыт.", true, null, 0, 0],
+    "order-board": ["Задачи уровня (без них не перейти на следующий) и заказы жителей: отдайте бойцов — получите золото и опыт.", true, null, 0, 0],
     "well": ["Даёт воду всему огороду: засеянные грядки поливаются сами, пока воды хватает на всех.", true, "Вода", 1, 4],
     "well-pump": ["Насос даёт больше воды. Нужна энергия.", true, "Вода", 2, 4],
     "water-tower": ["Башня с запасом воды: её хватает на большой огород. Нужна энергия.", true, "Вода", 3, 4],
@@ -2944,6 +2944,7 @@
       twin = Math.random() < chance,
       n = Math.max(1, (tree ? TREE_YIELD[b.n || 0] : CROPS[b.crop].yield + (b.boost || 0)) + (twin ? 1 : 0) + bees - poor);
     gloryHarvest(b.crop, n);
+    (state.lvlDone ||= { orders: 0, harvest: 0 }).harvest += n;
     if (twin) say(`Мутация! Урожай больше: ${CROPS[b.crop].name.toLowerCase()} +1.`);
     // Straight into the Сборный пункт: one crop — one fighter (25.11.2026, no barn).
     state.barn[b.crop] = (state.barn[b.crop] || 0) + n;
@@ -3621,15 +3622,81 @@
   // Experience for everything done in the garden (sowing, gathering, fighters made, orders); each level gives gold,
   // every second one a free bed, and opens buildings (decided 15.11.2026, as in Family Farm). The level never falls.
   const needFor = (level) => 40 + level * 30;
+  // A level's tasks (Vlad, 27.11.2026): to go on to the next level, the experience bar full is not enough — every
+  // task of the level must be done. Kinds:
+  //   build: K     — have a K (built, not still a construction site);
+  //   up: K        — have a K or a higher step of its chain (an upgrade);
+  //   beds: N      — N sown beds at once;
+  //   orders: N    — N orders done at this level;
+  //   harvest: N   — N fighters gathered at this level.
+  // Built or upgraded already — the task is done at once. The table is docs/Задачи по уровням.md, to tune.
+  const LEVEL_TASKS = {
+    1: [{ harvest: 6 }],
+    2: [{ build: "well" }, { build: "chicken-coop" }, { orders: 1 }],
+    3: [{ build: "dog-kennel" }, { build: "compost-pit" }, { beds: 8 }],
+    4: [{ build: "duck-pond" }, { build: "windmill" }, { build: "beehive" }],
+    5: [{ up: "well-pump" }, { build: "greenhouse" }, { orders: 2 }],
+    6: [{ up: "poultry-house" }, { up: "compost-yard" }, { up: "wind-rattle" }],
+    7: [{ up: "kennel-yard" }, { build: "solar-station" }, { up: "apiary" }],
+    8: [{ up: "duck-farm" }, { up: "water-tower" }, { beds: 14 }],
+    9: [{ up: "falcon-yard" }, { orders: 3 }, { harvest: 60 }],
+    10: [{ up: "poultry-farm" }, { build: "biogas" }, { up: "fertilizer-shop" }],
+    11: [{ up: "dog-training" }, { up: "greenhouse-heated" }, { orders: 3 }],
+    12: [{ up: "apiary-large" }, { up: "drip-irrigation" }, { beds: 20 }],
+    13: [{ up: "orangery" }, { up: "agro-workshop" }, { harvest: 120 }],
+    14: [{ up: "workshop" }, { build: "gnome-house" }, { orders: 4 }],
+    15: [{ up: "machine-station" }, { build: "genetic-lab" }, { beds: 24 }],
+    16: [{ build: "gnome-village" }, { orders: 4 }, { harvest: 200 }],
+    17: [{ beds: 28 }, { orders: 5 }, { harvest: 250 }],
+    18: [{ beds: 30 }, { orders: 5 }, { harvest: 300 }],
+    19: [{ beds: 32 }, { orders: 6 }, { harvest: 350 }],
+    20: [{ beds: 34 }, { orders: 6 }, { harvest: 400 }],
+  };
+  // Has the garden a K, or (for an upgrade) K or any higher step of K's chain — a finished one.
+  function hasBuilt(kind, orHigher) {
+    const a = ABOUT[kind];
+    return state.objects.some((o) => {
+      if (building(o)) return false;
+      if (o.kind === kind) return true;
+      const b = ABOUT[o.kind];
+      return orHigher && a && b && a[2] && b[2] === a[2] && b[3] > a[3];
+    });
+  }
+  // One task: its text, how far it is, whether done, and the building to show in the shop.
+  function taskOf(t) {
+    state.lvlDone ||= { orders: 0, harvest: 0 };
+    const sown = state.objects.filter((o) => o.kind === "bed" && o.crop).length;
+    if (t.build) return { text: `Постройте: ${KINDS[t.build].name}`, done: hasBuilt(t.build, true), kind: t.build };
+    if (t.up) {
+      const low = Object.keys(ABOUT).find((k) => ABOUT[k][2] && ABOUT[k][2] === ABOUT[t.up][2] && ABOUT[k][3] === 1);
+      return { text: `${KINDS[t.up].name}${low && low !== t.up ? ` — постройте или улучшите (с первой ступени: ${KINDS[low].name.toLowerCase()})` : ""}`, done: hasBuilt(t.up, true), kind: t.up };
+    }
+    if (t.beds) return { text: `Засейте грядок одновременно: ${t.beds}`, have: `${Math.min(sown, t.beds)}/${t.beds}`, done: sown >= t.beds };
+    if (t.orders) return { text: `Выполните заказов: ${t.orders}`, have: `${Math.min(state.lvlDone.orders, t.orders)}/${t.orders}`, done: state.lvlDone.orders >= t.orders };
+    if (t.harvest) return { text: `Соберите бойцов: ${t.harvest}`, have: `${Math.min(state.lvlDone.harvest, t.harvest)}/${t.harvest}`, done: state.lvlDone.harvest >= t.harvest };
+    return { text: "", done: true };
+  }
+  const levelTasks = () => (LEVEL_TASKS[state.level] || []).map(taskOf);
+  const tasksDone = () => TEST || levelTasks().every((t) => t.done);
   function gain(xp, what, crop) {
     state.xp += xp;
-    while (state.xp >= needFor(state.level)) {
-      state.xp -= needFor(state.level);
-      state.level++;
-      levelUp(state.level);
-    }
+    levelCheck();
     for (const q of state.quests) if (!q.done && q.what === what && q.crop === crop) (q.have = Math.min(q.need, q.have + (what === "harvest" ? CROPS[crop].yield : 1))), (q.done = q.have >= q.need);
     renderQuests();
+  }
+  // The bar full and every task of the level done: the next level (the tasks' counts begin again).
+  function levelCheck() {
+    while (state.xp >= needFor(state.level) && tasksDone()) {
+      state.xp -= needFor(state.level);
+      state.level++;
+      state.lvlDone = { orders: 0, harvest: 0 };
+      levelUp(state.level);
+    }
+    if (state.xp >= needFor(state.level) && !state.toldTasks) {
+      state.toldTasks = state.level;
+      say("Опыт набран — осталось выполнить задачи уровня на Доске задач.");
+    }
+    if (state.toldTasks && state.toldTasks !== state.level) state.toldTasks = 0;
   }
   function levelUp(level) {
     state.gold += 500;
@@ -3790,7 +3857,20 @@
       upCost = up && Math.round((priceOf0(up) - priceOf0(o.kind)) * 0.7),
       upLocked = up && !TEST && KINDS[up].level > state.level,
       build = building(o) ? `<p><em>Идёт стройка: ещё ${clock(o.buildUntil - state.time)}. Пока не работает.</em></p>` : "",
-      upBtn = up && !building(o) ? `<p>Следующая ступень: <b>${KINDS[up].name}</b>${upLocked ? ` — с ${KINDS[up].level} уровня` : ""}</p><button class="tobazaar" data-do="upgrade" ${upLocked || state.gold < upCost ? "disabled" : ""}>Улучшить · ${goldTag(upCost)} · стройка ${buildMin(up)} мин</button>` : "",
+      // The upgrade button always says why it cannot be pressed (no silently grey button): the level, the gold.
+      upNeed = up && (EFFECTS[up] || {}).power,
+      upBtn =
+        up && !building(o)
+          ? `<p>Следующая ступень: <b>${KINDS[up].name}</b>${upNeed ? ` · будет тратить ⚡${upNeed}` : ""}</p>${
+              upLocked
+                ? `<button class="tobazaar" disabled>Улучшить — с ${KINDS[up].level} уровня</button>`
+                : state.gold < upCost
+                  ? `<button class="tobazaar" disabled>Улучшить — не хватает золота: нужно ${upCost}</button>`
+                  : `<button class="tobazaar" data-do="upgrade">Улучшить · ${goldTag(upCost)} · стройка ${buildMin(up)} мин</button>`
+            }`
+          : !up && UP_CHAINS.includes(ABOUT[o.kind]?.[2]) && !building(o)
+            ? `<p><small>Это высшая ступень цепочки «${ABOUT[o.kind][2]}».</small></p>`
+            : "",
       bal = gives.length || uses.length ? `<p><small>Огород: ⚡ ${res.energy.made}/${res.energy.used} · 💧 ${res.water.made}/${res.water.used} · ♻️ ${res.fert.made}/${res.fert.used} · 🐝 ${res.pollen.made}/${res.pollen.used} (даётся / нужно)</small></p>` : "";
     const off = (EFFECTS[o.kind] || {}).power && !en.ok && !building(o) ? `<p><em>Не хватает энергии (${en.made} из ${en.used}): не работает. Поставьте ветряк, солнечную станцию или биогаз.</em></p>` : "";
     show(
@@ -4044,7 +4124,17 @@
         o.done ? `<span class="stamp">Выполнено</span>` : `<button class="buy" data-do="order" data-arg="${i}" ${canDo(o) ? "" : "disabled"}>Выполнить</button>`
       }</div>`;
     show(
-      `<h3>📋 Доска заказов</h3><p>Отдайте бойцов из Сборного пункта — получите золото. Брать заказы не обязательно.</p>
+      `<h3>📋 Доска задач</h3>
+      <h4>Задачи ${state.level} уровня</h4><p><small>Без них не перейти на ${state.level + 1} уровень${state.xp >= needFor(state.level) ? " — опыт уже набран" : ""}.</small></p>
+      ${levelTasks()
+        .map(
+          (t) =>
+            `<div class="row"><i class="emo">${t.done ? "✅" : "🔑"}</i><div class="what"><b>${t.text}</b>${t.have ? `<small>${t.have}</small>` : ""}</div>${
+              !t.done && t.kind ? `<button class="buy" data-do="where" data-arg="${t.kind}">Где построить</button>` : ""
+            }</div>`,
+        )
+        .join("")}
+      <h4>Заказы жителей</h4><p><small>Отдайте бойцов из Сборного пункта — получите золото. Брать заказы не обязательно.</small></p>
       <div class="board">${state.orders.map(note).join("")}</div>
       <p class="otime">Новое объявление через <b id="otimer">${clock(Math.max(0, state.nextOrder - state.time))}</b></p>`,
     );
@@ -4109,6 +4199,19 @@
   let confirmSellf = false;
   function act(what, arg) {
     if (what === "close") return close();
+    if (what === "where") {
+      // The building shop, scrolled to the building (or to its chain's first step when that one is not open yet).
+      close();
+      toggleDrawer(true, "build");
+      setTimeout(() => {
+        const low = Object.keys(ABOUT).find((k) => ABOUT[k][2] && ABOUT[k][2] === ABOUT[arg]?.[2] && ABOUT[k][3] === 1);
+        const el = $(`#drawerList [data-kind="${arg}"]`) || (low && $(`#drawerList [data-kind="${low}"]`));
+        el?.scrollIntoView({ block: "center" });
+        el?.classList.add("hint");
+        setTimeout(() => el?.classList.remove("hint"), 2500);
+      }, 120);
+      return;
+    }
     if (what === "order") {
       const o = state.orders[+arg];
       if (!o || o.done || !canDo(o)) return say("Не хватает бойцов в Сборном пункте.");
@@ -4116,9 +4219,11 @@
       state.gold += o.gold;
       // Stays pinned with the stamp till the next notice comes in its place.
       o.done = true;
+      (state.lvlDone ||= { orders: 0, harvest: 0 }).orders++;
       gain(o.xp, "order");
       addGlory(30);
       say(`Заказ выполнен: +${o.gold} золота.`);
+      levelCheck();
       save();
       return show_(ordersCard);
     }
