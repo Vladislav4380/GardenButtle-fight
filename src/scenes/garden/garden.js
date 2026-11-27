@@ -290,6 +290,10 @@
     return { made, used, ok: made >= used };
   }
   const works = (o) => !building(o) && (!fx(o).power || energy().ok);
+  // A resource counts (its icon, its shortage, its penalty) only from the level its first giver opens at — before
+  // that the player could do nothing about it (Vlad, 27.11.2026).
+  const RES_FROM = { energy: "windmill", water: "well", fert: "compost-pit", pollen: "beehive" };
+  const resOn = (k) => TEST || state.level >= (KINDS[RES_FROM[k]].level || 1) || state.objects.some((o) => fx(o)[k] || (k === "energy" && fx(o).power));
   // The four resources: { made, used } of each (the powered givers count only with power enough).
   function resources() {
     const en = energy(),
@@ -307,6 +311,7 @@
       for (const sl of o.slots || [])
         if (sl.crop) (r.water.used += USE.water), (r.fert.used += USE.fert), (r.pollen.used += USE.pollen);
     }
+    for (const k of ["water", "fert", "pollen", "energy"]) if (!resOn(k)) r[k] = k === "energy" ? { made: 0, used: 0, ok: true } : { made: 0, used: 0 };
     return r;
   }
   // Upgrades (Vlad, 27.11.2026): a chain's building can be raised to its next step in place — the price difference
