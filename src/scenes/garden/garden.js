@@ -41,8 +41,12 @@
   };
   // The starting crops are vegetables (Vlad, 26.11.2026: no tree for a newcomer — a tree is slow); the trees open from
   // TREE_LEVEL on (with the fruit nursery), the peach first, the others in the laboratory.
-  const TREE_LEVEL = 5;
-  const STARTERS = Object.keys(CROPS).filter((id) => !CROPS[id].locked && !CROPS[id].tree);
+  const TREE_LEVEL = 2;
+  // Crops open by level (Vlad, 27.11.2026): ten vegetables from level 1, the rest — three vegetables and everything grown
+  // in a pit (trees, bushes, vines) — from level 2; all 19 by level, no study. The laboratory is kept for crops to come.
+  const CROP_L2 = ["zucchini", "parsley", "dill"];
+  const cropLevel = (id) => (CROPS[id].tree || CROP_L2.includes(id) ? TREE_LEVEL : 1);
+  const STARTERS = ["tomato", "carrot", "potato", "onion", "corn", "pepper"];
   const START_GOLD = 3000,
     START_STOCK = 3,
     START_SEEDS = 2, // seeds of each starting crop
@@ -69,7 +73,7 @@
     // The barn: what was grown (the harvest), by crop.
     barn: { name: "Амбар", pic: "barn", size: [290, 290], foot: [125, 95], price: 200, unique: true, fixed: true, opens: "barn" },
     "market-tent": { name: "Базар", pic: "bazaar-stall", sc: 1.095, foot: [140, 110], price: 150, unique: true, fixed: true, opens: "bazaar" },
-    well: { name: "Колодец", pic: "well", pour: 450, foot: [80, 70], price: 100, fixed: true, level: 2 },
+    well: { name: "Колодец", pic: "well", pour: 450, foot: [80, 70], price: 100, fixed: true, level: 1 },
     // Studies new crops (their seeds then come to the bazaar); from garden level 3. The study itself is still to come.
     // The seed lab (sheet 10, third try 25.11.2026: a building with a glass dome and flasks): step 1 of 3 — breeding station and genetic lab follow.
     laboratory: { name: "Лаборатория", pic: "seed-lab-v2", sc: 0.643, foot: [149, 83], price: 500, unique: true, fixed: true, level: 3, opens: "lab" },
@@ -122,7 +126,7 @@
     "drip-irrigation": { name: "Капельный полив", pic: "drip-irrigation", sc: 0.677, pour: 1050, foot: [224, 101], price: 1000, level: 10, fixed: true },
     "greenhouse-heated": { name: "Отапливаемая теплица", pic: "greenhouse-heated-v2", sc: 0.722, slots: 6, speed: 1.35, opens: "greenhouse", beds: [[132, 195, 85], [215, 195, 45], [397, 195, 90], [132, 250, 95], [215, 250, 45], [400, 250, 95]], foot: [230, 84], price: 1500, level: 7, fixed: true },
     "orangery": { name: "Оранжерея", pic: "orangery-v2", sc: 0.745, slots: 8, speed: 1.6, opens: "greenhouse", beds: [[115, 165, 90], [257, 165, 100], [570, 165, 100], [715, 165, 100], [115, 198, 95], [257, 198, 105], [570, 198, 105], [715, 198, 105]], foot: [348, 65], price: 2500, level: 12, fixed: true },
-    "compost-pit": { name: "Компостная яма", pic: "compost-pit-v2", sc: 0.458, foot: [215, 250], price: 80, level: 2, fixed: true },
+    "compost-pit": { name: "Компостная яма", pic: "compost-pit-v2", sc: 0.458, foot: [215, 250], price: 80, level: 1, fixed: true },
     "compost-yard": { name: "Компостная площадка", pic: "compost-yard-v2", sc: 0.377, foot: [600, 300], price: 300, level: 6, fixed: true },
     "fertilizer-shop": { name: "Малый цех удобрений", pic: "fertilizer-shop", sc: 0.716, foot: [176, 92], price: 800, level: 8, fixed: true },
     "agro-workshop": { name: "Агроцех", pic: "agro-workshop", sc: 0.695, foot: [241, 99], price: 1800, level: 12, fixed: true },
@@ -4340,14 +4344,14 @@
   // Study a new crop (gold and time; one study at a time); a studied crop's seeds are then made here (three at a time,
   // for half their price each, in 10 minutes). Prices are for the test: the n-th study costs 2000 + 1000·n gold and
   // takes 1 + n hours.
-  const opened = (id) => (!CROPS[id].tree || TEST || state.level >= TREE_LEVEL) && (!CROPS[id].locked || state.lab.opened.includes(id));
+  const opened = (id) => TEST || state.level >= cropLevel(id) || state.lab.opened.includes(id);
   // The way to a crop not open yet (Vlad, 27.11.2026: the whole range is in sight from the start).
   function cropWay(id) {
     const c = CROPS[id],
       lab = state.objects.some((o) => o.kind === "laboratory" && !building(o)),
       labLvl = KINDS.laboratory.level;
-    if (c.tree && state.level < TREE_LEVEL) return { text: `С ${TREE_LEVEL} уровня${c.locked ? ", потом изучить в Лаборатории" : ""}` };
-    if (!c.locked) return { text: "" };
+    if (state.level < cropLevel(id)) return { text: `С ${cropLevel(id)} уровня` };
+    return { text: "" };
     if (state.lab.research?.id === id) return { text: `Изучается: ещё ${clock(state.lab.research.until - state.time)}` };
     if (state.level < labLvl) return { text: `Изучить в Лаборатории (с ${labLvl} уровня)` };
     if (!lab) return { text: "Постройте Лабораторию и изучите", where: "laboratory" };
@@ -4377,7 +4381,7 @@
   function labCard() {
     const L = state.lab,
       // Trees are studied only once trees are open (TREE_LEVEL); the peach opens by itself then.
-      locked = Object.keys(CROPS).filter((id) => !opened(id) && CROPS[id].locked && (!CROPS[id].tree || state.level >= TREE_LEVEL)),
+      locked = [], // all 19 open by level now; new crops to study come later
       mine = L.opened;
     show(
       `<h3>🧪 Лаборатория</h3><p>Изучите новую культуру — после этого её семена можно делать здесь. Новые культуры не сильнее старых, зато дают новые бонусы групп и тактики.</p>
@@ -4389,7 +4393,7 @@
                 (id) =>
                   `<div class="row">${faceImg(id)}<div class="what"><b>${CROPS[id].emoji} ${CROPS[id].name}</b><small>${CROPS[id].words} · изучать ${clock(studyTime())}</small></div>${state.gold < studyCost() ? `<button class="buy" disabled>Нужно ${studyCost()}</button>` : `<button class="buy" data-do="study" data-arg="${id}">${goldTag(studyCost())}</button>`}</div>`,
               )
-              .join("") || "<p>Сейчас изучать нечего.</p>"
+              .join("") || "<p>Все 19 культур открываются уровнями огорода. Новые культуры для изучения появятся здесь позже.</p>"
       }${(() => {
         const later = Object.keys(CROPS).filter((id) => !opened(id) && !locked.includes(id) && state.lab.research?.id !== id);
         return later.length ? `<h4>Позже</h4>` + later.map((id) => `<div class="row" style="opacity:.6">${faceImg(id)}<div class="what"><b>🔒 ${CROPS[id].name}</b><small>${cropWay(id).text}</small></div></div>`).join("") : "";
