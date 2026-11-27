@@ -188,20 +188,20 @@
     "armory": ["Собранный урожай сразу становится бойцами и ждёт здесь. Отсюда бойцы идут в бой, лишних можно продать.", true, null, 0, 0],
     "market-tent": ["Здесь покупают семена, удобрения и готовых бойцов. Скупщик берёт лишних бойцов за золото.", true, null, 0, 0],
     "order-board": ["Жители оставляют заказы: отдайте нужных бойцов и получите золото и опыт.", true, null, 0, 0],
-    "well": ["Засеянные грядки рядом поливаются сами.", true, "Вода", 1, 4],
-    "well-pump": ["Насос даёт больше воды: сами поливаются грядки на большем расстоянии.", true, "Вода", 2, 4],
-    "water-tower": ["Башня с запасом воды: сами поливаются грядки далеко вокруг.", true, "Вода", 3, 4],
-    "drip-irrigation": ["Трубки подают воду прямо к грядкам: в его округе грядки политы сразу после посева.", true, "Вода", 4, 4],
+    "well": ["Даёт воду всему огороду: засеянные грядки поливаются сами, пока воды хватает на всех.", true, "Вода", 1, 4],
+    "well-pump": ["Насос даёт больше воды. Нужна энергия.", true, "Вода", 2, 4],
+    "water-tower": ["Башня с запасом воды: её хватает на большой огород. Нужна энергия.", true, "Вода", 3, 4],
+    "drip-irrigation": ["Трубки подают воду прямо к грядкам: больше всего воды. Нужна энергия.", true, "Вода", 4, 4],
     "greenhouse": ["Свои грядки под стеклом: всё растёт быстрее и не просит воды. Сажать и собирать — в окне теплицы.", true, "Теплицы", 1, 3],
     "greenhouse-heated": ["Больше грядок под стеклом, с печкой: растёт ещё быстрее. Сажать и собирать — в окне теплицы.", true, "Теплицы", 2, 3],
     "orangery": ["Самая большая теплица: больше всего грядок и самый быстрый рост.", true, "Теплицы", 3, 3],
-    "compost-pit": ["Из сорняков и ботвы сам собой копится компост — удобрения для грядок.", true, "Удобрения", 1, 4],
-    "compost-yard": ["Компоста получается больше и быстрее.", true, "Удобрения", 2, 4],
-    "fertilizer-shop": ["Делает удобрения для урожая и для роста ещё быстрее. Нужна энергия.", true, "Удобрения", 3, 4],
-    "agro-workshop": ["Делает удобрения быстрее всех. Нужна энергия.", true, "Удобрения", 4, 4],
-    "beehive": ["Пчёлы опыляют грядки рядом: с каждой собранной грядки на бойца больше.", true, "Опыление", 1, 3],
-    "apiary": ["Больше пчёл: опыляют грядки на большем расстоянии.", true, "Опыление", 2, 3],
-    "apiary-large": ["Пчёлы опыляют весь огород.", true, "Опыление", 3, 3],
+    "compost-pit": ["Компост держит землю плодородной: каждая засеянная грядка тратит единицу. Не хватит — с грядок на бойца меньше.", true, "Удобрения", 1, 4],
+    "compost-yard": ["Компоста больше: хватает на больший огород.", true, "Удобрения", 2, 4],
+    "fertilizer-shop": ["Цех удобрений: земли хватает на большой огород. Нужна энергия.", true, "Удобрения", 3, 4],
+    "agro-workshop": ["Агроцех: плодородия больше всего. Нужна энергия.", true, "Удобрения", 4, 4],
+    "beehive": ["Пчёлы опыляют грядки: с опылённой грядки на бойца больше.", true, "Опыление", 1, 3],
+    "apiary": ["Больше пчёл: опыляют больше грядок.", true, "Опыление", 2, 3],
+    "apiary-large": ["Пчёл хватает на огромный огород.", true, "Опыление", 3, 3],
     "scarecrow": ["Птицы не садятся на грядки рядом с ним.", true, "Защита от птиц", 1, 3],
     "wind-rattle": ["Трещит на ветру и отпугивает птиц с грядок дальше, чем чучело.", true, "Защита от птиц", 2, 3],
     "falcon-yard": ["Соколы летают над огородом и прогоняют птиц с грядок.", true, "Защита от птиц", 3, 3],
@@ -227,8 +227,10 @@
   };
   // ---------- What the buildings do (Vlad, 26.11.2026: every building works, nothing hidden) ----------
   // One table, to tune. Times in game minutes, reaches in world pixels (a bed is about 270 wide).
-  //   makes, cap  — a fertilizer portion every `makes` minutes (🧪 and ⚡ in turn) while you have fewer than `cap`;
-  //   pollen      — +1 fighter from every bed (and tree) harvested within this reach;
+  //   water, fert, pollen, energy — how much of the garden's four resources it gives (Vlad, 27.11.2026: shared by the
+  //                 whole garden, «даётся / нужно»); power, drink — how much energy and water it uses. Beds use them
+  //                 too (USE below). Short of energy: the powered buildings stand; of water: some beds go unwatered
+  //                 (25% slower); of fertility: a fighter less from each bed; pollination: the +1 only on so many beds;
   //   scare       — birds keep off beds within this reach;
   //   saplings    — a sapling of an opened tree crop every `saplings` minutes while you have fewer than `cap`;
   //   work        — the gardener and the gnomes walk and work this many times faster (the best one counts);
@@ -237,13 +239,22 @@
   //   energy      — power made; power — power used. More used than made: the powered buildings stand still.
   //   buyers      — a buyer comes to the stall every `buyers` minutes (up to 3 waiting).
   const EFFECTS = {
-    "compost-pit": { makes: 30, cap: 4 },
-    "compost-yard": { makes: 20, cap: 6 },
-    "fertilizer-shop": { makes: 12, cap: 8, power: 3 },
-    "agro-workshop": { makes: 8, cap: 10, power: 5 },
-    beehive: { pollen: 500 },
-    apiary: { pollen: 850 },
-    "apiary-large": { pollen: 1e9 },
+    well: { water: 8 },
+    "compost-pit": { fert: 8 },
+    "compost-yard": { fert: 16 },
+    "fertilizer-shop": { fert: 30, power: 3 },
+    "agro-workshop": { fert: 50, power: 5 },
+    beehive: { pollen: 6 },
+    apiary: { pollen: 15 },
+    "apiary-large": { pollen: 40 },
+    "chicken-coop": { drink: 2 },
+    "poultry-house": { drink: 3 },
+    "poultry-farm": { drink: 4 },
+    "duck-pond": { drink: 3 },
+    "duck-farm": { drink: 5 },
+    "dog-kennel": { drink: 1 },
+    "kennel-yard": { drink: 2 },
+    "dog-training": { drink: 3 },
     scarecrow: { scare: 500 },
     "wind-rattle": { scare: 900 },
     "fruit-nursery": { saplings: 60, cap: 3 },
@@ -258,14 +269,18 @@
     windmill: { energy: 6 },
     "solar-station": { energy: 10 },
     biogas: { energy: 16 },
-    "well-pump": { power: 2 },
-    "water-tower": { power: 3 },
-    "drip-irrigation": { power: 4 },
+    "well-pump": { water: 16, power: 2 },
+    "water-tower": { water: 28, power: 3 },
+    "drip-irrigation": { water: 45, power: 4 },
     "greenhouse-heated": { power: 3 },
     orangery: { power: 5 },
     "trade-stall": { buyers: 30 },
   };
-  const fx = (o) => EFFECTS[o.kind] || {};
+  // What a sown bed uses: water 1, fertility 1, pollination 1 (a tree 2); a sown place in a greenhouse the same.
+  const USE = { water: 1, fert: 1, pollen: 1, treePollen: 2 };
+  // While being upgraded (o.buildUntil ahead) a building does nothing.
+  const building = (o) => o.buildUntil > state.time;
+  const fx = (o) => (building(o) ? {} : EFFECTS[o.kind] || {});
   // Power made and used, and whether it is enough (every building that uses power works only then).
   function energy() {
     let made = 0,
@@ -273,7 +288,43 @@
     for (const o of state.objects) (made += fx(o).energy || 0), (used += fx(o).power || 0);
     return { made, used, ok: made >= used };
   }
-  const works = (o) => !fx(o).power || energy().ok;
+  const works = (o) => !building(o) && (!fx(o).power || energy().ok);
+  // The four resources: { made, used } of each (the powered givers count only with power enough).
+  function resources() {
+    const en = energy(),
+      r = { energy: en, water: { made: 0, used: 0 }, fert: { made: 0, used: 0 }, pollen: { made: 0, used: 0 } };
+    for (const o of state.objects) {
+      const e = fx(o),
+        on = !e.power || en.ok;
+      if (on) for (const k of ["water", "fert", "pollen"]) r[k].made += e[k] || 0;
+      r.water.used += e.drink || 0;
+      if (o.kind === "bed" && o.crop && !(o.pit && (o.n || 0) >= 10)) {
+        r.water.used += USE.water;
+        r.fert.used += USE.fert;
+        r.pollen.used += CROPS[o.crop].tree ? USE.treePollen : USE.pollen;
+      }
+      for (const sl of o.slots || [])
+        if (sl.crop) (r.water.used += USE.water), (r.fert.used += USE.fert), (r.pollen.used += USE.pollen);
+    }
+    return r;
+  }
+  // Upgrades (Vlad, 27.11.2026): a chain's building can be raised to its next step in place — the price difference
+  // less 30%, a build of UP_MIN[step] game minutes (a construction site stands there, it does nothing meanwhile) —
+  // or another one bought whole. The seeds', the energy's and the fruit chains are separate buildings, not steps.
+  // Build time (Vlad, 27.11.2026: every building is first a construction site), in game minutes, by its price in gold:
+  // up to 1000 — 1, up to 3000 — 3, up to 6000 — 5, up to 10000 — 15, up to 20000 — 30, dearer — 60. The same for
+  // an upgrade (by the step's price). Decor, the camp, beds and dwellings go up at once.
+  const buildMin = (kind) => {
+    const p = priceOf0(kind);
+    return p <= 1000 ? 1 : p <= 3000 ? 3 : p <= 6000 ? 5 : p <= 10000 ? 15 : p <= 20000 ? 30 : 60;
+  };
+  const builtSlowly = (kind) => !!ABOUT[kind] && !["armory", "market-tent"].includes(kind) && !kind.startsWith("site-");
+  const UP_CHAINS = ["Вода", "Теплицы", "Удобрения", "Опыление", "Защита от птиц", "Защита от жуков", "Защита от слизней", "Защита от кротов", "Инструменты и техника", "Помощники"];
+  function nextStep(kind) {
+    const a = ABOUT[kind];
+    if (!a || !UP_CHAINS.includes(a[2])) return null;
+    return Object.keys(ABOUT).find((k) => KINDS[k] && ABOUT[k][2] === a[2] && ABOUT[k][3] === a[3] + 1) || null;
+  }
   // All prices are in tens of gold (decided 14.11.2026: the economy ×10, so earnings show in hundreds and thousands).
   for (const k of Object.values(KINDS)) if (k.price) k.price *= 10;
   // The paths left round every object, wide enough for a person.
@@ -437,10 +488,13 @@
   function autoWater(now) {
     if (now - lastPour < 300) return;
     lastPour = now;
-    const sources = state.objects.filter((o) => KINDS[o.kind].pour && works(o));
-    if (!sources.length) return;
-    for (const b of beds())
-      if (b.crop && !b.wet && !ripe(b) && sources.some((o) => Math.hypot(o.x - b.x, (o.y - b.y) * 1.6) < KINDS[o.kind].pour)) water(b);
+    // Shared water (27.11.2026): the water given, less what the animals drink and the greenhouses' places take, is
+    // enough for so many beds; they are kept watered, the rest go dry (25% slower) unless watered by hand.
+    const r = resources();
+    let left = r.water.made - state.objects.reduce((a, o) => a + (fx(o).drink || 0) + (o.slots || []).filter((sl) => sl.crop).length, 0);
+    const sown = beds().filter((b) => b.crop && !ripe(b));
+    left -= sown.filter((b) => b.wet).length;
+    for (const b of sown) if (left > 0 && !b.wet && water(b)) left--;
   }
   function clock(ms) {
     const s = Math.max(0, Math.ceil(ms / 1000 / state.speed)),
@@ -1473,7 +1527,50 @@
   }
   // glow: a colour ("r,g,b") for a soft haze round the object's outline (the one in hand: green fits, red not).
   // part: "box" draws only a bed's box, "warriors" only what grows on it; anything else draws all of it.
+  function drawSite(o, now, alpha, glow, part) {
+    const hw = KINDS[o.kind].foot[0],
+      site = { x: o.x, y: o.y, kind: hw < 130 ? "site-small" : hw < 250 ? "site-medium" : "site-large" },
+      sw = KINDS[site.kind].foot[0],
+      ph = (o.x * 0.013 + o.y * 0.007) % 1,
+      t = now / 1000 + ph * 10,
+      knock = t % 2.4 < 0.5;
+    g.save();
+    // the scaffolding gives a little under the hammer, a few times every couple of seconds
+    if (knock) g.translate(Math.sin(t * 60) * 1.5, 0);
+    drawObject(site, now, alpha, glow, part);
+    g.restore();
+    // dust rising and wood chips flying from the work
+    for (let i = 0; i < 5; i++) {
+      const k = (t * 0.6 + i / 5) % 1,
+        x = o.x + Math.sin(i * 2.3 + ph * 7) * sw * 0.5 + Math.sin(k * 6 + i) * 10,
+        y = o.y - 20 - k * 90;
+      g.fillStyle = `rgba(200,180,150,${0.35 * (1 - k)})`;
+      g.beginPath();
+      g.arc(x, y, 8 + k * 16, 0, Math.PI * 2);
+      g.fill();
+    }
+    if (knock)
+      for (let i = 0; i < 4; i++) {
+        const k = (t % 2.4) / 0.5,
+          dir = i % 2 ? 1 : -1,
+          x = o.x + dir * (20 + i * 12) * k + Math.sin(i * 3) * 30,
+          y = o.y - 90 - 60 * k + 90 * k * k;
+        g.fillStyle = "#c8955a";
+        g.fillRect(x, y, 6, 3);
+      }
+    // the progress bar above it
+    const done = Math.min(1, (state.time - (o.buildFrom ?? o.buildUntil - buildMin(o.kind) * MINUTE)) / Math.max(1, o.buildUntil - (o.buildFrom ?? o.buildUntil - buildMin(o.kind) * MINUTE))),
+      [l, top, bw] = drawBox(site),
+      w = Math.min(220, bw * 0.7),
+      x0 = o.x - w / 2,
+      y0 = top - 18;
+    g.fillStyle = "#0b1710cc";
+    g.fillRect(x0 - 3, y0 - 3, w + 6, 16);
+    g.fillStyle = "#9bd96b";
+    g.fillRect(x0, y0, w * done, 10);
+  }
   function drawObject(o, now, alpha = 1, glow = null, part = "all") {
+    if (o.buildUntil > state.time && part !== "warriors") return drawSite(o, now, alpha, glow, part);
     if (part === "warriors") {
       g.save();
       g.globalAlpha = alpha;
@@ -1541,19 +1638,6 @@
     g.setTransform(dpr * cam.zoom, 0, 0, dpr * cam.zoom, dpr * (W / 2 - cam.x * cam.zoom), dpr * (H / 2 - cam.y * cam.zoom));
     // The ground: earth, trodden paths, grass and stony patches, the forest floor (cached chunks).
     drawGround();
-    // While placing a water building: its reach, a soft blue ring.
-    if (ghost && KINDS[ghost.kind].pour) {
-      const r = KINDS[ghost.kind].pour;
-      g.save();
-      g.fillStyle = "rgba(90,170,255,0.12)";
-      g.strokeStyle = "rgba(120,190,255,0.7)";
-      g.lineWidth = 4;
-      g.beginPath();
-      g.ellipse(ghost.x, ghost.y, r, r / 1.6, 0, 0, Math.PI * 2);
-      g.fill();
-      g.stroke();
-      g.restore();
-    }
     // While placing: every footprint with its path round it, so the free ground is plain to see.
     if (ghost) {
       g.fillStyle = "#00000022";
@@ -2554,16 +2638,12 @@
     state.offers ||= [];
     for (const o of state.objects) {
       const e = fx(o),
-        every = (e.makes || e.saplings || e.buyers || 0) * MINUTE;
+        every = (e.saplings || e.buyers || 0) * MINUTE;
       if (!every) continue;
       if (o.madeAt == null || o.madeAt > state.time) o.madeAt = state.time;
       for (let n = 0; n < 50 && state.time - o.madeAt >= every; n++) {
         o.madeAt += every;
         if (!works(o)) continue;
-        if (e.makes && (state.items.yield || 0) + (state.items.grow || 0) < e.cap) {
-          const kind = (o.flip = !o.flip) ? "yield" : "grow";
-          state.items[kind] = (state.items[kind] || 0) + 1;
-        }
         if (e.saplings) {
           const trees = Object.keys(CROPS).filter((id) => CROPS[id].tree && opened(id));
           if (trees.length && trees.reduce((a, id) => a + (state.seeds[id] || 0), 0) < e.cap) {
@@ -2857,9 +2937,12 @@
     const tree = CROPS[b.crop].tree,
       near = (o, r) => Math.hypot(o.x - b.x, o.y - b.y) < r,
       chance = Math.max(0.05, ...state.objects.filter((o) => fx(o).mutate && works(o) && near(o, fx(o).reach)).map((o) => fx(o).mutate)),
-      bees = state.objects.some((o) => fx(o).pollen && near(o, fx(o).pollen)) ? 1 : 0,
+      res = resources(),
+      // Pollinated as the bees given cover the beds used (a share of the beds gets the +1); short of fertility — one less.
+      bees = res.pollen.made && Math.random() < Math.min(1, res.pollen.made / Math.max(1, res.pollen.used)) ? 1 : 0,
+      poor = res.fert.made < res.fert.used ? 1 : 0,
       twin = Math.random() < chance,
-      n = (tree ? TREE_YIELD[b.n || 0] : CROPS[b.crop].yield + (b.boost || 0)) + (twin ? 1 : 0) + bees;
+      n = Math.max(1, (tree ? TREE_YIELD[b.n || 0] : CROPS[b.crop].yield + (b.boost || 0)) + (twin ? 1 : 0) + bees - poor);
     gloryHarvest(b.crop, n);
     if (twin) say(`Мутация! Урожай больше: ${CROPS[b.crop].name.toLowerCase()} +1.`);
     // Straight into the Сборный пункт: one crop — one fighter (25.11.2026, no barn).
@@ -3686,25 +3769,33 @@
     if (k.dogs) nums.push(`Собак: ${k.dogs}`);
     if (k.ducks) nums.push(`Уток: ${k.ducks}`);
     if (k.falcons) nums.push(`Соколов: ${k.falcons}`);
-    if (k.pour) nums.push(`Поливает грядки вокруг: на ${Math.round(k.pour / 220)} грядки в каждую сторону`);
+
     if (k.slots) nums.push(`Грядок внутри: ${k.slots}`, `растёт быстрее в ${String(k.speed).replace(".", ",")} раза`);
     const e = fx(o),
       reach = (r) => (r >= 1e9 ? "по всему огороду" : `на ${Math.round(r / 270)} грядки вокруг`);
-    if (e.makes) nums.push(`Удобрение (🧪 и ⚡ по очереди) раз в ${e.makes} мин, пока у вас меньше ${e.cap}`);
-    if (e.pollen) nums.push(`+1 боец с каждой грядки ${reach(e.pollen)}`);
+    const E0 = EFFECTS[o.kind] || {},
+      gives = [E0.energy && `⚡${E0.energy}`, E0.water && `💧${E0.water}`, E0.fert && `♻️${E0.fert}`, E0.pollen && `🐝${E0.pollen}`].filter(Boolean),
+      uses = [E0.power && `⚡${E0.power}`, E0.drink && `💧${E0.drink}`].filter(Boolean);
+    if (gives.length) nums.push(`Даёт огороду: ${gives.join(", ")}`);
+    if (uses.length) nums.push(`Тратит: ${uses.join(", ")}`);
     if (e.scare) nums.push(`Птицы не садятся на грядки ${reach(e.scare)}`);
     if (e.saplings) nums.push(`Саженец открытого дерева раз в ${e.saplings} мин, пока у вас меньше ${e.cap}`);
     if (e.work) nums.push(`Огородник и гномы работают быстрее в ${String(e.work).replace(".", ",")} раза`);
     if (e.gnomes) nums.push(`Гномы работают быстрее в ${String(e.gnomes).replace(".", ",")} раза`);
     if (e.mutate) nums.push(`Мутация (боец сверху) ${Math.round(e.mutate * 100)}% вместо 5% ${reach(e.reach)}`);
-    if (e.energy) nums.push(`Даёт энергии: ${e.energy}`);
     if (e.buyers) nums.push(`Покупатель приходит раз в ${e.buyers} мин и платит на 30% больше Скупщика`);
     const en = energy();
-    if (e.power) nums.push(`Нужно энергии: ${e.power}`);
-    const off = e.power && !en.ok ? `<p><em>Не хватает энергии (${en.made} из ${en.used}): не работает. Поставьте ветряк, солнечную станцию или биогаз.</em></p>` : "";
+    const res = resources(),
+      up = nextStep(o.kind),
+      upCost = up && Math.round((priceOf0(up) - priceOf0(o.kind)) * 0.7),
+      upLocked = up && !TEST && KINDS[up].level > state.level,
+      build = building(o) ? `<p><em>Идёт стройка: ещё ${clock(o.buildUntil - state.time)}. Пока не работает.</em></p>` : "",
+      upBtn = up && !building(o) ? `<p>Следующая ступень: <b>${KINDS[up].name}</b>${upLocked ? ` — с ${KINDS[up].level} уровня` : ""}</p><button class="tobazaar" data-do="upgrade" ${upLocked || state.gold < upCost ? "disabled" : ""}>Улучшить · ${goldTag(upCost)} · стройка ${buildMin(up)} мин</button>` : "",
+      bal = gives.length || uses.length ? `<p><small>Огород: ⚡ ${res.energy.made}/${res.energy.used} · 💧 ${res.water.made}/${res.water.used} · ♻️ ${res.fert.made}/${res.fert.used} · 🐝 ${res.pollen.made}/${res.pollen.used} (даётся / нужно)</small></p>` : "";
+    const off = (EFFECTS[o.kind] || {}).power && !en.ok && !building(o) ? `<p><em>Не хватает энергии (${en.made} из ${en.used}): не работает. Поставьте ветряк, солнечную станцию или биогаз.</em></p>` : "";
     show(
       `<h3><img src="/assets/garden/obj/${k.pic}.png" alt="" style="object-fit:contain">${k.name}</h3>${steps ? `<p><small>${chain} · ступень ${step} из ${steps}</small></p>` : ""}
-      <p>${text}</p>${nums.length ? `<p><b>${nums.join(" · ")}</b></p>` : ""}${off}${e.energy || e.power ? `<p><small>⚡ Энергия огорода: даётся ${en.made} · нужно ${en.used}</small></p>` : ""}${e.buyers ? stallOffers() : ""}
+      <p>${text}</p>${nums.length ? `<p><b>${nums.join(" · ")}</b></p>` : ""}${off}${build}${bal}${upBtn}${e.buyers ? stallOffers() : ""}
       <p><small>${k.fixed ? "Подержите палец на здании, чтобы снести его." : "Подержите палец, чтобы передвинуть."}</small></p>`,
     );
   }
@@ -4080,6 +4171,23 @@
       save();
       return show_(bazaarCard);
     }
+    if (what === "upgrade") {
+      const o = infoObj,
+        up = o && nextStep(o.kind);
+      if (!up || building(o)) return;
+      const cost = Math.round((priceOf0(up) - priceOf0(o.kind)) * 0.7);
+      if (!TEST && KINDS[up].level > state.level) return say(`${KINDS[up].name} — с ${KINDS[up].level} уровня.`);
+      if (state.gold < cost) return say("Не хватает золота.");
+      const was = o.kind;
+      o.kind = up;
+      if (!fits(o, o.x, o.y)) return (o.kind = was), say(`${KINDS[up].name} больше: освободите место вокруг.`);
+      state.gold -= cost;
+      o.buildUntil = state.time + buildMin(up) * MINUTE;
+      o.buildFrom = state.time;
+      save();
+      say(`Стройка: ${KINDS[was].name.toLowerCase()} → ${KINDS[up].name.toLowerCase()}.`);
+      return show_(infoCard);
+    }
     if (what === "offer") {
       const f = (state.offers || []).find((q) => q.id === arg);
       if (!f || !((state.barn[f.crop] || 0) >= f.n)) return;
@@ -4421,13 +4529,15 @@
     if (o.kind === "bed") Object.assign(o, { crop: null, at: 0 });
     // A pit set out is a bed for saplings.
     if (o.kind === "pit") Object.assign(o, { kind: "bed", pit: true, crop: null, at: 0 });
+    // A building goes up as a construction site first.
+    if (builtSlowly(o.kind)) Object.assign(o, { buildFrom: state.time, buildUntil: state.time + buildMin(o.kind) * MINUTE });
     state.objects.push(o);
     save();
     window.Telegram?.WebApp?.HapticFeedback?.impactOccurred?.("medium");
     // Placed: nothing more in hand. The bar offers to finish or to buy one more of the same, beside it.
     ghost = null;
     lastPlaced = o;
-    say(`Поставлено: ${k.name.toLowerCase()}.`);
+    say(o.buildUntil ? `Стройка: ${k.name.toLowerCase()} — ${buildMin(o.kind)} мин.` : `Поставлено: ${k.name.toLowerCase()}.`);
     placeBar("more");
   }
   function endPlacing() {
@@ -4617,19 +4727,28 @@
     showTop("#xpBar", "width", `${Math.round((1000 * state.xp) / needFor(state.level)) / 10}%`);
     renderArmy();
     showTop("#speed", "text", state.speed === 1 ? "×1" : "×60");
-    // The garden's power: made / used (shown once anything makes or uses it; red when short).
-    const en = energy();
-    if (en.made || en.used) {
-      if (!$("#energy")) {
-        const c = document.createElement("span");
-        c.id = "energy";
-        c.className = "chip";
-        $("#ferts").prepend(c);
-        delete shown["#energytext"];
+    // The garden's four resources: given / needed (each shown once anything gives or needs it; red when short).
+    if (now - (frame.resAt || 0) > 500) {
+      frame.resAt = now;
+      const res = resources();
+      for (const [key, mark] of [["energy", "⚡"], ["water", "💧"], ["fert", "♻️"], ["pollen", "🐝"]]) {
+        const v = res[key],
+          id = `res-${key}`;
+        if (!(v.made || v.used) || (key === "pollen" && !v.made)) {
+          $(`#${id}`)?.remove();
+          continue;
+        }
+        if (!$(`#${id}`)) {
+          const c = document.createElement("span");
+          c.id = id;
+          c.className = "chip";
+          $("#ferts").prepend(c);
+          delete shown[`#${id}text`];
+        }
+        showTop(`#${id}`, "text", `${mark} ${v.made} / ${v.used}`);
+        $(`#${id}`).style.color = v.made >= v.used ? "" : "#ff7a6a";
       }
-      showTop("#energy", "text", `⚡ ${en.made} / ${en.used}`);
-      $("#energy").style.color = en.ok ? "" : "#ff7a6a";
-    } else $("#energy")?.remove();
+    }
     showTop("#gchip", "text", `🌾 ${Math.floor(state.glory.total)} · ${titleOf(G_TITLES, state.glory.total)}`);
     $("#speed").classList.toggle("on", state.speed !== 1);
     const h = hint();

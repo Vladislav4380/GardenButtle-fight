@@ -26,6 +26,8 @@ def match(winrate):
 
 def sim(style, days=7, sessions=3):
     gold, xp, lvl, army, beds = 3000, 0, 1, 0, 6
+    global RES
+    RES = {'water': 0, 'fert': 0, 'spent': 0}
     hist = []
     battles = wins = 0
     for d in range(days):
@@ -33,10 +35,15 @@ def sim(style, days=7, sessions=3):
             # plant: as many beds as the style keeps, corn (most fighters a tap, same cost a fighter)
             want_beds = {'battle': 6, 'garden': 6 + 2 * (d * sessions + s), 'mixed': 6 + (d * sessions + s)}[style]
             want_beds = min(want_beds, 30)
+            # resources (27.11.2026): each bed needs water 1 and fertility 1; short — the bed is 25% slower (no matter
+            # between sessions) and gives a fighter less. The player builds wells (1000 → 8) and compost pits (800 → 8).
+            while RES['water'] < want_beds and gold >= 1000: gold -= 1000; RES['water'] += 8; RES['spent'] += 1000
+            while RES['fert'] < want_beds and gold >= 800: gold -= 800; RES['fert'] += 8; RES['spent'] += 800
             cost = want_beds * CROPS['corn'][2]
             n = min(want_beds, gold // CROPS['corn'][2])
             gold -= n * CROPS['corn'][2]
-            army += n * CROPS['corn'][1]
+            poor = max(0, n - RES['fert'])  # beds beyond fertility give a fighter less
+            army += n * CROPS['corn'][1] - poor
             xp += n * 14
             # orders: 3–5 on the board, ~2 fighters × 2 kinds each; done when there are fighters
             for _ in range(2):
@@ -53,7 +60,7 @@ def sim(style, days=7, sessions=3):
                 gold += (army - 30) * sell['corn']; army = 30
             while xp >= need(lvl):
                 xp -= need(lvl); lvl += 1; gold += 500
-        hist.append((d + 1, lvl, gold, army, battles, wins))
+        hist.append((d + 1, lvl, gold, army, battles, wins, RES['spent']))
     return hist
 
 out = []
@@ -63,5 +70,5 @@ for k in CROPS:
 for st in ('battle', 'garden', 'mixed'):
     out.append(f'--- {st}')
     for row in sim(st):
-        out.append('day %d: level %d, gold %d, army %d, battles %d (won %d)' % row)
+        out.append('day %d: level %d, gold %d, army %d, battles %d (won %d), on water and compost %d' % row)
 print('\n'.join(out))
