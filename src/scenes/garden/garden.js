@@ -218,12 +218,12 @@
     "genetic-lab": ["Мутации на всех грядках огорода случаются чаще всего. Нужна энергия.", true, "Семена", 3, 3],
     "fruit-nursery": ["Здесь сами собой подрастают саженцы открытых плодовых деревьев.", true, "Плодовые", 1, 3],
     "trade-stall": ["К прилавку заходят покупатели и берут бойцов дороже, чем Скупщик на Базаре.", true, null, 0, 0],
-    "tool-shed": ["Хранит инструменты: огородник и гномы ходят и работают быстрее.", true, "Инструменты и техника", 1, 3],
+    "tool-shed": ["Хранит инструменты: огородник и гномы работают быстрее.", true, "Инструменты и техника", 1, 3],
     "workshop": ["Чинит и улучшает инструменты: все работают ещё быстрее. Нужна энергия.", true, "Инструменты и техника", 2, 3],
     "machine-station": ["Трактор и машины: все работают быстрее всего. Нужна энергия.", true, "Инструменты и техника", 3, 3],
     "gardener-hut": ["Здесь живёт полольщик: он вырывает сорняки. Гномы работают чуть быстрее.", true, "Помощники", 1, 3],
-    "gnome-house": ["Дом гномов: все гномы ходят и работают быстрее.", true, "Помощники", 2, 3],
-    "gnome-village": ["Посёлок гномов: гномы ходят и работают быстрее всего.", true, "Помощники", 3, 3],
+    "gnome-house": ["Дом гномов: все гномы работают быстрее.", true, "Помощники", 2, 3],
+    "gnome-village": ["Посёлок гномов: гномы работают быстрее всего.", true, "Помощники", 3, 3],
   };
   // ---------- What the buildings do (Vlad, 26.11.2026: every building works, nothing hidden) ----------
   // One table, to tune. Times in game minutes, reaches in world pixels (a bed is about 270 wide).
@@ -868,7 +868,8 @@
     // So do the gnomes still in the shared picture: its work frames are watering, out of place at a building.
     w.jobs.push(["water", "compost", "weed", "guard"].includes(w.role) || w.sheet === "gnome" ? { stroll: at } : { visit: o, at });
   }
-  // How much faster one walks and works: the tools (everyone), the gnomes' homes (the gnomes); the best of each counts.
+  // How much faster one works (plants, gathers, waters — not walks): the tools (everyone), the gnomes' homes (the
+  // gnomes); the best of each counts.
   let pace = { work: 1, gnomes: 1 };
   const paceOf = (w) => pace.work * (w === avatar ? 1 : pace.gnomes);
   function step(w, dt) {
@@ -896,7 +897,8 @@
       ddy = ty - w.y,
       d = Math.hypot(ddx, ddy);
     if (d > 2) {
-      const k = Math.min(1, (SPEED * (w === avatar ? 1 : 0.75) * paceOf(w) * dt) / d);
+      // Walking keeps its own pace (matched to the step frames); the buildings speed up the work only.
+      const k = Math.min(1, (SPEED * (w === avatar ? 1 : 0.75) * dt) / d);
       w.x += ddx * k;
       w.y += ddy * k;
       w.dx = ddx;
@@ -3692,8 +3694,8 @@
     if (e.pollen) nums.push(`+1 боец с каждой грядки ${reach(e.pollen)}`);
     if (e.scare) nums.push(`Птицы не садятся на грядки ${reach(e.scare)}`);
     if (e.saplings) nums.push(`Саженец открытого дерева раз в ${e.saplings} мин, пока у вас меньше ${e.cap}`);
-    if (e.work) nums.push(`Огородник и гномы ходят и работают быстрее в ${String(e.work).replace(".", ",")} раза`);
-    if (e.gnomes) nums.push(`Гномы ходят и работают быстрее в ${String(e.gnomes).replace(".", ",")} раза`);
+    if (e.work) nums.push(`Огородник и гномы работают быстрее в ${String(e.work).replace(".", ",")} раза`);
+    if (e.gnomes) nums.push(`Гномы работают быстрее в ${String(e.gnomes).replace(".", ",")} раза`);
     if (e.mutate) nums.push(`Мутация (боец сверху) ${Math.round(e.mutate * 100)}% вместо 5% ${reach(e.reach)}`);
     if (e.energy) nums.push(`Даёт энергии: ${e.energy}`);
     if (e.buyers) nums.push(`Покупатель приходит раз в ${e.buyers} мин и платит на 30% больше Скупщика`);
