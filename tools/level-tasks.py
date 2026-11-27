@@ -25,10 +25,10 @@ def q(kind, L, k=0.7):
 
 # the buildings of each level (each available at that level)
 BUILD = {
-    2: [{'build': 'well'}, {'build': 'chicken-coop'}, {'build': 'compost-pit'}],
-    3: [{'build': 'dog-kennel'}, {'build': 'beehive'}, {'build': 'laboratory'}],
+    2: [{'build': 'fruit-nursery'}, {'build': 'chicken-coop'}, {'build': 'well'}],
+    3: [{'build': 'dog-kennel'}, {'build': 'beehive'}, {'up': 'fruit-garden'}],
     4: [{'build': 'duck-pond'}, {'build': 'windmill'}, {'build': 'greenhouse'}],
-    5: [{'up': 'well-pump'}, {'build': 'gardener-hut'}, {'build': 'fruit-nursery'}],
+    5: [{'up': 'well-pump'}, {'build': 'gardener-hut'}, {'build': 'compost-pit', 'n': 2}],
     6: [{'up': 'poultry-house'}, {'up': 'compost-yard'}, {'up': 'wind-rattle'}],
     7: [{'up': 'kennel-yard'}, {'build': 'solar-station'}, {'up': 'apiary'}],
     8: [{'up': 'duck-farm'}, {'up': 'water-tower'}, {'build': 'workshop'}],
@@ -60,7 +60,7 @@ def tasks(L):
     t.append({'buy': q('buy', L, 0.5)})
     if L >= 2: t.append({'pests': q('pests', L, 0.5)})
     if L >= 4: t.append({'fert': q('fert', L, 0.5)})
-    if L >= 3 and L % 2 == 1: t.append({'study': 1})
+    # (the laboratory has nothing to study now — all 19 crops open by level; a «study» task returns with new crops)
     return t[:12]
 
 NAMES = {}
