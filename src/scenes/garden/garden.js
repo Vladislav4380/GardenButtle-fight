@@ -298,7 +298,7 @@
         on = !e.power || en.ok;
       if (on) for (const k of ["water", "fert", "pollen"]) r[k].made += e[k] || 0;
       r.water.used += e.drink || 0;
-      if (o.kind === "bed" && o.crop && !(o.pit && (o.n || 0) >= 10)) {
+      if (o.kind === "bed" && o.crop && !(o.pit && withered(o))) {
         r.water.used += USE.water;
         r.fert.used += USE.fert;
         r.pollen.used += CROPS[o.crop].tree ? USE.treePollen : USE.pollen;
@@ -375,6 +375,8 @@
   // objects are dropped, such beds are emptied, the barn gets the new crops, such tasks are let go. Without this one
   // unknown name would stop the game on its first frame.
   function mend() {
+    for (const o of state.objects || [])
+      if (o.kind === "bed" && o.pit && o.crop && CROPS[o.crop]?.tree && o.born == null) o.born = (o.at || 0) - (o.n || 0) * CROPS[o.crop].grow * MINUTE;
     state.objects = (state.objects || []).filter((o) => o.kind !== "bed" || o.crop || o.spent);
     for (const o of state.objects || []) {
       if (o.kind && o.kind.startsWith("tree-")) Object.assign(o, { crop: o.kind.slice(5), kind: "bed", pit: true });
@@ -451,7 +453,7 @@
   const QUICK = 75000;
   const growMs = (bed) => (bed.quick ? QUICK : CROPS[bed.crop].grow * MINUTE);
   const left = (bed) => growMs(bed) - (state.time - bed.at);
-  const ripe = (bed) => bed.crop && left(bed) <= 0 && !(CROPS[bed.crop].tree && (bed.n || 0) >= 10);
+  const ripe = (bed) => bed.crop && left(bed) <= 0 && !(withered(bed));
   const growth = (b) => (state.time - b.at) / growMs(b);
   // Fertilizers (sold by the game at the bazaar), one portion a bed a sowing each:
   //   for the harvest — the bed gives CROPS[crop].boost more fighters;
@@ -2918,7 +2920,7 @@
     if (CROPS[id].tree) {
       job(b);
       state.seeds[id]--;
-      Object.assign(b, { crop: id, at: state.time, n: 0, quick: false, wet: false, boost: 0, fast: false });
+      Object.assign(b, { crop: id, at: state.time, born: state.time, n: 0, quick: false, wet: false, boost: 0, fast: false });
       gain(4, "sow", id);
       return true;
     }
@@ -2945,7 +2947,7 @@
       bees = res.pollen.made && Math.random() < Math.min(1, res.pollen.made / Math.max(1, res.pollen.used)) ? 1 : 0,
       poor = res.fert.made < res.fert.used ? 1 : 0,
       twin = Math.random() < chance,
-      n = Math.max(1, (tree ? TREE_YIELD[b.n || 0] : CROPS[b.crop].yield + (b.boost || 0)) + (twin ? 1 : 0) + bees - poor);
+      n = Math.max(1, (tree ? TREE_YIELD[Math.min(9, Math.floor(treeAge(b) / (CROPS[b.crop].grow * MINUTE)))] : CROPS[b.crop].yield + (b.boost || 0)) + (twin ? 1 : 0) + bees - poor);
     gloryHarvest(b.crop, n);
     (state.lvlDone ||= { orders: 0, harvest: 0 }).harvest += n;
     if (twin) say(`Мутация! Урожай больше: ${CROPS[b.crop].name.toLowerCase()} +1.`);
@@ -2961,7 +2963,7 @@
       b.n = (b.n || 0) + 1;
       b.at = state.time;
       b.wet = false;
-      if (b.n >= 10) say(`${CROPS[b.crop].name}: последний урожай. Растение засохло — нажмите на него, чтобы убрать.`);
+      if (treeLife(b) - treeAge(b) < CROPS[b.crop].grow * MINUTE) say(`${CROPS[b.crop].name}: это был последний урожай — растение скоро засохнет.`);
       return true;
     }
     b.crop = null;
@@ -2975,14 +2977,31 @@
   }
   // ---------- Fruit trees ----------
   const TREE_YIELD = [1, 2, 3, 4, 4, 3, 2, 2, 1, 1];
-  // Stage by harvests taken: 0 — a sapling, 1 — young, 2–5 — with fruit, 6–9 — old, 10 — withered.
-  const treeStage = (o) => ((o.n || 0) >= 10 ? 5 : !o.n ? 1 : o.n === 1 ? 2 : o.n <= 5 ? 3 : 4);
+  const treeCrop = (o) => o.crop || KINDS[o.kind]?.tree;
+  function treeLife(o) {
+    return 10 * CROPS[treeCrop(o)].grow * MINUTE;
+  }
+  function treeAge(o) {
+    return state.time - (o.born ?? o.at ?? state.time);
+  }
+  function withered(o) {
+    const c = treeCrop(o);
+    return !!(c && CROPS[c]?.tree && treeAge(o) >= treeLife(o));
+  }
+  // A tree lives by its age (Vlad, 27.11.2026), not by its harvests: ten fruit times long (born: when planted). Its
+  // picture by the share of life gone: a sapling (the first tenth), young (to a fifth), with fruit (to three fifths),
+  // old (to the end), withered after. Its fruit ripens every fruit time and waits to be picked (one crop at a time);
+  // how many fighters a crop gives goes by the age at the picking (TREE_YIELD over the ten fruit times).
+  function treeStage(o) {
+    const f = treeAge(o) / treeLife(o);
+    return f >= 1 ? 5 : f < 0.1 ? 1 : f < 0.2 ? 2 : f < 0.6 ? 3 : 4;
+  }
   const treeLeft = (o) => CROPS[KINDS[o.kind].tree].grow * MINUTE - (state.time - (o.at || 0));
   const treeRipe = (o) => (o.n || 0) < 10 && treeLeft(o) <= 0;
   function tapTree(o) {
     const crop = KINDS[o.kind].tree,
       name = CROPS[crop].name;
-    if ((o.n || 0) >= 10) {
+    if (withered(o)) {
       state.objects.splice(state.objects.indexOf(o), 1);
       save();
       return say("Засохшее дерево убрано, место свободно.");
@@ -3004,7 +3023,7 @@
   function drawTreeBadges(now) {
     const r = badgeR();
     for (const o of state.objects) {
-      if (!KINDS[o.kind].tree || (o.n || 0) >= 10 || o === ghost?.moving) continue;
+      if (!KINDS[o.kind].tree || withered(o) || o === ghost?.moving) continue;
       const [x, y0] = toScreen(o.x + 70, o.y - 170);
       if (treeRipe(o)) {
         const icon = pic["icon-basket"];
@@ -3206,7 +3225,7 @@
     drawTreeBadges(now);
     const r = badgeR();
     for (const b of beds()) {
-      if (!b.crop || b === ghost?.moving || (CROPS[b.crop].tree && (b.n || 0) >= 10)) continue;
+      if (!b.crop || b === ghost?.moving || (withered(b))) continue;
       // In the bed's back right corner, clear of the warriors.
       const [x, y0] = badgeAt(b);
       if (x < -40 || x > W + 40 || y0 < -40 || y0 > H + 40) continue;
@@ -3532,7 +3551,7 @@
     if (b) {
       menuBed = b;
       if (!b.crop) return seedMenu(sx, sy);
-      if (CROPS[b.crop].tree && (b.n || 0) >= 10) return Object.assign(b, { crop: null, n: 0, wet: false, spent: true }), save(), say("Засохшее растение убрано. В лунку можно посадить новое — или нажмите на неё, чтобы убрать.");
+      if (withered(b)) return Object.assign(b, { crop: null, n: 0, wet: false, spent: true }), save(), say("Засохшее растение убрано. В лунку можно посадить новое — или нажмите на неё, чтобы убрать.");
       if (ripe(b)) return sickleMenu(sx, sy);
       return growingTip(sx, sy, b);
     }
@@ -3959,7 +3978,7 @@
   function bazaarCard(tab) {
     if (typeof tab === "string") bazaarTab = tab;
     const seedRow = (id) =>
-      `<div class="row">${faceImg(id)}<div class="what">${CROPS[id].tree ? `<b>Саженец: ${CROPS[id].name}</b><small>дерево · 10 урожаев (до 4 бойцов) · урожай раз в ${clock(CROPS[id].grow * MINUTE)} · у вас ${state.seeds[id] || 0}</small>` : `<b>Семена: ${CROPS[id].name}</b><small>растёт ${clock(CROPS[id].grow * MINUTE)} · с грядки ${CROPS[id].yield} · с удобрением +${CROPS[id].boost} · у вас ${state.seeds[id] || 0}</small>`}</div>
+      `<div class="row">${faceImg(id)}<div class="what">${CROPS[id].tree ? `<b>Саженец: ${CROPS[id].name}</b><small>дерево · живёт ${clock(CROPS[id].grow * MINUTE * 10)}, плоды каждые ${clock(CROPS[id].grow * MINUTE)} (1–4 бойца) · у вас ${state.seeds[id] || 0}</small>` : `<b>Семена: ${CROPS[id].name}</b><small>растёт ${clock(CROPS[id].grow * MINUTE)} · с грядки ${CROPS[id].yield} · с удобрением +${CROPS[id].boost} · у вас ${state.seeds[id] || 0}</small>`}</div>
         <button class="buy" data-do="seed" data-arg="${id}" ${state.gold < CROPS[id].seed ? "disabled" : ""}>${goldTag(CROPS[id].seed)}</button></div>`;
     show(
       `<h3><img src="/assets/garden/icon-gold.png" alt="">Базар</h3>
@@ -4396,7 +4415,7 @@
           const c = CROPS[id],
             have = state.seeds[id] || 0;
           return `<div class="item${have > 0 ? "" : " poor"}" data-kind="crop:${id}">${faceImg(id)}<span>${c.name}<br><small>${
-            c.tree ? `10 сборов по 1–4 бойца · раз в ${mins(c.grow)}` : `Урожай: ${fighters(c.yield)} · растёт ${mins(c.grow)}`
+            c.tree ? `живёт ${mins(c.grow * 10)}, плоды каждые ${mins(c.grow)} (1–4 бойца)` : `Урожай: ${fighters(c.yield)} · растёт ${mins(c.grow)}`
           }</small></span><b class="stock">${have > 0 ? `В запасе: ${have}` : "Купить на Базаре"}</b></div>`;
         };
       const ids = Object.keys(CROPS).filter(opened);
