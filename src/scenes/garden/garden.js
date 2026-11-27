@@ -1527,9 +1527,12 @@
   }
   // glow: a colour ("r,g,b") for a soft haze round the object's outline (the one in hand: green fits, red not).
   // part: "box" draws only a bed's box, "warriors" only what grows on it; anything else draws all of it.
+  const SITE_SMALL = ["compost-pit", "compost-yard", "duck-pond", "duck-farm", "well", "well-pump", "drip-irrigation", "scarecrow", "wind-rattle", "beehive", "apiary", "apiary-large", "dog-kennel"];
   function drawSite(o, now, alpha, glow, part) {
     const hw = KINDS[o.kind].foot[0],
-      site = { x: o.x, y: o.y, kind: hw < 130 ? "site-small" : hw < 250 ? "site-medium" : "site-large" },
+      // Low, dug or flat things (pits, ponds, wells, the drip pipes): always the smallest site — bricks and a big
+      // scaffold would not fit them (Vlad, 27.11.2026). SITE_SMALL is the list.
+      site = { x: o.x, y: o.y, kind: SITE_SMALL.includes(o.kind) || hw < 130 ? "site-small" : hw < 250 ? "site-medium" : "site-large" },
       sw = KINDS[site.kind].foot[0],
       ph = (o.x * 0.013 + o.y * 0.007) % 1,
       t = now / 1000 + ph * 10,
