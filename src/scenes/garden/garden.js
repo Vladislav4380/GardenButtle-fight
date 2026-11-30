@@ -323,8 +323,7 @@
     return r;
   }
   // Upgrades (Vlad, 27.11.2026): a chain's building can be raised to its next step in place — the price difference
-  // less 30%, a build of UP_MIN[step] game minutes (a construction site stands there, it does nothing meanwhile) —
-  // or another one bought whole. The seeds', the energy's and the fruit chains are separate buildings, not steps.
+  // less 30%. Some steps can also be bought as separate buildings.
   // Build time (Vlad, 27.11.2026: every building is first a construction site), in game minutes, by its price in gold:
   // up to 1000 — 1, up to 3000 — 3, up to 6000 — 5, up to 10000 — 15, up to 20000 — 30, dearer — 60. The same for
   // an upgrade (by the step's price). Decor, the camp, beds and dwellings go up at once.
@@ -339,6 +338,19 @@
     if (!a || !UP_CHAINS.includes(a[2])) return null;
     return Object.keys(ABOUT).find((k) => KINDS[k] && ABOUT[k][2] === a[2] && ABOUT[k][3] === a[3] + 1) || null;
   }
+  const UPGRADE_ONLY = new Set([
+    "well-pump", "water-tower", "drip-irrigation",
+    "compost-yard", "agro-workshop", "apiary", "apiary-large",
+    "wind-rattle", "falcon-yard", "poultry-house", "poultry-farm", "duck-farm", "kennel-yard", "dog-training",
+    "fruit-garden", "machine-station",
+  ]);
+  const UPGRADE_SOURCE = new Map();
+  for (const kind of Object.keys(ABOUT)) {
+    if (!KINDS[kind]) continue;
+    const up = nextStep(kind);
+    if (UPGRADE_ONLY.has(up)) UPGRADE_SOURCE.set(up, kind);
+  }
+  const upgradeCost = (from, to) => Math.round((priceOf0(to) - priceOf0(from)) * 0.7);
   // All prices are in tens of gold (decided 14.11.2026: the economy ×10, so earnings show in hundreds and thousands).
   for (const k of Object.values(KINDS)) if (k.price) k.price *= 10;
   // The paths left round every object, wide enough for a person.
@@ -438,10 +450,6 @@
       state.gold = Math.max(state.gold, 1000000);
     }
     state.orders ||= [];
-    if ((!state.newbie || state.level >= 2) && !state.objects.some((o) => o.kind === "order-board")) {
-      const barn = state.objects.find((o) => o.kind === "armory");
-      state.objects.push({ kind: "order-board", x: barn ? barn.x + 420 : -1080, y: barn ? barn.y + 10 : -1550 });
-    }
     // Gnomes come with the buildings now (26.11.2026): the bought ones of older saves are gone.
     state.gnomes = [];
     state.bag ||= { gold: 0, water: 0, weed: 0, pest: 0 };
@@ -600,6 +608,7 @@
             c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
             face[id] = c;
             faceUrl[id] = c.toDataURL();
+            updateCatalogPortrait(id);
             if (panel) panel();
           };
           img.src = `/assets/characters/${id}/sprites/front/idle.png`;
@@ -613,6 +622,7 @@
           c.getContext("2d").drawImage(img, sh.columns.indexOf("idle") * sh.cell.w + b.x, sh.rows.indexOf("front") * sh.cell.h + b.y, b.w, b.h, 0, 0, b.w, b.h);
           face[id] = c;
           faceUrl[id] = c.toDataURL();
+          updateCatalogPortrait(id);
           if (panel) panel();
           renderQuests();
         };
@@ -637,6 +647,29 @@
     if (crowns().some((c) => overlap(box, c))) return false;
     if (state.weeds?.some((w) => overlap(box, [w.x - 30, w.y - 20, w.x + 30, w.y]))) return false;
     return state.objects.every((q) => q === o || q === ghost?.moving || !overlap(box, footOf(q, GAP / 2)));
+  }
+  function placeOrderBoard() {
+    const armory = state.objects.find((o) => o.kind === "armory") || { x: -1500, y: -1560 };
+    const distance = (o) => Math.hypot(o.x - armory.x, o.y - armory.y);
+    const boards = state.objects.filter((o) => o.kind === "order-board");
+    const board = boards.sort((a, b) => distance(a) - distance(b))[0];
+    const removedDuplicates = boards.length > 1;
+    if (removedDuplicates) state.objects = state.objects.filter((o) => o.kind !== "order-board" || o === board);
+    if (board && state.orderBoardSpaced) return removedDuplicates;
+
+    const probe = board || { kind: "order-board" };
+    const offsets = [[-40, 250], [130, 260], [420, 10], [430, 140], [-420, 10], [430, 250], [-420, 240], [600, 180], [0, 310]];
+    if (!board) offsets.push([300, 10], [-300, 10], [300, 200], [-300, 200], [0, 230], [600, 0], [-600, 0]);
+    for (const [dx, dy] of offsets) {
+      const x = armory.x + dx;
+      const y = armory.y + dy;
+      if (!fits(probe, x, y)) continue;
+      Object.assign(probe, { x, y });
+      if (!board) state.objects.push(probe);
+      state.orderBoardSpaced = true;
+      return true;
+    }
+    return removedDuplicates;
   }
   // The ground of a plant, stone or piece of palisade of the land: about its trunk or base, scaled with it.
   const SCENERY_FOOT = { tree: [55, 45], "bush-round": [55, 34], palisade: [135, 30], gate: [115, 30], "rocks-big": [70, 36], "rock-moss": [60, 24], logs: [55, 30] };
@@ -1388,15 +1421,16 @@
     resize();
     // Loaded with no size yet (a hidden frame): fitted once it has one, else the view would be lost (zoom 0).
     if (!W || !H) return addEventListener("resize", fit, { once: true });
-    // Far enough to see the garden and the land round it at a glance: about 1530 world pixels across; pinch to come
-    // closer.
-    // A screen held sideways is low: there the view is fitted to about 1100 world pixels high instead, so the
-    // buildings and the first beds are in sight together.
-    cam.zoom = Math.min(1.2, W / 1530, Math.max(H / 1100, 0.3));
-    // On loading: as far to the left as the view goes (clampCam stops it at the forest's edge), its top at the
-    // palisade under the forest, where the garden starts and grows right and down from.
-    cam.x = -Infinity;
-    cam.y = -1980 + H / 2 / cam.zoom;
+    if (W <= 600 && H > W) {
+      // In portrait, frame the starting beds and the forest edge at phone scale.
+      cam.zoom = W / 760;
+      cam.x = -2010 + W / 2 / cam.zoom;
+      cam.y = -1900 + H / 2 / cam.zoom;
+    } else {
+      cam.zoom = Math.min(1.2, W / 1530, Math.max(H / 1100, 0.3));
+      cam.x = -Infinity;
+      cam.y = -1980 + H / 2 / cam.zoom;
+    }
     clampCam();
   }
   const toScreen = (x, y) => [(x - cam.x) * cam.zoom + W / 2, (y - cam.y) * cam.zoom + H / 2];
@@ -1614,7 +1648,8 @@
       // scaffold would not fit them (Vlad, 27.11.2026). SITE_SMALL is the list.
       site = { x: o.x, y: o.y, kind: SITE_SMALL.includes(o.kind) || hw < 130 ? "site-small" : hw < 250 ? "site-medium" : "site-large" },
       sw = KINDS[site.kind].foot[0],
-      ph = (o.x * 0.013 + o.y * 0.007) % 1,
+      phase = o.x * 0.013 + o.y * 0.007,
+      ph = phase - Math.floor(phase),
       t = now / 1000 + ph * 10,
       knock = t % 2.4 < 0.5;
     g.save();
@@ -1693,6 +1728,15 @@
     const [, , bw, bh] = drawBox(o),
       sx = o.kind === "bed" ? bw / raw.naturalWidth : KINDS[o.kind].sc || 1,
       sy = o.kind === "bed" ? bh / raw.naturalHeight : KINDS[o.kind].sc || 1;
+    if (o.kind === "order-board" && !glow) {
+      const halo = silhouette(raw, "255,207,108");
+      const rim = Math.max(7, 2 / cam.zoom);
+      g.save();
+      g.filter = `blur(${Math.max(2.5, 7 * cam.zoom) * dpr}px)`;
+      g.globalAlpha = alpha * 0.63;
+      g.drawImage(halo, l - rim, t - rim, bw + 2 * rim, bh + 2 * rim);
+      g.restore();
+    }
     if (glow) {
       // The haze: the object's outline filled with the colour, blurred and a little larger than the object.
       const sil = silhouette(img, glow),
@@ -1758,9 +1802,9 @@
     drawPuffs(now);
     drawFalcons(now);
     drawBees(now);
-    // A building's name: a small plate under it only while it is pointed at (the mouse over it, or a finger just put
-    // on it), and under the barracks while the keeper sends the newcomer there; no plates standing on the field.
+    // Names appear on hover or when the tutorial points to the barracks.
     for (const o of state.objects) {
+      if (o.kind === "order-board") continue;
       const named = o === nameOf.o && performance.now() < nameOf.until;
       if (!(named || (state.tut === 4 && o.kind === "armory")) || o === ghost?.moving) continue;
       const t = KINDS[o.kind].name;
@@ -1792,15 +1836,17 @@
       ghost.y = ghost.back.y + (ghost.moving.y - ghost.back.y) * e;
       if (k >= 1) endPlacing();
     }
-    if (ghost) {
-      const ok = ghost.crop
-          ? ghost.onBed
-            ? !!CROPS[ghost.crop].tree === !!ghost.onBed.pit
-            : fits(ghost, ghost.x, ghost.y)
-          : fits(ghost.moving || ghost, ghost.x, ghost.y) && (ghost.moving || state.gold >= priceOf(ghost.kind)),
-        held = ghost.moving ? { ...ghost.moving, x: ghost.x, y: ghost.y } : ghost,
-        glow = ok ? "110,235,90" : "255,60,45";
+    if (ghost && !ghost.awaitPosition) {
+      let ok;
+      if (ghost.catalog) ok = catalogPlacementFits();
+      else ok = fits(ghost.moving || ghost, ghost.x, ghost.y) && (ghost.moving || state.gold >= priceOf(ghost.kind));
+      let glow = "255,60,45";
+      if (ok) glow = "110,235,90";
+      let held = ghost;
+      if (ghost.moving) held = { ...ghost.moving, x: ghost.x, y: ghost.y };
+      if (ghost.crop) held = { ...ghost, kind: "bed", pit: !!CROPS[ghost.crop].tree, at: state.time };
       drawObject(held, now, 0.9, glow);
+      if (ghost.catalog && !$("#placementChecks").hidden) positionPlacementChecks(ok);
       const okBtn = $('#place [data-p="ok"]');
       if (okBtn) okBtn.disabled = !ok;
     }
@@ -3537,12 +3583,18 @@
     } catch {}
     hideMenu();
     const p = local(e);
+    if (ghost?.catalog) $("#placementChecks").hidden = true;
     pointers.set(e.pointerId, { ...p, x0: p.x, y0: p.y, t0: performance.now() });
     if (pointers.size === 2) {
       const [a, b] = [...pointers.values()];
       pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), zoom: cam.zoom };
       drag = null;
       cancelPress();
+      return;
+    }
+    if (ghost?.catalog) {
+      drag = { kind: "catalog" };
+      aimCatalogPlacement(p.x, p.y);
       return;
     }
     const [wx, wy] = toWorld(p.x, p.y);
@@ -3580,6 +3632,8 @@
       cam.x = drag.cx - (p.x - p.x0) / cam.zoom;
       cam.y = drag.cy - (p.y - p.y0) / cam.zoom;
       clampCam();
+    } else if (drag?.kind === "catalog") {
+      aimCatalogPlacement(p.x, p.y);
     } else if (drag?.kind === "ghost") {
       const [wx, wy] = toWorld(p.x, p.y);
       // Snapped to 10 px, so rows line up easily.
@@ -3594,7 +3648,13 @@
     if (pointers.size < 2) pinch = null;
     if (!p) return;
     const tap = Math.hypot(p.x - p.x0, p.y - p.y0) < 10 && performance.now() - p.t0 < 500;
-    if (tap && !cancelled && drag?.kind !== "ghost" && !pointers.size) onTap(p.x, p.y);
+    if (ghost?.catalog && !pointers.size) {
+      if (!cancelled && drag?.kind === "catalog") {
+        const spot = local(e);
+        aimCatalogPlacement(spot.x, spot.y);
+      }
+      if (!ghost.awaitPosition) showPlacementChecks();
+    } else if (tap && !cancelled && drag?.kind !== "ghost" && !pointers.size) onTap(p.x, p.y);
     if (!pointers.size && drag?.kind === "ghost" && ghost?.hold && !ghost.back) dropMoved();
     if (!pointers.size) drag = null;
   };
@@ -3611,8 +3671,6 @@
     { passive: false },
   );
   function onTap(sx, sy) {
-    // With the drawer out, a tap on the field folds it back (and does nothing else).
-    if ($("#drawer").classList.contains("open")) return toggleDrawer(false);
     // An object picked up from the hold menu: a tap off it puts it back as it was.
     if (ghost?.hold) return ghost.back || endPlacing();
     if (ghost) {
@@ -3650,7 +3708,7 @@
     if (o && KINDS[o.kind].tree) return tapTree(o);
     // A building's own window shows what it does on top (see show()).
     aboutKind = o?.kind || null;
-    if (opens === "shop") return toggleDrawer(true);
+    if (opens === "shop") return toggleDrawer(true, "build");
     if (opens === "barracks") return open(barracksCard);
     if (opens === "bazaar") return open(bazaarCard);
     if (opens === "lab") return open(labCard);
@@ -3815,6 +3873,8 @@
     }
     if (t.build) return { text: `Постройте: ${KINDS[t.build].name}`, done: hasBuilt(t.build, true), kind: t.build };
     if (t.up) {
+      const source = UPGRADE_SOURCE.get(t.up);
+      if (source) return { text: `Улучшите «${KINDS[source].name}» до «${KINDS[t.up].name}»`, done: hasBuilt(t.up, true), kind: t.up };
       const low = Object.keys(ABOUT).find((k) => ABOUT[k][2] && ABOUT[k][2] === ABOUT[t.up][2] && ABOUT[k][3] === 1);
       return { text: `${KINDS[t.up].name}${low && low !== t.up ? ` — постройте или улучшите (с первой ступени: ${KINDS[low].name.toLowerCase()})` : ""}`, done: hasBuilt(t.up, true), kind: t.up };
     }
@@ -3866,15 +3926,7 @@
     const openedKinds = Object.entries(KINDS)
       .filter(([, k]) => k.level === level)
       .map(([, k]) => k.name);
-    // The order board is put up by itself when it opens (it is the first thing of level 2).
-    if (level >= 2 && !state.objects.some((o) => o.kind === "order-board")) {
-      const a = state.objects.find((o) => o.kind === "armory") || { x: -1500, y: -1560 };
-      for (const [dx, dy] of [[300, 10], [300, 200], [-300, 200], [600, 250], [900, 250]])
-        if (fits({ kind: "order-board" }, a.x + dx, a.y + dy)) {
-          state.objects.push({ kind: "order-board", x: a.x + dx, y: a.y + dy });
-          break;
-        }
-    }
+    if (level >= 2) placeOrderBoard();
     renderDrawer();
     window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred?.("success");
     // After whatever window the action itself redraws, so the level's card is the one left open.
@@ -3912,7 +3964,7 @@
   }
   while (state.quests.length < 3) state.quests.push(newQuest());
   // The tasks fold into one button, so they do not cover the beds; it glows when one is done.
-  $("#qbtn").onclick = () => ($("#quests").hidden = !$("#quests").hidden);
+  $("#qbtn").onclick = () => toggleDockPopover("quests");
   function renderQuests() {
     const done = state.quests.filter((q) => q.done).length;
     $("#qcount").textContent = done ? `✓${done}` : `${state.quests.length}`;
@@ -3942,8 +3994,12 @@
   $(".army").onclick = () => open(barracksCard);
   function renderArmy() {
     const n = Object.values(state.barn).reduce((a, b) => a + b, 0);
-    const t = n >= 6 ? `Армия: ${n}` : `Армия: ${n}/6`;
-    if ($("#army").textContent !== t) $("#army").textContent = t;
+    const count = $("#army");
+    const total = String(n);
+    if (count.textContent !== total) {
+      count.textContent = total;
+      count.parentElement.setAttribute("aria-label", `Сборный пункт, бойцов: ${total}`);
+    }
     for (const k of ["yield", "grow"]) {
       const el = $(`#ferts [data-fert="${k}"]`),
         c = `×${state.items[k] || 0}`;
@@ -3993,12 +4049,9 @@
         b = footOf(q);
       return a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
     });
-  function infoCard() {
-    const o = infoObj;
-    if (!o || !state.objects.includes(o)) return close();
-    const k = KINDS[o.kind],
-      [text, , chain, step, steps] = ABOUT[o.kind],
-      nums = [];
+  function buildingDetails(kind, e) {
+    const k = KINDS[kind];
+    const nums = [];
     if (k.hens) nums.push(`Кур: ${k.hens}`);
     if (k.dogs) nums.push(`Собак: ${k.dogs}`);
     if (k.ducks) nums.push(`Уток: ${k.ducks}`);
@@ -4006,12 +4059,14 @@
 
     if (k.slots) nums.push(`Грядок внутри: ${k.slots}`, `растёт быстрее в ${String(k.speed).replace(".", ",")} раза`);
     {
-      const role = roleOfKind(o.kind);
+      const role = roleOfKind(kind);
       if (role && GNOME_SHEETS.includes(role)) nums.push(`Гном: ${GNOMES[role].name} — ${GNOMES[role].does}`);
     }
-    const e = fx(o),
-      reach = (r) => (r >= 1e9 ? "по всему огороду" : `на ${Math.round(r / 270)} грядки вокруг`);
-    const E0 = EFFECTS[o.kind] || {},
+    const reach = (r) => {
+      if (r >= 1e9) return "по всему огороду";
+      return `на ${Math.round(r / 270)} грядки вокруг`;
+    };
+    const E0 = EFFECTS[kind] || {},
       gives = [E0.energy && `⚡${E0.energy}`, E0.water && `💧${E0.water}`, E0.fert && `♻️${E0.fert}`, E0.pollen && `🐝${E0.pollen}`].filter(Boolean),
       uses = [E0.power && `⚡${E0.power}`, E0.drink && `💧${E0.drink}`].filter(Boolean);
     if (gives.length) nums.push(`Даёт огороду: ${gives.join(", ")}`);
@@ -4022,10 +4077,21 @@
     if (e.gnomes) nums.push(`Гномы работают быстрее в ${String(e.gnomes).replace(".", ",")} раза`);
     if (e.mutate) nums.push(`Мутация (боец сверху) ${Math.round(e.mutate * 100)}% вместо 5% ${reach(e.reach)}`);
     if (e.buyers) nums.push(`Покупатель приходит раз в ${e.buyers} мин и платит на 30% больше Скупщика`);
+    return nums;
+  }
+  function infoCard() {
+    const o = infoObj;
+    if (!o || !state.objects.includes(o)) return close();
+    const k = KINDS[o.kind];
+    const [text, , chain, step, steps] = ABOUT[o.kind];
+    const e = fx(o);
+    const nums = buildingDetails(o.kind, e);
+    const resourceEffect = EFFECTS[o.kind] || {};
+    const usesResources = ["energy", "water", "fert", "pollen", "power", "drink"].some((key) => resourceEffect[key]);
     const en = energy();
     const res = resources(),
       up = nextStep(o.kind),
-      upCost = up && Math.round((priceOf0(up) - priceOf0(o.kind)) * 0.7),
+      upCost = up && upgradeCost(o.kind, up),
       upLocked = up && !TEST && KINDS[up].level > state.level,
       build = building(o) ? `<p><em>Идёт стройка: ещё ${clock(o.buildUntil - state.time)}. Пока не работает.</em></p>` : "",
       // The upgrade button always says why it cannot be pressed (no silently grey button): the level, the gold.
@@ -4043,7 +4109,7 @@
           : !up && UP_CHAINS.includes(ABOUT[o.kind]?.[2]) && !building(o)
             ? `<p><small>Это высшая ступень цепочки «${ABOUT[o.kind][2]}».</small></p>`
             : "",
-      bal = gives.length || uses.length ? `<p><small>Огород: ⚡ ${res.energy.made}/${res.energy.used} · 💧 ${res.water.made}/${res.water.used} · ♻️ ${res.fert.made}/${res.fert.used} · 🐝 ${res.pollen.made}/${res.pollen.used} (даётся / нужно)</small></p>` : "";
+      bal = usesResources ? `<p><small>Огород: ⚡ ${res.energy.made}/${res.energy.used} · 💧 ${res.water.made}/${res.water.used} · ♻️ ${res.fert.made}/${res.fert.used} · 🐝 ${res.pollen.made}/${res.pollen.used} (даётся / нужно)</small></p>` : "";
     const off = (EFFECTS[o.kind] || {}).power && !en.ok && !building(o) ? `<p><em>Не хватает энергии (${en.made} из ${en.used}): не работает. Поставьте ветряк, солнечную станцию или биогаз.</em></p>` : "";
     show(
       `<h3><img src="/assets/garden/obj/${k.pic}.png" alt="" style="object-fit:contain">${k.name}</h3>${steps ? `<p><small>${chain} · ступень ${step} из ${steps}</small></p>` : ""}
@@ -4348,10 +4414,16 @@
       <h4>Задачи ${state.level} уровня</h4><p><small>Без них не перейти на ${state.level + 1} уровень${state.xp >= needFor(state.level) ? " — опыт уже набран" : ""}.</small></p>
       ${levelTasks()
         .map(
-          (t) =>
-            `<div class="row"><i class="emo">${t.done ? "✅" : "🔑"}</i><div class="what"><b>${t.text}</b>${t.have ? `<small>${t.have}</small>` : ""}</div>${
-              !t.done && t.go ? `<button class="buy" data-do="${t.go}">На Базар</button>` : !t.done && t.kind ? `<button class="buy" data-do="where" data-arg="${t.kind}">Где построить</button>` : ""
-            }</div>`,
+            (t) => {
+              let icon = "🔑";
+              if (t.done) icon = "✅";
+              let progress = "";
+              if (t.have) progress = `<small>${t.have}</small>`;
+              let action = "";
+              if (!t.done && t.go) action = `<button class="buy" data-do="${t.go}">На Базар</button>`;
+              else if (!t.done && t.kind) action = `<button class="buy" data-do="where" data-arg="${t.kind}">${catalogWhereLabel(t.kind)}</button>`;
+              return `<div class="row"><i class="emo">${icon}</i><div class="what"><b>${t.text}</b>${progress}</div>${action}</div>`;
+            },
         )
         .join("")}
       <h4>Заказы жителей</h4><p><small>Отдайте бойцов из Сборного пункта — получите золото. Брать заказы не обязательно.</small></p>
@@ -4451,8 +4523,8 @@
         const low = Object.keys(ABOUT).find((k) => ABOUT[k][2] && ABOUT[k][2] === ABOUT[arg]?.[2] && ABOUT[k][3] === 1);
         const el = $(`#drawerList [data-kind="${arg}"]`) || (low && $(`#drawerList [data-kind="${low}"]`));
         el?.scrollIntoView({ block: "center" });
-        el?.classList.add("hint");
-        setTimeout(() => el?.classList.remove("hint"), 2500);
+        el?.classList.add("catalog-highlight");
+        setTimeout(() => el?.classList.remove("catalog-highlight"), 2500);
       }, 120);
       return;
     }
@@ -4542,7 +4614,7 @@
       const o = infoObj,
         up = o && nextStep(o.kind);
       if (!up || building(o)) return;
-      const cost = Math.round((priceOf0(up) - priceOf0(o.kind)) * 0.7);
+      const cost = upgradeCost(o.kind, up);
       if (!TEST && KINDS[up].level > state.level) return say(`${KINDS[up].name} — с ${KINDS[up].level} уровня.`);
       if (state.gold < cost) return say("Не хватает золота.");
       const was = o.kind,
@@ -4665,28 +4737,31 @@
     }
   }
 
-  // ---------- The drawer: drag an object out of it onto the field ----------
-  // Pressing an object in the drawer takes it in hand; it follows the finger over the field; let go on free ground
-  // and it is bought and placed; let go over the drawer, or where it does not fit, and it is put back.
+  // ---------- The planting and building catalogs ----------
   const TEST_KINDS = ["well", "well-pump", "water-tower", "drip-irrigation", "greenhouse", "greenhouse-heated", "orangery", "compost-pit", "compost-yard", "fertilizer-shop", "agro-workshop", "beehive", "apiary", "apiary-large", "scarecrow", "wind-rattle", "falcon-yard", "chicken-coop", "poultry-house", "poultry-farm", "duck-pond", "duck-farm", "dog-kennel", "kennel-yard", "dog-training", "laboratory", "breeding-station", "genetic-lab", "fruit-nursery", "tool-shed", "workshop", "machine-station", "gardener-hut", "gnome-house", "gnome-village", "windmill", "solar-station", "biogas", "site-small", "site-medium", "site-large", "order-board"];
-  const SHELVES = [
-    ["Жилище", ["home-1", "home-2", "home-3", "home-4", "home-5"]],
-    // The buildings by their chains, each opening at its level (26.11.2026: every one works, nothing hidden).
-    ["Постройки", ["laboratory", "trade-stall"]],
-    ...["Вода", "Теплицы", "Удобрения", "Опыление", "Защита от птиц", "Защита от жуков", "Защита от слизней", "Защита от кротов", "Семена", "Плодовые", "Инструменты и техника", "Помощники", "Энергия"].map((chain) => [
-      chain,
-      Object.keys(ABOUT)
-        .filter((k) => ABOUT[k][2] === chain && KINDS[k] && k !== "laboratory")
-        .sort((a, b) => (KINDS[a].level || 0) - (KINDS[b].level || 0)),
-    ]),
-    ["Лагерь", ["palisade", "palisade-corner", "gate", "banner-stand", "banner", "spear-rack", "shield-rack"]],
-    ["Декор", ["crates-barrels", "barrels", "hay-sacks", "rocks-big", "rocks-small", "rock-moss", "bush", "bush-berries", "bush-white", "bush-yellow", "fern", "fern2", "stump", "logs"]],
+  const BUILD_CATALOG = [
+    "home-1", "home-2", "home-3", "home-4", "home-5",
+    "laboratory", "trade-stall",
+    ...["Вода", "Теплицы", "Удобрения", "Опыление", "Защита от птиц", "Защита от жуков", "Защита от слизней", "Защита от кротов", "Семена", "Плодовые", "Инструменты и техника", "Помощники", "Энергия"].flatMap((chain) =>
+      Object.keys(ABOUT).filter((kind) => ABOUT[kind][2] === chain && KINDS[kind] && kind !== "laboratory"),
+    ),
+    "palisade", "palisade-corner", "gate", "banner-stand", "banner", "spear-rack", "shield-rack",
+    "crates-barrels", "barrels", "hay-sacks", "rocks-big", "rocks-small", "rock-moss", "bush", "bush-berries", "bush-white", "bush-yellow", "fern", "fern2", "stump", "logs",
   ];
+  const BUILD_CATALOG_BY_LEVEL = new Map();
+  for (const kind of BUILD_CATALOG) {
+    if (KINDS[kind].tree) continue;
+    const level = KINDS[kind].level ?? 1;
+    if (!BUILD_CATALOG_BY_LEVEL.has(level)) BUILD_CATALOG_BY_LEVEL.set(level, []);
+    BUILD_CATALOG_BY_LEVEL.get(level).push(kind);
+  }
+  const BUILD_CATALOG_LEVELS = [...BUILD_CATALOG_BY_LEVEL.keys()].sort((a, b) => a - b);
   const BUSHES = ["grape", "pineapple"];
   // Why a building cannot be bought now (null — it can; the gold is checked when it is put down).
   function buildBlock(kind) {
     const k = KINDS[kind];
     if (!TEST && k.level > state.level) return `с ${k.level} уровня`;
+    if (UPGRADE_SOURCE.has(kind)) return "только улучшение";
     if (k.unique && state.objects.some((o) => o.kind === kind)) return "уже стоит";
     if (k.max && state.objects.filter((o) => o.kind === kind).length >= k.max) return `не больше ${k.max}`;
     if (k.dwelling && k.dwelling > homeAllowed()) return "нужно больше славы садовника";
@@ -4711,214 +4786,298 @@
     const f = n % 10 === 1 && n % 100 !== 11 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 1 : 2;
     return `${n} ${(tree ? ["саженец", "саженца", "саженцев"] : ["семя", "семени", "семян"])[f]}`;
   }
+  function catalogGroup(title, cards) {
+    if (!cards.length) return "";
+    return `<section class="catalog-group"><h3>${title}</h3><div class="catalog-cards">${cards.join("")}</div></section>`;
+  }
+  function catalogButton(kind, label, disabled) {
+    let status = "";
+    if (disabled) status = "disabled";
+    return `<button class="buyseed" type="button" data-select-kind="${kind}" ${status}>${label}</button>`;
+  }
+  function catalogWhereLabel(kind) {
+    if (UPGRADE_SOURCE.has(kind)) return "Где улучшить";
+    return "Где построить";
+  }
+  function cropBattleDetails(id) {
+    if (typeof TFT_SPECS === "undefined" || !TFT_SPECS[id]) return "";
+    const stats = TFT_SPECS[id];
+    return `<p><b>${stats.role}</b> · ${stats.max} здоровья · ${stats.armor} брони</p>
+      <p>Урон ${stats.ad} · дальность ${stats.range} кл. · ${stats.attackSpeed} уд./с · шаг ${stats.step} с</p>
+      <p>Мана ${stats.manaStart}/${stats.mana} · <b>Умение</b> ${TFT_ABILITIES[id]}</p>
+      ${roleCounterNote(id)}${heroMatchupNotes(id)}`;
+  }
+  function catalogMinutes(minutes) {
+    if (minutes < 60) return `${minutes} мин`;
+    const hours = Math.floor(minutes / 60);
+    const rest = minutes % 60;
+    if (rest) return `${hours} ч ${rest} мин`;
+    return `${hours} ч`;
+  }
+  function cropCard(id) {
+    const crop = CROPS[id];
+    const cropOpen = opened(id);
+    const have = state.seeds[id] || 0;
+    const duration = catalogMinutes(crop.grow);
+    let detail = `Рост ${duration} · урожай ${crop.yield} · с удобрением +${crop.boost}`;
+    if (crop.tree) detail = `Плоды каждые ${duration} · 1–4 бойца за сбор · живёт ${catalogMinutes(crop.grow * 10)}`;
+    let status = `🪙 ${crop.seed}`;
+    if (have > 0) status = `У вас ${seedsWord(have, crop.tree)}`;
+    let action = catalogButton(`crop:${id}`, "Посадить", have <= 0 && state.gold < crop.seed);
+    let style = "";
+    if (!cropOpen) {
+      const way = cropWay(id);
+      style = " poor";
+      status = way.text;
+      action = catalogButton(`crop:${id}`, "Закрыто", true);
+      if (way.where) action = `<button type="button" class="buyseed" data-towhere="${way.where}">${catalogWhereLabel(way.where)}</button>`;
+      if (way.lab) action = '<button type="button" class="buyseed" data-tolab>В лабораторию</button>';
+    } else if (!have && state.gold < crop.seed) {
+      style = " poor";
+      status = `Нужно 🪙 ${crop.seed}`;
+    }
+    return `<article class="item crop-card${style}" data-kind="crop:${id}"><div class="crop-art">${faceImg(id)}</div><div class="item-info"><h4>${crop.name}</h4><p class="card-role">${crop.words}</p><p>${detail}</p>${cropBattleDetails(id)}<b class="stock">${status}</b></div>${action}</article>`;
+  }
+  function buildingCard(kind) {
+    const building = KINDS[kind];
+    const source = UPGRADE_SOURCE.get(kind);
+    const effects = EFFECTS[kind] || {};
+    let picture = "";
+    if (building.emoji) picture = `<i class="emo">${building.emoji}</i>`;
+    else if (building.pic) picture = `<img loading="lazy" src="/assets/garden/obj/${building.pic}.png" alt="">`;
+    let detail = ABOUT[kind]?.[0] || "Украшает огород.";
+    if (!ABOUT[kind] && building.dwelling) detail = "Жилище огородника. Заменяет предыдущий дом.";
+    const facts = buildingDetails(kind, effects);
+    if (builtSlowly(kind)) facts.push(`Строится ${catalogMinutes(buildMin(kind))}`);
+    else facts.push("Ставится сразу");
+    if (building.level) facts.push(`С ${building.level} уровня`);
+    if (building.max) facts.push(`Можно построить до ${building.max}`);
+    if (building.unique) facts.push("Одна на огород");
+    const next = nextStep(kind);
+    if (next) facts.push(`Дальше можно улучшить до «${KINDS[next].name}»`);
+    let status;
+    let style = "";
+    let action;
+    if (source) {
+      const cost = upgradeCost(source, kind);
+      const ready = readyUpgradeSource(kind);
+      status = `Улучшите «${KINDS[source].name}» · 🪙 ${cost}`;
+      let disabled = "";
+      if (!ready) {
+        style = " poor";
+        disabled = "disabled";
+      }
+      action = `<button class="buyseed" type="button" data-upgrade-kind="${kind}" ${disabled}>К улучшению</button>`;
+    } else {
+      const price = priceOf(kind);
+      const why = buildBlock(kind);
+      status = "Даром";
+      if (price) status = `🪙 ${price}`;
+      const blocked = !!why || state.gold < price;
+      if (blocked) {
+        style = " poor";
+        status = why || `Нужно 🪙 ${price}`;
+      }
+      action = catalogButton(kind, "Построить", blocked);
+    }
+    return `<article class="item${style}" data-kind="${kind}">${picture}<div class="item-info"><h4>${building.name}</h4><p>${detail}</p><p>${facts.join(" · ")}</p><b class="stock">${status}</b></div>${action}</article>`;
+  }
+  function readyUpgradeSource(kind) {
+    const source = UPGRADE_SOURCE.get(kind);
+    if (!source || (!TEST && KINDS[kind].level > state.level)) return null;
+    return state.objects.find((o) => o.kind === source && !building(o));
+  }
   function renderDrawer() {
+    const drawer = $("#drawer");
+    if (drawer.hidden) return;
+    const list = $("#drawerList");
     if (drawerMode === "plant") {
-      // Plain words (Vlad, 27.11.2026: «семян 99» was not clear): what one planting gives, how long it grows, how many
-      // are in stock — or where to get them.
-      const mins = (m) => (m < 60 ? `${m} мин` : `${m / 60} ч`),
-        fighters = (n) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? "боец" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? "бойца" : "бойцов"}`,
-        row = (id) => {
-          const c = CROPS[id],
-            have = state.seeds[id] || 0;
-          return `<div class="item${have > 0 || state.gold >= c.seed ? "" : " poor"}" data-kind="crop:${id}">${faceImg(id)}<span>${c.name}<br><small>${
-            c.tree ? `живёт ${mins(c.grow * 10)}, плоды каждые ${mins(c.grow)} (1–4 бойца)` : `Урожай: ${fighters(c.yield)} · растёт ${mins(c.grow)}`
-          }</small></span>${
-            // No seed: drag it all the same — one is bought when it is planted (Vlad, 27.11.2026).
-            have > 0 ? `<b class="stock">У вас ${seedsWord(have, c.tree)}</b>` : state.gold >= c.seed ? `<b class="stock">🪙 ${c.seed}</b>` : `<b class="stock">Нужно 🪙${c.seed}</b>`
-          }</div>`;
-        };
-      const lockedRow = (id) => {
-        const c = CROPS[id],
-          way = cropWay(id);
-        return `<div class="item poor locked" data-kind="lock:${id}">${faceImg(id)}<span>🔒 ${c.name}<br><small>${
-          c.tree ? `живёт ${mins(c.grow * 10)}, плоды каждые ${mins(c.grow)}` : `Урожай: ${fighters(c.yield)} · растёт ${mins(c.grow)}`
-        }</small></span><b class="stock">${way.text}</b>${way.lab ? `<button class="buyseed" data-tolab="1">В Лабораторию</button>` : way.where ? `<button class="buyseed" data-towhere="${way.where}">Где построить</button>` : ""}</div>`;
-      };
-      const all = Object.keys(CROPS),
-        ids = [...all.filter(opened), ...all.filter((id) => !opened(id))];
-      $("#drawerList").innerHTML = [
-        ["Овощи", ids.filter((id) => !CROPS[id].tree)],
-        ["Кусты и лозы", ids.filter((id) => BUSHES.includes(id))],
-        ["Деревья", ids.filter((id) => CROPS[id].tree && !BUSHES.includes(id))],
-      ]
-        .filter(([, list]) => list.length)
-        .map(([title, list]) => `<h5>${title}</h5>` + list.map((id) => (opened(id) ? row(id) : lockedRow(id))).join(""))
-        .join("");
+      const all = Object.keys(CROPS);
+      const ids = [...all.filter(opened), ...all.filter((id) => !opened(id))];
+      list.innerHTML = [
+        catalogGroup("Овощи", ids.filter((id) => !CROPS[id].tree).map(cropCard)),
+        catalogGroup("Кусты и лозы", ids.filter((id) => BUSHES.includes(id)).map(cropCard)),
+        catalogGroup("Деревья", ids.filter((id) => CROPS[id].tree && !BUSHES.includes(id)).map(cropCard)),
+      ].join("");
       return;
     }
-    $("#drawerList").innerHTML = SHELVES.map(
-      ([title, kinds]) =>
-        `<h5>${title}</h5>` +
-        kinds
-          // Everything in sight (Vlad, 27.11.2026: the player sees all, even what he cannot have yet).
-          .filter((kind) => !KINDS[kind].tree)
-          .map((kind) => {
-            const k = KINDS[kind],
-              price = priceOf(kind),
-              why = buildBlock(kind),
-              power = (EFFECTS[kind] || {}).power;
-            return `<div class="item${state.gold < price || why ? " poor" : ""}" data-kind="${kind}">${k.emoji ? `<i class="emo">${k.emoji}</i>` : `<img src="/assets/garden/obj/${k.pic}.png" alt="">`}<span>${why ? "🔒 " : ""}${k.name}${why ? `<br><small>${why}</small>` : power ? `<br><small>нужно ⚡${power}</small>` : ""}</span><b>${price || "даром"}</b></div>`;
-          })
-          .join(""),
+    list.innerHTML = BUILD_CATALOG_LEVELS.map((level) =>
+      catalogGroup(`Уровень ${level}`, BUILD_CATALOG_BY_LEVEL.get(level).map(buildingCard)),
     ).join("");
   }
-  // Two buttons, one panel: 🛠 buildings, 🌱 planting (26.11.2026). A second tap on the same button folds it.
-  let drawerMode = "build";
-  function toggleDrawer(open = !$("#drawer").classList.contains("open"), mode = drawerMode) {
-    if (open && $("#drawer").classList.contains("open") && mode !== drawerMode) open = true;
-    drawerMode = mode;
-    if (open) renderDrawer(), hideMenu();
-    $("#drawer").classList.toggle("open", open);
+  function updateCatalogPortrait(id) {
+    const image = $(`#drawerList [data-kind="crop:${id}"] .face`);
+    if (image) image.src = faceUrl[id];
   }
-  $("#drawerTab").onclick = () => toggleDrawer(!($("#drawer").classList.contains("open") && drawerMode === "build"), "build");
-  // The Bazaar: a button by the tasks, top right (no building on the plot).
-  $("#bazaarBtn").onclick = () => (hideMenu(), (aboutKind = null), open(() => bazaarCard()));
-  $("#plantTab").onclick = () => toggleDrawer(!($("#drawer").classList.contains("open") && drawerMode === "plant"), "plant");
-  // A finger on an item may mean to scroll the list (up or down) or to take the item (sideways, towards the field):
-  // it is taken only once it has moved left. The items let the browser do nothing with the finger (touch-action: none),
-  // so it never takes the gesture away midway to scroll; the list is scrolled here instead.
-  let carry = null, // { id: the pointer, kind }
-    maybe = null; // { id, kind, x, y, top, scroll }: a press on an item not yet decided, or scrolling the list
-  // «Купить» on a 🌱 card: one seed from the game's shop, right here.
-  $("#drawerList").addEventListener("click", (e) => {
-    if (e.target.closest("[data-tolab]")) return toggleDrawer(false), (aboutKind = null), open(labCard);
-    const where = e.target.closest("[data-towhere]")?.dataset.towhere;
-    if (where) return act("where", where);
-    const lock = e.target.closest('[data-kind^="lock:"]')?.dataset.kind.slice(5);
-    if (lock) {
-      const c = CROPS[lock];
-      return say(`${c.name} (${c.words}): ${c.tree ? `дерево, плоды каждые ${clock(c.grow * MINUTE)}` : `${c.yield} бойца с грядки, растёт ${clock(c.grow * MINUTE)}`}. Как получить: ${cropWay(lock).text.toLowerCase()}.`);
-    }
-    const id = e.target.closest("[data-buyseed]")?.dataset.buyseed;
-    if (!id) return;
-    if (state.gold < CROPS[id].seed) return say("Не хватает золота.");
-    state.gold -= CROPS[id].seed;
-    state.seeds[id] = (state.seeds[id] || 0) + 1;
-    bump("buy");
-    save();
-    renderDrawer();
-    say(`Куплено: ${CROPS[id].tree ? "саженец" : "семя"} — ${CROPS[id].name.toLowerCase()}. Теперь перетащите его на поле.`);
-  });
-  $("#drawerList").addEventListener("pointerdown", (e) => {
-    if (e.target.closest("[data-buyseed], [data-tolab], [data-towhere], .locked")) return;
-    const item = e.target.closest(".item");
-    if (!item || carry || (ghost && !ghost.fromDrawer)) return;
-    ghost = null;
-    maybe = { id: e.pointerId, kind: item.dataset.kind, x: e.clientX, y: e.clientY, top: $("#drawerList").scrollTop, scroll: false };
-  });
-  // If the browser or the system takes the finger away all the same, what was in hand is let go, not left hanging.
-  addEventListener("pointercancel", (e) => {
-    if (maybe && e.pointerId === maybe.id) maybe = null;
-    if (carry && e.pointerId === carry.id) (carry = null), (ghost = null);
-  });
-  addEventListener("pointermove", (e) => {
-    if (maybe && e.pointerId === maybe.id && !carry) {
-      const dx = e.clientX - maybe.x,
-        dy = e.clientY - maybe.y;
-      if (maybe.scroll || (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx))) {
-        maybe.scroll = true;
-        $("#drawerList").scrollTop = maybe.top - dy;
-        return;
-      }
-      if (dx > -14) return;
-      let kind = maybe.kind,
-        crop = null;
-      maybe = null;
-      if (kind.startsWith("crop:")) {
-        crop = kind.slice(5);
-        const buy = !(state.seeds[crop] > 0);
-        if (buy && state.gold < CROPS[crop].seed) return say(`Не хватает золота на ${CROPS[crop].tree ? "саженец" : "семя"}: нужно ${CROPS[crop].seed}.`);
-        carry = { id: e.pointerId, kind: CROPS[crop].tree ? "pit" : "bed", crop };
-        ghost = { kind: carry.kind, x: 0, y: 0, fromDrawer: true, crop, buy };
-        $("#drawer").classList.remove("open");
-        return say("Отпустите на свободном месте. Передумали — отпустите у правого края.");
-      }
-      {
-        const why = buildBlock(kind);
-        if (why && !(!TEST && KINDS[kind].level > state.level)) return say(`${KINDS[kind].name}: ${why}.`);
-      }
-      if (!TEST && KINDS[kind].level > state.level) return say(`${KINDS[kind].name} откроется с ${KINDS[kind].level} уровня огорода.`);
-      if (state.gold < priceOf(kind)) return say(`Не хватает золота: ${KINDS[kind].name.toLowerCase()} стоит ${priceOf(kind)}.`);
-      if (KINDS[kind].tree && !(state.seeds[KINDS[kind].tree] > 0)) return say(`Нет саженцев: ${CROPS[KINDS[kind].tree].name.toLowerCase()}. Их делают в Лаборатории.`);
-      carry = { id: e.pointerId, kind };
-      ghost = { kind, x: 0, y: 0, fromDrawer: true };
-      // The drawer folds away while the object is carried, so the whole field is free to put it on; let go at the
-      // right edge (where the drawer's tab is) to put it back.
-      $("#drawer").classList.remove("open");
-      say("Отпустите на свободном месте. Передумали — отпустите у правого края.");
-    }
-    if (!carry || e.pointerId !== carry.id) return;
-    const p = local(e),
-      [wx, wy] = toWorld(p.x, p.y);
-    ghost.x = Math.round(wx / 10) * 10;
-    ghost.y = Math.round((wy - 40 / cam.zoom) / 10) * 10;
-    ghost.onBed = null;
-    if (ghost.crop) {
-      const b = emptyBedAt(ghost.x, ghost.y);
-      if (b) Object.assign(ghost, { onBed: b, x: b.x, y: b.y, kind: b.pit ? "pit" : "bed" });
-      else ghost.kind = CROPS[ghost.crop].tree ? "pit" : "bed";
-    }
-  });
-  addEventListener("pointerup", (e) => {
-    if (maybe && e.pointerId === maybe.id) {
-      // A tap on an item (not a scroll of the list): say how to use it.
-      if (!maybe.scroll) say(`Потяните «${KINDS[maybe.kind].name}» влево на поле, чтобы поставить.`);
-      maybe = null;
-    }
-    if (!carry || e.pointerId !== carry.id) return;
-    const k = KINDS[carry.kind],
-      cr = canvas.getBoundingClientRect(),
-      overDrawer = e.clientX > cr.right - 46;
-    carry = null;
-    if (overDrawer) return (ghost = null), say("Не куплено.");
-    if (ghost.crop) {
-      const on = ghost.onBed || emptyBedAt(ghost.x, ghost.y);
-      if (on && !on.crop) {
-        const crop = ghost.crop,
-          buy = ghost.buy;
-        ghost = null;
-        if (buy && !buySeed(crop)) return;
-        if (!sow(on, crop)) return buy && unbuySeed(crop), say(on.pit ? "В лунку — только деревья и кусты." : "На грядку — только овощи. Деревья и кусты — в лунку или на свободное место.");
-        save();
-        renderDrawer();
-        window.Telegram?.WebApp?.HapticFeedback?.impactOccurred?.("medium");
-        return say(`Посажено: ${CROPS[crop].name.toLowerCase()}.`);
-      }
-    }
-    if (!fits(ghost, ghost.x, ghost.y)) {
-      ghost = null;
-      return say("Здесь тесно: вокруг нужен проход. Перетащите в другое место.");
-    }
-    // A crop put down: a bed (or a pit) sown with it on the spot; one seed or sapling spent, nothing else.
-    if (ghost.crop) {
-      if (ghost.buy && !buySeed(ghost.crop)) return (ghost = null);
-      const b = { kind: "bed", pit: !!CROPS[ghost.crop].tree, x: ghost.x, y: ghost.y, crop: null, at: 0 };
-      state.objects.push(b);
-      sow(b, ghost.crop);
-      ghost = null;
-      save();
+  let drawerMode = "build";
+  let catalogOpener = null;
+  let catalogScroll = 0;
+  function toggleDrawer(open, mode = drawerMode, opener = null) {
+    const drawer = $("#drawer");
+    drawerMode = mode;
+    drawer.dataset.mode = mode;
+    drawer.hidden = !open;
+    $("#plantTab").setAttribute("aria-expanded", String(open && mode === "plant"));
+    $("#drawerTab").setAttribute("aria-expanded", String(open && mode === "build"));
+    if (open) {
+      catalogOpener = opener;
+      hideMenu();
+      $("#drawerTitle").textContent = "Постройки";
+      if (mode === "plant") $("#drawerTitle").textContent = "Посадки";
       renderDrawer();
-      window.Telegram?.WebApp?.HapticFeedback?.impactOccurred?.("medium");
-      return say(`Посажено: ${CROPS[b.crop].name.toLowerCase()}.`);
+      $("#drawerList").scrollTop = 0;
+      $("#drawerClose").focus({ preventScroll: true });
+    } else {
+      catalogOpener?.focus({ preventScroll: true });
+      catalogOpener = null;
     }
-    const price = priceOf(ghost.kind);
-    if (state.gold < price) return (ghost = null), say("Не хватает золота.");
-    state.gold -= price;
-    paidFor(ghost.kind);
-    const o = { kind: ghost.kind, x: ghost.x, y: ghost.y };
-    if (o.kind === "bed") Object.assign(o, { crop: null, at: 0 });
-    // A pit set out is a bed for saplings.
-    if (o.kind === "pit") Object.assign(o, { kind: "bed", pit: true, crop: null, at: 0 });
-    // A sapling planted: one of the crop's seeds is used, the tree starts growing.
-    if (k.tree) state.seeds[k.tree]--, Object.assign(o, { at: state.time, n: 0 });
-    // A new dwelling: the old one is gone.
-    if (k.dwelling) state.objects = state.objects.filter((q) => !KINDS[q.kind].dwelling);
-    state.objects.push(o);
-    ghost = null;
+  }
+  $("#drawerTab").onclick = (event) => toggleDrawer(true, "build", event.currentTarget);
+  $("#plantTab").onclick = (event) => toggleDrawer(true, "plant", event.currentTarget);
+  $("#drawerClose").onclick = () => toggleDrawer(false);
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    if (ghost?.catalog) cancelCatalogPlacement();
+    else if (!$("#drawer").hidden) toggleDrawer(false);
+    else if ($("#sheet").hidden && !$("#dockDetails").hidden) {
+      setDockExpanded(false);
+      $("#dockToggle").focus({ preventScroll: true });
+    }
+  });
+  $("#bazaarBtn").onclick = () => (hideMenu(), (aboutKind = null), open(() => bazaarCard()));
+
+  function aimCatalogPlacement(sx, sy) {
+    const [x, y] = toWorld(sx, sy);
+    ghost.awaitPosition = false;
+    ghost.x = Math.round(x / 10) * 10;
+    ghost.y = Math.round(y / 10) * 10;
+    if (!ghost.crop) return;
+    ghost.onBed = emptyBedAt(ghost.x, ghost.y);
+    if (ghost.onBed) {
+      ghost.x = ghost.onBed.x;
+      ghost.y = ghost.onBed.y;
+    }
+  }
+  function chooseFromCatalog(choice) {
+    if (choice.startsWith("crop:")) {
+      const crop = choice.slice(5);
+      if (!opened(crop)) return;
+      if (!(state.seeds[crop] > 0) && state.gold < CROPS[crop].seed) return;
+      let kind = "bed";
+      if (CROPS[crop].tree) kind = "pit";
+      ghost = { kind, crop, catalog: true };
+    } else {
+      if (buildBlock(choice) || state.gold < priceOf(choice)) return;
+      ghost = { kind: choice, catalog: true };
+    }
+    catalogScroll = $("#drawerList").scrollTop;
+    catalogOpener = null;
+    tool = null;
+    toggleDrawer(false);
+    startCatalogPreview();
+    $("#placementChecks").hidden = true;
+    $("#place").hidden = true;
+    setDockExpanded(false);
+    $("#bottom").hidden = true;
+  }
+  function startCatalogPreview() {
+    // Prefer the visible centre. If that spot is occupied, try nearby positions within the screen.
+    const offsets = [
+      [0, 0], [0, 1], [1, 0], [-1, 0], [0, -1],
+      [1, 1], [-1, 1], [1, -1], [-1, -1], [0, 2],
+      [2, 0], [-2, 0], [2, 1], [-2, 1], [0, -2],
+    ];
+    const yCenter = (H + SAFE.t - SAFE.b) / 2;
+    const xCenter = (W + SAFE.l - SAFE.r) / 2;
+    for (const [dx, dy] of offsets) {
+      aimCatalogPlacement(xCenter + dx * W * 0.15, yCenter + dy * H * 0.14);
+      if (!ghost.onBed && catalogPlacementFits()) return;
+    }
+    ghost.awaitPosition = true;
+  }
+  function catalogPlacementFits() {
+    if (!ghost.crop) {
+      return !buildBlock(ghost.kind) && state.gold >= priceOf(ghost.kind) && fits(ghost, ghost.x, ghost.y);
+    }
+    const crop = CROPS[ghost.crop];
+    if (!(state.seeds[ghost.crop] > 0) && state.gold < crop.seed) return false;
+    if (!ghost.onBed) return fits(ghost, ghost.x, ghost.y);
+    return state.objects.includes(ghost.onBed) && !ghost.onBed.crop && !!crop.tree === !!ghost.onBed.pit;
+  }
+  function positionPlacementChecks(valid) {
+    const [x, y] = toScreen(ghost.x, ghost.y);
+    const leftEdge = SAFE.l + 28;
+    const rightEdge = W - SAFE.r - 28;
+    const center = Math.max(leftEdge + 36, Math.min(rightEdge - 36, x));
+    const halfWidth = KINDS[ghost.kind].foot[0] * cam.zoom;
+    const spread = Math.min(105, Math.max(36, halfWidth + 24));
+    const top = Math.max(SAFE.t + 92, Math.min(H - SAFE.b - 30, y - 14));
+    const cancel = $("#placementCancel");
+    const okay = $("#placementOkay");
+    cancel.style.left = Math.max(leftEdge, center - spread) + "px";
+    okay.style.left = Math.min(rightEdge, center + spread) + "px";
+    cancel.style.top = okay.style.top = top + "px";
+    okay.disabled = !valid;
+  }
+  function showPlacementChecks() {
+    positionPlacementChecks(catalogPlacementFits());
+    $("#placementChecks").hidden = false;
+  }
+  function cancelCatalogPlacement() {
+    if (!ghost?.catalog) return;
+    let opener = $("#drawerTab");
+    if (ghost.crop) opener = $("#plantTab");
+    endPlacing();
+    toggleDrawer(true, drawerMode, opener);
+    $("#drawerList").scrollTop = catalogScroll;
+  }
+  $("#placementCancel").onclick = cancelCatalogPlacement;
+  $("#placementOkay").onclick = () => {
+    if (ghost?.catalog && !ghost.awaitPosition && catalogPlacementFits()) placeAct("ok");
+  };
+  function placeCatalogCrop() {
+    const crop = ghost.crop;
+    const existing = ghost.onBed;
+    const needsSeed = !(state.seeds[crop] > 0);
+    if (existing) {
+      if (existing.crop || !state.objects.includes(existing) || !!CROPS[crop].tree !== !!existing.pit) {
+        return say("Выберите подходящую пустую грядку или свободное место.");
+      }
+    } else if (!fits(ghost, ghost.x, ghost.y)) {
+      return say("Здесь тесно. Выберите другое место.");
+    }
+    if (needsSeed && !buySeed(crop)) return;
+    const bed = existing || { kind: "bed", pit: !!CROPS[crop].tree, x: ghost.x, y: ghost.y, crop: null, at: 0 };
+    if (!existing) state.objects.push(bed);
+    if (!sow(bed, crop)) {
+      if (!existing) state.objects.splice(state.objects.indexOf(bed), 1);
+      if (needsSeed) unbuySeed(crop);
+      return say("Не удалось посадить. Выберите другое место.");
+    }
     save();
-    renderDrawer();
+    endPlacing();
     window.Telegram?.WebApp?.HapticFeedback?.impactOccurred?.("medium");
-    say(`Поставлено: ${k.name.toLowerCase()}${price ? ` · −${price}` : " · даром"}`);
+    say(`Посажено: ${CROPS[crop].name.toLowerCase()}.`);
+  }
+  $("#drawerList").addEventListener("click", (event) => {
+    const choice = event.target.closest("[data-select-kind]");
+    if (choice) return chooseFromCatalog(choice.dataset.selectKind);
+    const upgrade = event.target.closest("[data-upgrade-kind]");
+    if (upgrade) {
+      const source = readyUpgradeSource(upgrade.dataset.upgradeKind);
+      if (!source) return;
+      toggleDrawer(false);
+      infoObj = source;
+      aboutKind = source.kind;
+      return open(infoCard);
+    }
+    const where = event.target.closest("[data-towhere]")?.dataset.towhere;
+    if (where) return act("where", where);
+    if (event.target.closest("[data-tolab]")) {
+      toggleDrawer(false);
+      aboutKind = null;
+      open(labCard);
+    }
   });
 
   // ---------- Placing and moving ----------
@@ -4946,6 +5105,7 @@
           : btn("done", "no", "Готово") + btn("more", "ok", `+ Ещё одну · ${priceOf(lastPlaced.kind) || "даром"}`);
     box.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => placeAct(b.dataset.p)));
     if (mode === "more") box.querySelector('[data-p="more"]').disabled = state.gold < priceOf(lastPlaced.kind);
+    setDockExpanded(false);
     $("#bottom").hidden = true;
     box.hidden = false;
   }
@@ -4998,6 +5158,7 @@
     }
     // ok
     if (!ghost) return;
+    if (ghost.crop) return placeCatalogCrop();
     if (ghost.moving) {
       if (!fits(ghost.moving, ghost.x, ghost.y)) return say("Здесь тесно: вокруг нужен проход.");
       Object.assign(ghost.moving, { x: ghost.x, y: ghost.y });
@@ -5007,7 +5168,7 @@
     const k = KINDS[ghost.kind];
     if (ghost.upgradeOf) {
       const old = ghost.upgradeOf,
-        cost = Math.round((priceOf0(ghost.kind) - priceOf0(old.kind)) * 0.7);
+        cost = upgradeCost(old.kind, ghost.kind);
       if (state.gold < cost) return say("Не хватает золота.");
       state.objects.splice(state.objects.indexOf(old), 1);
       if (!fits(ghost, ghost.x, ghost.y)) return state.objects.push(old), say("Здесь тесно: вокруг нужен проход.");
@@ -5019,6 +5180,8 @@
       say(`Стройка: ${k.name.toLowerCase()} на новом месте.`);
       return endPlacing();
     }
+    const blocked = buildBlock(ghost.kind);
+    if (blocked) return say(`${k.name}: ${blocked}.`);
     if (state.gold < priceOf(ghost.kind)) return say("Не хватает золота.");
     if (!fits(ghost, ghost.x, ghost.y)) return say("Здесь тесно: вокруг нужен проход.");
     state.gold -= priceOf(ghost.kind);
@@ -5029,20 +5192,30 @@
     if (o.kind === "pit") Object.assign(o, { kind: "bed", pit: true, crop: null, at: 0 });
     // A building goes up as a construction site first.
     if (builtSlowly(o.kind)) Object.assign(o, { buildFrom: state.time, buildUntil: state.time + buildMin(o.kind) * MINUTE });
+    if (k.dwelling) state.objects = state.objects.filter((q) => !KINDS[q.kind].dwelling);
     state.objects.push(o);
     save();
     window.Telegram?.WebApp?.HapticFeedback?.impactOccurred?.("medium");
-    // Placed: nothing more in hand. The bar offers to finish or to buy one more of the same, beside it.
+    let notice = `Поставлено: ${k.name.toLowerCase()}.`;
+    if (o.buildUntil) notice = `Стройка: ${k.name.toLowerCase()} — ${buildMin(o.kind)} мин.`;
+    if (ghost.catalog) {
+      endPlacing();
+      say(notice);
+      return;
+    }
+    // For placement opened outside the catalog, the bar can offer another copy.
     ghost = null;
     lastPlaced = o;
-    say(o.buildUntil ? `Стройка: ${k.name.toLowerCase()} — ${buildMin(o.kind)} мин.` : `Поставлено: ${k.name.toLowerCase()}.`);
+    say(notice);
     placeBar("more");
   }
   function endPlacing() {
     ghost = null;
+    if (drag?.kind === "catalog") drag = null;
     razing = null;
     lastPlaced = null;
     $("#bottom").hidden = false;
+    $("#placementChecks").hidden = true;
     $("#place").hidden = true;
   }
 
@@ -5089,9 +5262,41 @@
   addEventListener("pointerup", (e) => fertUp(e, false));
   addEventListener("pointercancel", (e) => fertUp(e, true));
 
-  // ---------- The bottom buttons and the top ----------
-  // The test buttons (time ×60, start over) under «⋯».
-  $("#moreBtn").onclick = () => ($("#moreMenu").hidden = !$("#moreMenu").hidden);
+  // ---------- The garden dock ----------
+  function toggleDockPopover(name) {
+    for (const [id, button] of [["quests", "qbtn"], ["moreMenu", "moreBtn"]]) {
+      const popover = $("#" + id);
+      const open = name === id && popover.hidden;
+      popover.hidden = !open;
+      $("#" + button).setAttribute("aria-expanded", String(open));
+    }
+    $("#respop")?.remove();
+  }
+  function setDockExpanded(expanded) {
+    $("#dockDetails").hidden = !expanded;
+    const toggle = $("#dockToggle");
+    toggle.setAttribute("aria-expanded", String(expanded));
+    let label = "Показать панель огорода";
+    if (expanded) label = "Свернуть панель огорода";
+    else toggleDockPopover();
+    toggle.setAttribute("aria-label", label);
+  }
+  $("#dockToggle").onclick = () => {
+    if ($("#bottom").classList.contains("dock-folded")) {
+      $("#bottom").classList.remove("dock-folded");
+      setDockExpanded(false);
+      return;
+    }
+    setDockExpanded($("#dockDetails").hidden);
+  };
+  $("#moreBtn").onclick = () => toggleDockPopover("moreMenu");
+  $("#dockHide").onclick = () => {
+    setDockExpanded(false);
+    $("#bottom").classList.add("dock-folded");
+    const toggle = $("#dockToggle");
+    toggle.setAttribute("aria-label", "Показать управление");
+    toggle.focus({ preventScroll: true });
+  };
   // The phone's dead zones and Telegram's buttons, as the site's page measured them (it keeps no frame padding for
   // the garden): the controls stand inside them, the field goes under them.
   function safeZones() {
@@ -5114,6 +5319,11 @@
   }
   safeZones();
   addEventListener("resize", () => setTimeout(safeZones, 50));
+  if (window.parent !== window) {
+    try {
+      new MutationObserver(safeZones).observe(window.parent.document.documentElement, { attributes: true, attributeFilter: ["style"] });
+    } catch {}
+  }
   // The gardener's glory: its table on the app's «Слава» screen (the dwelling and hero card stay in gloryCard).
   $("#gchip").onclick = () => (save(), (window.top.location.href = "/glory?tab=garden"));
   $("#speed").onclick = () => {
@@ -5124,6 +5334,7 @@
   $("#reset").onclick = () => {
     if (!confirm("Начать огород заново? Всё будет удалено.")) return;
     state = fresh();
+    placeOrderBoard();
     while (state.quests.length < 3) state.quests.push(newQuest());
     for (const w of walkers) Object.assign(w, { x: w.home[0], y: w.home[1], jobs: [], doing: null, aim: null, path: [], rest: 0 });
     tool = null;
@@ -5146,7 +5357,7 @@
   // tut: 1 sow the six seeds · 2 wait for them · 3 gather · 4 into the barracks · 5 to battle · 0 done.
   // Each step moves on by itself when its work is done; the step's words stand at the top, a hand points at the place.
   const TUT = {
-    1: "Хранитель: посади семена — нажми 🌱 справа и перетащи семя на свободное место",
+    1: "Хранитель: нажми «Посадить», выбери семена и укажи место на огороде",
     2: "Хранитель: растёт! Первый урожай созреет за минуту-другую",
     3: "Хранитель: созрело — нажми на грядку и на корзину",
     5: "Хранитель: отряд готов! Жми «⚔ В бой»",
@@ -5182,6 +5393,11 @@
   }
   function hint() {
     if (performance.now() < sayUntil) return sayText;
+    if (ghost?.catalog) {
+      if (ghost.awaitPosition) return "Коснитесь поля, чтобы выбрать место.";
+      if (!$("#placementChecks").hidden) return "Подтвердите место или передвиньте объект.";
+      return "Передвиньте объект и отпустите палец.";
+    }
     if (state.tut && TUT[state.tut]) return TUT[state.tut];
     if (ghost) return ghost.moving ? `Перетащите: ${KINDS[ghost.kind].name.toLowerCase()}` : `Поставьте: ${KINDS[ghost.kind].name.toLowerCase()} · ${priceOf(ghost.kind) || "даром"}`;
     return "";
@@ -5208,16 +5424,18 @@
     const r = resources(),
       box = document.createElement("div");
     box.id = "respop";
-    box.className = "respop";
+    box.className = "dock-popover respop";
     box.innerHTML =
       `<div><small>даётся / нужно</small></div>` +
       Object.entries(RES_HINT)
         .filter(([k]) => r[k].made || r[k].used)
         .map(([k, [name, hint]]) => `<div class="${r[k].made < r[k].used ? "bad" : ""}">${name}: <b>${r[k].made} / ${r[k].used}</b>${r[k].made < r[k].used ? ` — не хватает: ${hint}` : ""}</div>`)
         .join("");
-    document.body.appendChild(box);
+    $("#moreMenu").appendChild(box);
   }
   addEventListener("pointerdown", (e) => {
+    if ($("#dockDetails").hidden) return;
+    if (!e.target.closest("#dockDetails")) toggleDockPopover();
     if ($("#respop") && !e.target.closest("#respop, .res")) $("#respop").remove();
   });
   function showTop(el, prop, value) {
@@ -5302,7 +5520,7 @@
     },
     screenOf: (x, y) => toScreen(x, y),
     // For tests from the console.
-    debug: { get ghost() { return ghost; }, get carry() { return carry; }, draw, walkers, animalGrid, drawBox, swarms, pic, fits, dogs, hens, ducks, falcons, clearAt, spawnPest, spawnWeed, water, hitPest, pestOn, beds, fertilize, emptyBag, labCard: () => open(labCard) },
+    debug: { get ghost() { return ghost; }, draw, walkers, animalGrid, drawBox, swarms, pic, fits, dogs, hens, ducks, falcons, clearAt, spawnPest, spawnWeed, water, hitPest, pestOn, beds, fertilize, emptyBag, labCard: () => open(labCard) },
   };
   addEventListener("resize", resize);
   // The system's own long-press menus (Copy / Paste, the picture menu) would come up over the game's.
@@ -5311,9 +5529,7 @@
   addEventListener("pagehide", save);
   // In Telegram on Android the page is often only hidden, never unloaded: save then too.
   document.addEventListener("visibilitychange", () => document.hidden && save());
-  // The core buildings (the Сборный пункт, the bazaar) are always in the garden, ready from the start: they are
-  // not bought and not razed. A garden without one (an older save, or one razed before this rule) gets it back on the
-  // first free spot near the others.
+  // Restore the Сборный пункт and order board in older gardens.
   // Wide paths between beds both ways (26.11.2026, the beds' footprint grew with the new picture): in an older save
   // the beds are moved apart — one crowding a bed to its left in the same row goes right just enough, one crowding a
   // bed above goes down just enough (the rows below with it) — so they keep their order. Once.
@@ -5332,28 +5548,19 @@
     state.bedsSpread2 = true;
     save();
   }
-  {
-    const boards = state.objects.filter((o) => o.kind === "order-board"),
-      a = state.objects.find((o) => o.kind === "armory");
-    if (a && boards.length) {
-      const near = boards.sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y))[0];
-      state.objects = state.objects.filter((o) => o.kind !== "order-board" || (o === near && Math.hypot(o.x - a.x, o.y - a.y) < 700));
-    }
-  }
-  for (const kind of CORE) {
-    if (state.objects.some((o) => o.kind === kind)) continue;
-    const a = state.objects.find((o) => CORE.includes(o.kind)) || { x: -1500, y: -1560 };
-    const spots =
-      kind === "order-board"
-        ? [[300, 10], [-300, 10], [300, 200], [-300, 200], [420, 100], [-420, 100], [0, 230], [500, 260], [-500, 260], [600, 0], [-600, 0]]
-        : [[0, 0], [600, 0], [900, 0], [-600, 0], [-300, 300], [600, 280], [300, 300], [0, 330], [1200, 300], [-300, 600], [600, 600], [0, 650]];
-    for (const [dx, dy] of spots)
-      if (fits({ kind }, a.x + dx, a.y + dy)) {
-        state.objects.push({ kind, x: a.x + dx, y: a.y + dy });
+  if (!state.objects.some((o) => o.kind === "armory")) {
+    const anchor = state.objects.find((o) => o.kind === "order-board") || { x: -1500, y: -1560 };
+    const spots = [[0, 0], [600, 0], [900, 0], [-600, 0], [-300, 300], [600, 280], [300, 300], [0, 330], [1200, 300], [-300, 600], [600, 600], [0, 650]];
+    for (const [dx, dy] of spots) {
+      const armory = { kind: "armory", x: anchor.x + dx, y: anchor.y + dy };
+      if (fits(armory, armory.x, armory.y)) {
+        state.objects.push(armory);
+        save();
         break;
       }
-    save();
+    }
   }
+  if (placeOrderBoard()) save();
   tick();
   fit();
   clampCam();

@@ -1,7 +1,8 @@
 // Battle 6×6 with TFT rules: hex placement, hex movement, targets, mana, assassin run, battle end (node tools/test-tft-battle.cjs).
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const root=process.argv[2]||require('node:path').resolve(__dirname,'..');
-const code=fs.readFileSync(root+'/src/assets/shared/runtime/tft-battle.js','utf8');
+const runtime=root+'/src/assets/shared/runtime/';
+const code=fs.readFileSync(runtime+'tft-hero-data.js','utf8')+'\n'+fs.readFileSync(runtime+'tft-battle.js','utf8');
 function context(){
  const ctx=vm.createContext({console,Math,performance:{now:()=>0},characterProfiles:{},document:{querySelector:()=>null}});
  vm.runInContext(code,ctx);return code2=>vm.runInContext(code2,ctx);
@@ -21,7 +22,7 @@ const setup=(units)=>`newBattle(false);for(const f of F)f.hp=0;${units.map(([nam
 }
 for(let i=0;i<20;i++){
  const run=context();
- run('newBattle(false);startBattle();globalThis.clash=0;for(let k=0;k<60*50&&running;k++){step(1/60);const live=F.filter(f=>f.hp>0);if(new Set(live.map(f=>f.col+":"+f.row)).size!==live.length)clash++}');
+ run('newBattle(false);startBattle();globalThis.clash=0;for(let k=0;k<60*(BATTLE_TIME+1)&&running;k++){step(1/60);const live=F.filter(f=>f.hp>0);if(new Set(live.map(f=>f.col+":"+f.row)).size!==live.length)clash++}');
  assert(run('!!result'),'battle '+i+' must end');
  assert.equal(run('clash'),0,'two units never share a hex');
  assert(run('F.every(f=>onBoard(f.col,f.row))'),'units stay on the board');
@@ -29,7 +30,7 @@ for(let i=0;i<20;i++){
 console.log('PASS: 20 random 6×6 battles end, never two units in one hex');
 for(let i=0;i<10;i++){
  const run=context();
- run('setBoard(6,6);newBattle(false);startBattle();globalThis.clash=0;for(let k=0;k<60*50&&running;k++){step(1/60);const live=F.filter(f=>f.hp>0);if(new Set(live.map(f=>f.col+":"+f.row)).size!==live.length)clash++}');
+ run('setBoard(6,6);newBattle(false);startBattle();globalThis.clash=0;for(let k=0;k<60*(BATTLE_TIME+1)&&running;k++){step(1/60);const live=F.filter(f=>f.hp>0);if(new Set(live.map(f=>f.col+":"+f.row)).size!==live.length)clash++}');
  assert(run('!!result')&&run('clash')===0,'the phone board (6 × 6 per side) plays the same way');
 }
 console.log('PASS: phone board 6 × 6 per side');
@@ -99,9 +100,75 @@ console.log('PASS: phone board 6 × 6 per side');
  run("globalThis.E=['tomato','zucchini','pepper','corn','carrot','beet'];newBattle(false,E);globalThis.spots=F.map(f=>f.col+':'+f.row).join()");
  run("newBattle(true,E)");
  assert.equal(run("F.map(f=>f.col+':'+f.row).join()"),run('spots'),'the next round keeps both sides on their spots');
- for(let k=0;k<20;k++){
-  const n=run("enemyAdjust(E).filter((c,i)=>c!==E[i]).length");
-  assert(n>=1&&n<=2,'the enemy replaces one or two heroes between rounds');
+ console.log('PASS: rounds keep the starting placement');
+}
+{
+ const run=context();
+ run("globalThis.roster = rosterOf(['pepper','pepper','carrot','beet','corn','tomato','onion']); globalThis.active = roster.slice(0,6)");
+ run('eliminateFallen([{team:0,index:0,hp:0},{team:0,index:1,hp:1}], [active])');
+ assert.equal(run('roster[0].eliminated'),true);
+ assert.equal(run('roster[1].eliminated'),false);
+ assert.equal(run('nextRosterRound(roster, active).length'),6);
+ assert.equal(run('nextRosterRound(roster, active).at(-1).hero'),'onion');
+ assert.equal(run("selectRosterUnits(roster, active, ['pepper'])[0] === roster[1]"),true);
+ assert.throws(() => run("selectRosterUnits(roster, active, ['pepper','pepper'])"),/unavailable/);
+ run('eliminateFallen([{team:0,index:2,hp:0}], [active])');
+ assert.equal(run('nextRosterRound(roster, active).length'),5);
+ console.log('PASS: tournament casualties are per fighter, reserves fill vacancies, depleted squads stay short');
+}
+
+{
+ const run=context();
+ const groups = {
+  guard: ['tomato','zucchini','potato','walnut','cabbage','grape','pineapple'],
+  fighter: ['carrot','beet','peach','cucumber','banana','cherry','parsley','dill'],
+  shooter: ['pepper','corn','onion','eggplant'],
+ };
+ const winsAgainst = {guard:'fighter',fighter:'shooter',shooter:'guard'};
+ assert.deepEqual(Object.values(groups).flat().sort(), JSON.parse(run('JSON.stringify(CHARACTERS.slice().sort())')));
+ for (const [attackRole, attackers] of Object.entries(groups)) {
+  for (const [targetRole, targets] of Object.entries(groups)) {
+   let expected = 1;
+   if (winsAgainst[attackRole] === targetRole) expected = 1.1;
+   for (const attacker of attackers) for (const target of targets) {
+    assert.equal(run(`roleDamageMultiplier({character:'${attacker}'},{character:'${target}'})`), expected, `${attacker} vs ${target}`);
+   }
+  }
  }
- console.log('PASS: rounds keep the placement; the enemy replaces at most two heroes');
+ assert.equal(run("roleDamageMultiplier(null,{character:'beet'})"),1);
+ run("lineup=['cabbage'];newBattle(false,['beet']); F[0].stats.armor=0; F[1].stats.armor=0");
+ assert.equal(run("let initial=F[1].hp; hurt(F[1],100,F[0]); initial-F[1].hp"),110);
+ assert.equal(run("let reverseInitial=F[0].hp; hurt(F[0],100,F[1]); reverseInitial-F[0].hp"),100);
+ console.log('PASS: all 361 role matchups and a damage check in both directions');
+}
+
+{
+ const run = context();
+ const roster = JSON.parse(run('JSON.stringify(CHARACTERS)'));
+ const sets = JSON.parse(run('JSON.stringify(HERO_COUNTER_TARGETS)'));
+ const levelTwo = new Set(['zucchini','parsley','dill','peach','cherry','banana','walnut']);
+ const levelThree = new Set(['pineapple','grape']);
+ function unlockLevel(hero) {
+  if (levelThree.has(hero)) return 3;
+  if (levelTwo.has(hero)) return 2;
+  return 1;
+ }
+ assert.deepEqual(Object.keys(sets).sort(), [...roster].sort());
+ for (const hero of roster) {
+  const targets = sets[hero];
+  assert.equal(new Set(targets).size, 3, hero);
+  for (const target of targets) {
+   assert.notEqual(hero,target);
+   assert.ok(roster.includes(target));
+   assert.ok(Math.abs(unlockLevel(hero) - unlockLevel(target)) <= 1);
+   assert.equal(sets[target].includes(hero),false,'personal advantage is directional');
+  }
+  assert.deepEqual(JSON.parse(run(`JSON.stringify([...heroVulnerabilities['${hero}'].values()].sort((a,b)=>a-b))`)),[3,5,10],hero);
+ }
+ run("lineup=['pepper'];newBattle(false,['walnut','corn']); F.forEach(f=>f.stats.armor=0)");
+ assert.equal(run("let walnutHP=F[1].hp; hurt(F[1],100,F[0]); walnutHP-F[1].hp"),120);
+ assert.equal(run("let pepperHP=F[0].hp; hurt(F[0],100,F[2]); pepperHP-F[0].hp"),105);
+ assert.match(run("heroMatchupNotes('pepper')"),/Орех \(\+10%\)/);
+ assert.match(run("heroMatchupNotes('pepper')"),/Кукуруза \(\+5%\)/);
+ console.log('PASS: personal matchups respect unlock levels and combine with role damage');
 }
