@@ -5482,7 +5482,7 @@
       details.hidden = id !== name;
       button.setAttribute("aria-expanded", String(!details.hidden));
     }
-    if (name === "resources") showResourceTotals();
+    if (name === "resources") updateGardenResources();
   }
   for (const [id, { button }] of Object.entries(gardenPanels)) {
     button.onclick = () => {
@@ -5612,8 +5612,19 @@
   // Text and widths of the top bar are written only when they change (a write each frame costs layout).
   const shown = {};
   const RESOURCE_LABELS = { water: "💧 Вода", fert: "🌿 Плодородие", energy: "⚡ Энергия", pollen: "🐝 Опыление" };
-  function showResourceTotals() {
+  function updateGardenResources() {
     const res = resources();
+    const shortages = [];
+    if (res.water.made < res.water.used) shortages.push("воды");
+    if (res.fert.made < res.fert.used) shortages.push("плодородия");
+
+    const { button, details } = gardenPanels.resources;
+    button.classList.toggle("is-short", shortages.length > 0);
+    let label = "Ресурсы";
+    if (shortages.length) label += `. Не хватает ${shortages.join(" и ")}`;
+    if (button.getAttribute("aria-label") !== label) button.setAttribute("aria-label", label);
+    if (details.hidden) return;
+
     const markup = Object.entries(RESOURCE_LABELS).map(([key, label]) => {
       const { made, used } = res[key];
       if ((key === "energy" || key === "pollen") && !made && !used) return "";
@@ -5700,7 +5711,7 @@
     if (now - (frame.resAt || 0) > 500) {
       frame.resAt = now;
       showTop("#ripeHarvest", "text", String(readyHarvests()));
-      if (!$("#dockDetails").hidden) showResourceTotals();
+      updateGardenResources();
     }
     showTop("#gardenGloryValue", "text", String(Math.floor(state.glory.total)));
     showTop("#gardenGloryTitle", "text", titleOf(G_TITLES, state.glory.total));
