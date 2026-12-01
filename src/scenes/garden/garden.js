@@ -5480,9 +5480,12 @@
     for (const w of walkers) step(w, Math.min(1, (now - lastFrame) / 1000));
     lastFrame = now;
     if (now - saved > 5000) (saved = now), save();
-    showTop("#gold", "text", String(state.gold));
+    // Big sums are shortened (12 500 → 12,5к), so the gold stays clear of the arrow on the plank.
+    const g = state.gold;
+    showTop("#gold", "text", g < 10000 ? String(g) : g < 1e6 ? `${String(Math.floor(g / 100) / 10).replace(".", ",")}к` : `${String(Math.floor(g / 1e5) / 10).replace(".", ",")}м`);
     showTop("#lvlN", "text", String(state.level));
     showTop("#xpBar", "width", `${Math.round((1000 * state.xp) / needFor(state.level)) / 10}%`);
+    if (shown.xpRing !== shown["#xpBarwidth"]) $(".chip.lvl").style.setProperty("--xp", (shown.xpRing = shown["#xpBarwidth"]));
     renderArmy();
     showTop("#speed", "text", state.speed === 1 ? "×1" : "×60");
     // The garden's four resources: given / needed (each shown once anything gives or needs it; red when short).
