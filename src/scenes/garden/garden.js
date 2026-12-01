@@ -1731,33 +1731,20 @@
     const [, , bw, bh] = drawBox(o),
       sx = o.kind === "bed" ? bw / raw.naturalWidth : KINDS[o.kind].sc || 1,
       sy = o.kind === "bed" ? bh / raw.naturalHeight : KINDS[o.kind].sc || 1;
-    // The order board stands out by the same glow as before (a light on the ground and a soft halo), warm white
-    // instead of yellow, which ran into the brown ground.
-    if (o.kind === "order-board" && !glow && inView(l - 120, t - 60, l + bw + 120, t + bh + 60)) {
+    // The order board is told apart the way farm games mark what can be used, without any outline round it:
+    // a soft warm pool of light on the ground under it, and the board itself a little brighter and richer in
+    // colour than the buildings about it.
+    const focus = o.kind === "order-board" && !glow;
+    if (focus && inView(l - 120, t - 60, l + bw + 120, t + bh + 60)) {
       g.save();
       g.translate(o.x, o.y - 8);
       g.scale(1, 0.34);
-      const groundLight = g.createRadialGradient(0, 0, 0, 0, 0, 122);
-      groundLight.addColorStop(0, "#fff8e880");
-      groundLight.addColorStop(0.48, "#fff1d057");
-      groundLight.addColorStop(1, "#fff1d000");
+      const groundLight = g.createRadialGradient(0, 0, 0, 0, 0, 150);
+      groundLight.addColorStop(0, "#fff0c470");
+      groundLight.addColorStop(0.5, "#ffe6a838");
+      groundLight.addColorStop(1, "#ffe6a800");
       g.fillStyle = groundLight;
-      g.fillRect(-122, -122, 244, 244);
-      g.restore();
-
-      const halo = silhouette(raw, "255,244,220");
-      const rim = Math.max(13, 4 / cam.zoom);
-      const edge = silhouette(raw, "255,252,240");
-      const thinRim = Math.max(4, 1.5 / cam.zoom);
-      g.save();
-      g.shadowColor = "#fff3dbe8";
-      g.shadowBlur = Math.max(8, 18 * cam.zoom) * dpr;
-      g.globalAlpha = alpha * 0.48;
-      g.drawImage(halo, l - rim, t - rim, bw + 2 * rim, bh + 2 * rim);
-      g.shadowColor = "#fffcf0ba";
-      g.shadowBlur = Math.max(2, 4 * cam.zoom) * dpr;
-      g.globalAlpha = alpha * 0.86;
-      g.drawImage(edge, l - thinRim, t - thinRim, bw + 2 * thinRim, bh + 2 * thinRim);
+      g.fillRect(-150, -150, 300, 300);
       g.restore();
     }
     if (glow) {
@@ -1772,6 +1759,7 @@
       g.filter = "none";
       g.globalAlpha = alpha;
     }
+    if (focus) g.filter = "brightness(1.1) saturate(1.18)";
     g.drawImage(img, l - M * sx, t - M * sy, img.width * sx, img.height * sy);
     g.restore();
     if (o.kind === "bed" && part !== "box") {
