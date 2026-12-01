@@ -1731,6 +1731,35 @@
     const [, , bw, bh] = drawBox(o),
       sx = o.kind === "bed" ? bw / raw.naturalWidth : KINDS[o.kind].sc || 1,
       sy = o.kind === "bed" ? bh / raw.naturalHeight : KINDS[o.kind].sc || 1;
+    // The order board stands out by the same glow as before (a light on the ground and a soft halo), warm white
+    // instead of yellow, which ran into the brown ground.
+    if (o.kind === "order-board" && !glow && inView(l - 120, t - 60, l + bw + 120, t + bh + 60)) {
+      g.save();
+      g.translate(o.x, o.y - 8);
+      g.scale(1, 0.34);
+      const groundLight = g.createRadialGradient(0, 0, 0, 0, 0, 122);
+      groundLight.addColorStop(0, "#fff8e880");
+      groundLight.addColorStop(0.48, "#fff1d057");
+      groundLight.addColorStop(1, "#fff1d000");
+      g.fillStyle = groundLight;
+      g.fillRect(-122, -122, 244, 244);
+      g.restore();
+
+      const halo = silhouette(raw, "255,244,220");
+      const rim = Math.max(13, 4 / cam.zoom);
+      const edge = silhouette(raw, "255,252,240");
+      const thinRim = Math.max(4, 1.5 / cam.zoom);
+      g.save();
+      g.shadowColor = "#fff3dbe8";
+      g.shadowBlur = Math.max(8, 18 * cam.zoom) * dpr;
+      g.globalAlpha = alpha * 0.48;
+      g.drawImage(halo, l - rim, t - rim, bw + 2 * rim, bh + 2 * rim);
+      g.shadowColor = "#fffcf0ba";
+      g.shadowBlur = Math.max(2, 4 * cam.zoom) * dpr;
+      g.globalAlpha = alpha * 0.86;
+      g.drawImage(edge, l - thinRim, t - thinRim, bw + 2 * thinRim, bh + 2 * thinRim);
+      g.restore();
+    }
     if (glow) {
       // The haze: the object's outline filled with the colour, blurred and a little larger than the object.
       const sil = silhouette(img, glow),
