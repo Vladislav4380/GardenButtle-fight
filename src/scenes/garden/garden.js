@@ -376,6 +376,7 @@
     // and the player spreads them right and down as he likes.
     for (const [kind, x, y, flip] of [
       ["armory", -1500, -1560],
+      ["banner-stand", -880, -1600],
       ["spear-rack", -1780, -1300],
       ["shield-rack", -1770, -1050],
       ["scarecrow", -1790, -820],
@@ -654,15 +655,10 @@
     const board = boards.sort((a, b) => distance(a) - distance(b))[0];
     const removedDuplicates = boards.length > 1;
     if (removedDuplicates) state.objects = state.objects.filter((o) => o.kind !== "order-board" || o === board);
-    if (board && state.orderBoardRight) return removedDuplicates;
-    // The board stands to the right of the barracks (decided 01.12.2026), where the starting banner stood: that
-    // banner goes (one the player set elsewhere stays). Old gardens move their board there once.
-    const banner = state.objects.findIndex((o) => o.kind === "banner-stand" && o.x === -880 && o.y === -1600);
-    if (banner >= 0) state.objects.splice(banner, 1);
-    state.orderBoardRight = true;
+    if (board && state.orderBoardSpaced) return removedDuplicates;
 
     const probe = board || { kind: "order-board" };
-    const offsets = [[420, 10], [430, 140], [600, 10], [600, 180], [430, 250], [-40, 250], [130, 260], [-420, 10], [-420, 240], [0, 310]];
+    const offsets = [[-40, 250], [130, 260], [420, 10], [430, 140], [-420, 10], [430, 250], [-420, 240], [600, 180], [0, 310]];
     if (!board) offsets.push([300, 10], [-300, 10], [300, 200], [-300, 200], [0, 230], [600, 0], [-600, 0]);
     for (const [dx, dy] of offsets) {
       const x = armory.x + dx;
@@ -670,9 +666,10 @@
       if (!fits(probe, x, y)) continue;
       Object.assign(probe, { x, y });
       if (!board) state.objects.push(probe);
+      state.orderBoardSpaced = true;
       return true;
     }
-    return true;
+    return removedDuplicates;
   }
   // The ground of a plant, stone or piece of palisade of the land: about its trunk or base, scaled with it.
   const SCENERY_FOOT = { tree: [55, 45], "bush-round": [55, 34], palisade: [135, 30], gate: [115, 30], "rocks-big": [70, 36], "rock-moss": [60, 24], logs: [55, 30] };
@@ -1464,41 +1461,6 @@
       [w, h] = KINDS[o.kind].size || [(img?.naturalWidth || 100) * sc, (img?.naturalHeight || 100) * sc];
     return [o.x - w / 2, o.y - h + footPad(o), w, h];
   }
-  // The order board's mark, made once: the outline (the board's shape in turquoise stamped round it, 60% opaque)
-  // and the tint (the same shape at 15%, laid over the board), as sheetEnemyTint does for the enemies in battle.
-  const BOARD_MARK = "#38d6ff",
-    boardMarks = new WeakMap();
-  function boardMark(raw) {
-    let m = boardMarks.get(raw);
-    if (m) return m;
-    const pad = 10,
-      r = 6,
-      w = raw.naturalWidth,
-      h = raw.naturalHeight,
-      shape = document.createElement("canvas");
-    shape.width = w;
-    shape.height = h;
-    const s = shape.getContext("2d");
-    s.drawImage(raw, 0, 0);
-    s.globalCompositeOperation = "source-in";
-    s.fillStyle = BOARD_MARK;
-    s.fillRect(0, 0, w, h);
-    const outline = document.createElement("canvas");
-    outline.width = w + pad * 2;
-    outline.height = h + pad * 2;
-    const o = outline.getContext("2d");
-    o.globalAlpha = 0.6;
-    for (let a = 0; a < 16; a++) o.drawImage(shape, pad + Math.cos((a / 16) * Math.PI * 2) * r, pad + Math.sin((a / 16) * Math.PI * 2) * r);
-    const tint = document.createElement("canvas");
-    tint.width = w;
-    tint.height = h;
-    const t = tint.getContext("2d");
-    t.globalAlpha = 0.15;
-    t.drawImage(shape, 0, 0);
-    m = { outline, tint, pad };
-    if (raw.complete && w) boardMarks.set(raw, m);
-    return m;
-  }
   // The picture's bottom edge stands a little below the footprint's front (its own soft shadow).
   const footPad = (o) => (o.kind === "bed" ? 10 : 8);
   // The topmost object whose picture is under a screen point (beds by their footprint, which is their picture).
@@ -1766,13 +1728,32 @@
     const [, , bw, bh] = drawBox(o),
       sx = o.kind === "bed" ? bw / raw.naturalWidth : KINDS[o.kind].sc || 1,
       sy = o.kind === "bed" ? bh / raw.naturalHeight : KINDS[o.kind].sc || 1;
-    // The order board is marked the way the battle marks the enemies (sheetEnemyTint): a thin, half-transparent
-    // outline stamped round its shape and a faint tint of the same colour on it; turquoise, which stands out from
-    // the brown ground and the grass.
-    const focus = o.kind === "order-board" && !glow;
-    if (focus) {
-      const mark = boardMark(raw);
-      g.drawImage(mark.outline, l - mark.pad * sx, t - mark.pad * sy, mark.outline.width * sx, mark.outline.height * sy);
+    if (o.kind === "order-board" && !glow && inView(l - 120, t - 60, l + bw + 120, t + bh + 60)) {
+      g.save();
+      g.translate(o.x, o.y - 8);
+      g.scale(1, 0.34);
+      const groundLight = g.createRadialGradient(0, 0, 0, 0, 0, 122);
+      groundLight.addColorStop(0, "#ffdb9280");
+      groundLight.addColorStop(0.48, "#ffc45a57");
+      groundLight.addColorStop(1, "#ffc45a00");
+      g.fillStyle = groundLight;
+      g.fillRect(-122, -122, 244, 244);
+      g.restore();
+
+      const halo = silhouette(raw, "255,169,52");
+      const rim = Math.max(13, 4 / cam.zoom);
+      const edge = silhouette(raw, "255,231,157");
+      const thinRim = Math.max(4, 1.5 / cam.zoom);
+      g.save();
+      g.shadowColor = "#ffa834e8";
+      g.shadowBlur = Math.max(8, 18 * cam.zoom) * dpr;
+      g.globalAlpha = alpha * 0.48;
+      g.drawImage(halo, l - rim, t - rim, bw + 2 * rim, bh + 2 * rim);
+      g.shadowColor = "#ffe79dba";
+      g.shadowBlur = Math.max(2, 4 * cam.zoom) * dpr;
+      g.globalAlpha = alpha * 0.86;
+      g.drawImage(edge, l - thinRim, t - thinRim, bw + 2 * thinRim, bh + 2 * thinRim);
+      g.restore();
     }
     if (glow) {
       // The haze: the object's outline filled with the colour, blurred and a little larger than the object.
@@ -1787,7 +1768,6 @@
       g.globalAlpha = alpha;
     }
     g.drawImage(img, l - M * sx, t - M * sy, img.width * sx, img.height * sy);
-    if (focus) g.drawImage(boardMark(raw).tint, l, t, raw.naturalWidth * sx, raw.naturalHeight * sy);
     g.restore();
     if (o.kind === "bed" && part !== "box") {
       g.save();
