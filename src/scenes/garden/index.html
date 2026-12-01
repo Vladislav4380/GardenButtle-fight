@@ -46,7 +46,6 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 .army{cursor:pointer}
 .keeper{display:flex;gap:12px;align-items:flex-start}.keeper>img{width:96px;height:auto;border-radius:14px;flex:none}.keeper h3{font-size:20px}
 .seedsline{display:flex;flex-wrap:wrap;gap:4px}.seedsline img.face{width:44px;height:46px;object-fit:contain}
-#fight.tut{border-color:#ffd56b}
 .board{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px;padding:16px 12px;border-radius:14px;border:3px solid #b07a3a;box-shadow:inset 0 0 0 2px #3b1f0c,inset 0 0 0 4px #e0b06a55,0 4px 10px #0008;background:repeating-linear-gradient(90deg,#00000014 0 2px,transparent 2px 46px),linear-gradient(#8a5a2e,#6b4220 50%,#5a3518)}
 .note{position:relative;display:flex;flex-direction:column;gap:2px;padding:16px 10px 10px;border-radius:3px;background:linear-gradient(#f6e7c4,#e8d3a4);color:#3a2410;box-shadow:0 3px 6px #0007;transform:rotate(var(--tilt))}
 .note .pin{position:absolute;top:5px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#e9e3d0,#8a7a5a 55%,#3a3020);box-shadow:0 2px 2px #0006}
@@ -147,7 +146,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   padding:0;
   pointer-events:none;
   container-type:inline-size;
-  --garden-bronze:#ac7849;
+  --garden-bronze:#ad8652;
+  --key-top:#3e5848;
+  --key-mid:#25392e;
+  --key-base:#141f1a;
   --garden-ink:#fff2cd;
 }
 .dock .bottom[hidden],.dock-details[hidden],.dock-popover[hidden] {display:none}
@@ -167,8 +169,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   border-top-color:#e2ae77;
   border-bottom-color:#654021;
   border-radius:12px;
-  background:linear-gradient(165deg,#604127,#392516 49%,#23170f);
-  box-shadow:inset 0 0 0 2px #1c100a,inset 0 2px 1px 2px #d0985b50,inset 0 -4px #1e130e,0 3px #160e08,0 5px 7px #0009;
+  background:linear-gradient(165deg,var(--key-top),var(--key-mid) 52%,var(--key-base));
+  box-shadow:inset 0 0 0 2px #110e0a,inset 0 2px 1px 2px #ffe5a857,inset 0 -4px #0e0c09bb,0 3px #17120c,0 5px 7px #0009;
   color:var(--garden-ink);
   font:700 14px/1.05 Georgia,serif;
   text-shadow:0 1px 2px #000,0 2px 0 #140d07;
@@ -182,11 +184,32 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 .garden-key:active {box-shadow:inset 0 2px 5px #0e0907,0 1px #160e08}
 .dock .garden-tool {width:46px;height:52px;min-height:52px;padding:0;border-color:var(--garden-bronze);border-top-color:#e2ae77;border-right:0;border-radius:14px 0 0 14px}
 .garden-tool:focus-visible {outline-offset:-3px}
-.garden-tool img {width:27px;height:27px}
+.garden-tools #plantTab {--key-top:#547433;--key-mid:#36501f;--key-base:#1b2b13}
+.garden-tools #drawerTab {--key-top:#496576;--key-mid:#2c4451;--key-base:#15252d}
+.garden-tool img {width:38px;height:38px;filter:drop-shadow(0 2px 2px #000b)}
 .garden-hud-right .army {align-self:flex-end;min-width:54px;font:800 14px/1 system-ui;font-variant-numeric:tabular-nums}
-.garden-fight {min-height:56px;gap:3px;font-size:20px;background:linear-gradient(#853d26,#4c2016 72%,#2d130d)}
-.garden-fight img {width:27px;height:27px}
-.garden-fight.ready {background:linear-gradient(#9b5130,#632b19 72%,#36160e);border-top-color:#f0bf77}
+.garden-fight {
+  position:relative;
+  display:block;
+  align-self:flex-end;
+  width:82px;
+  aspect-ratio:202/210;
+  border-radius:50%;
+  pointer-events:auto;
+  touch-action:manipulation;
+  filter:drop-shadow(0 3px 4px #000a);
+}
+.garden-fight-art {
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  /* The gold medallion occupies x=437, y=32, width=202, height=210 in the original 740 × 250 art. */
+  background:url('/assets/garden/garden-control-art.webp') 81.23% 80% / 366.34% 119.05% no-repeat;
+  clip-path:ellipse(48.2% 48.7% at 50% 50%);
+}
+.garden-fight:not(.ready) .garden-fight-art {filter:saturate(.82) brightness(.92)}
+.garden-fight:active .garden-fight-art {filter:brightness(.78)}
+.garden-fight.tut,.garden-fight:focus-visible {outline:2px solid #fff0a6;outline-offset:2px}
 .garden-status {display:flex;flex-wrap:wrap;gap:4px;max-width:100%;color:var(--garden-ink);font:800 13px/1 system-ui;font-variant-numeric:tabular-nums}
 .garden-status-line {display:flex;align-items:center;gap:5px;padding:3px 6px;border:1px solid #bc8a56;border-radius:10px;background:#291b12;box-shadow:inset 0 0 0 2px #4d3420,0 2px 4px #0009}
 .garden-metric {display:flex;position:relative;align-items:center;gap:3px;white-space:nowrap}
@@ -219,10 +242,14 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 .garden-menu-grid {display:grid;width:max-content;grid-template-columns:repeat(2,46px);gap:5px;padding:5px}
 .garden-menu-grid .garden-key {position:relative;padding:4px}
 .garden-menu-grid .garden-key img {width:29px;height:29px}
+.garden-menu-grid #qbtn {--key-top:#695245;--key-mid:#4a342a;--key-base:#2d2018}
+.garden-menu-grid #bazaarBtn {--key-top:#904c37;--key-mid:#713524;--key-base:#3e1d12}
+.garden-menu-grid #moreBtn {--key-top:#4c6272;--key-mid:#304557;--key-base:#1d2c38}
+.garden-menu-grid a {--key-top:#556d40;--key-mid:#354c27;--key-base:#23321a}
 .garden-menu-grid .qbtn img {width:24px;height:24px;filter:brightness(0) saturate(100%) invert(87%) sepia(49%) saturate(606%) hue-rotate(328deg) brightness(102%)}
 .garden-menu-grid #qcount {position:absolute;top:1px;right:2px;padding:0 2px;font:700 10px/15px system-ui;min-width:15px;text-align:center;border-radius:10px;background:#624127}
 .garden-menu-grid .qbtn {align-self:auto;height:auto;animation:none}
-.garden-menu-grid .qbtn.ready {background:linear-gradient(165deg,#604127,#392516 49%,#23170f)}
+.garden-menu-grid .qbtn.ready {background:linear-gradient(165deg,var(--key-top),var(--key-mid) 52%,var(--key-base))}
 .garden-menu-grid .qbtn.ready #qcount {background:#527228;color:#fff}
 .dock-popover {min-width:0;padding:5px}
 .dock-popover.quests {max-height:135px;overflow:auto;touch-action:pan-y}
@@ -241,8 +268,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 }
 @media (orientation:landscape) and (max-height:440px) {
   .dock .bottom {bottom:calc(var(--sb,0px) + 7px)}
-  .garden-tools {top:auto;bottom:112px}
-  .garden-tool img {width:21px;height:21px}
+  .garden-tools {top:auto;bottom:124px}
+  .garden-tool img {width:34px;height:34px}
+  .garden-fight {width:64px}
   .dock .garden-tool {height:44px;min-height:44px}
   .dock-details {max-height:37dvh}
 }
@@ -314,7 +342,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
       </div>
       <div class="garden-hud-right">
         <button class="garden-key army" type="button" title="Сборный пункт" aria-label="Сборный пункт, бойцов: 0"><img src="data:image/webp;base64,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" alt=""><b id="army">0</b></button>
-        <a class="garden-key garden-fight" id="fight" href="/duels/tft-6x6?from=garden" target="_top"><img src="/assets/ui/hud/hud-battle-swords.png" alt="">В бой</a>
+        <a class="garden-fight" id="fight" href="/duels/tft-6x6?from=garden" target="_top" aria-label="В бой"><span class="garden-fight-art" aria-hidden="true"></span></a>
       </div>
     </div>
     <div class="place" id="place" hidden></div>
