@@ -3992,6 +3992,22 @@
   }
   // The army: every fighter in the barracks; a squad of six can go to battle. A tap on it opens the barracks.
   $(".army").onclick = () => open(barracksCard);
+  // Each ready bed, greenhouse slot, or fruit tree counts as one harvest ready to collect.
+  function readyHarvests() {
+    let total = 0;
+    for (const object of state.objects) {
+      const kind = KINDS[object.kind];
+      if (!kind) continue;
+      if (kind.tree) {
+        if (!withered(object) && treeRipe(object)) total++;
+      } else if (kind.slots) {
+        for (const slot of object.slots || []) {
+          if (ripe(slot)) total++;
+        }
+      } else if (object.kind === "bed" && ripe(object)) total++;
+    }
+    return total;
+  }
   function renderArmy() {
     const n = Object.values(state.barn).reduce((a, b) => a + b, 0);
     const count = $("#army");
@@ -4921,6 +4937,7 @@
     $("#drawerTab").setAttribute("aria-expanded", String(open && mode === "build"));
     if (open) {
       catalogOpener = opener;
+      setDockExpanded(false);
       hideMenu();
       $("#drawerTitle").textContent = "Постройки";
       if (mode === "plant") $("#drawerTitle").textContent = "Посадки";
@@ -4944,7 +4961,11 @@
       $("#dockToggle").focus({ preventScroll: true });
     }
   });
-  $("#bazaarBtn").onclick = () => (hideMenu(), (aboutKind = null), open(() => bazaarCard()));
+  $("#bazaarBtn").onclick = () => {
+    setDockExpanded(false);
+    aboutKind = null;
+    open(() => bazaarCard());
+  };
 
   function aimCatalogPlacement(sx, sy) {
     const [x, y] = toWorld(sx, sy);
@@ -5274,29 +5295,11 @@
   }
   function setDockExpanded(expanded) {
     $("#dockDetails").hidden = !expanded;
-    const toggle = $("#dockToggle");
-    toggle.setAttribute("aria-expanded", String(expanded));
-    let label = "Показать панель огорода";
-    if (expanded) label = "Свернуть панель огорода";
-    else toggleDockPopover();
-    toggle.setAttribute("aria-label", label);
+    $("#dockToggle").setAttribute("aria-expanded", String(expanded));
+    if (!expanded) toggleDockPopover();
   }
-  $("#dockToggle").onclick = () => {
-    if ($("#bottom").classList.contains("dock-folded")) {
-      $("#bottom").classList.remove("dock-folded");
-      setDockExpanded(false);
-      return;
-    }
-    setDockExpanded($("#dockDetails").hidden);
-  };
+  $("#dockToggle").onclick = () => setDockExpanded($("#dockDetails").hidden);
   $("#moreBtn").onclick = () => toggleDockPopover("moreMenu");
-  $("#dockHide").onclick = () => {
-    setDockExpanded(false);
-    $("#bottom").classList.add("dock-folded");
-    const toggle = $("#dockToggle");
-    toggle.setAttribute("aria-label", "Показать управление");
-    toggle.focus({ preventScroll: true });
-  };
   // The phone's dead zones and Telegram's buttons, as the site's page measured them (it keeps no frame padding for
   // the garden): the controls stand inside them, the field goes under them.
   function safeZones() {
@@ -5435,7 +5438,7 @@
   }
   addEventListener("pointerdown", (e) => {
     if ($("#dockDetails").hidden) return;
-    if (!e.target.closest("#dockDetails")) toggleDockPopover();
+    if (!e.target.closest("#gardenHudLeft")) setDockExpanded(false);
     if ($("#respop") && !e.target.closest("#respop, .res")) $("#respop").remove();
   });
   function showTop(el, prop, value) {
@@ -5467,12 +5470,12 @@
     showTop("#gold", "text", g < 10000 ? String(g) : g < 1e6 ? `${String(Math.floor(g / 100) / 10).replace(".", ",")}к` : `${String(Math.floor(g / 1e5) / 10).replace(".", ",")}м`);
     showTop("#lvlN", "text", String(state.level));
     showTop("#xpBar", "width", `${Math.round((1000 * state.xp) / needFor(state.level)) / 10}%`);
-    if (shown.xpRing !== shown["#xpBarwidth"]) $(".chip.lvl").style.setProperty("--xp", (shown.xpRing = shown["#xpBarwidth"]));
     renderArmy();
     showTop("#speed", "text", state.speed === 1 ? "×1" : "×60");
     // The garden's four resources: given / needed (each shown once anything gives or needs it; red when short).
     if (now - (frame.resAt || 0) > 500) {
       frame.resAt = now;
+      showTop("#ripeHarvest", "text", String(readyHarvests()));
       const res = resources();
       for (const [key, mark] of [["energy", "⚡"], ["water", "💧"], ["fert", "♻️"], ["pollen", "🐝"]]) {
         const v = res[key],
@@ -5484,6 +5487,7 @@
         if (!$(`#${id}`)) {
           const c = document.createElement("button");
           c.id = id;
+          c.type = "button";
           c.className = "chip res";
           c.innerHTML = `${mark}<span class="n"></span>`;
           c.onclick = (e) => (e.stopPropagation(), toggleResPop());
@@ -5491,7 +5495,10 @@
         }
         const c = $(`#${id}`),
           txt = `${v.made}/${v.used}`;
-        if (c.querySelector(".n").textContent !== txt) c.querySelector(".n").textContent = txt;
+        if (c.querySelector(".n").textContent !== txt) {
+          c.querySelector(".n").textContent = txt;
+          c.setAttribute("aria-label", `${RES_HINT[key][0]}: ${v.made} из ${v.used}`);
+        }
         c.classList.toggle("short", v.made < v.used);
       }
     }
