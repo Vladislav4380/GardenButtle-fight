@@ -1,0 +1,13 @@
+// Cloudflare Workers: the site is the Angular build served as static files.
+// Addresses that are not files (/garden, /duels/tft-6x6, …) are the app's own pages, so they get index.html
+// and Angular's router takes over ("single-page-application"); the old netlify.toml did this with its /* rule.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gardenbuttle-fight",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./dist/garden-buttle-fight/browser",
+    "not_found_handling": "single-page-application"
+  }
+}
