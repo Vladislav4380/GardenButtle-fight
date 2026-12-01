@@ -450,14 +450,17 @@
     state.orders ||= [];
     // Gnomes come with the buildings now (26.11.2026): the bought ones of older saves are gone.
     state.gnomes = [];
-    state.bag ||= { gold: 0, water: 0, weed: 0, pest: 0 };
     state.quests = state.quests.filter((q) => CROPS[q.crop]);
     if (!Number.isFinite(state.gold)) state.gold = START_GOLD;
     // A save from before the ×10 economy: its gold ×10 too.
     if (state.scale !== 10) (state.gold *= 10), (state.scale = 10), state.quests.forEach((q) => (q.gold *= 10));
+    if (Number.isFinite(state.bag?.gold)) state.gold += state.bag.gold;
+    const migratedBag = !!state.bag;
+    delete state.bag;
     if (!TEST) state.speed = 1;
+    return migratedBag;
   }
-  mend();
+  const migratedGnomeBag = mend();
   const beds = () => state.objects.filter((o) => o.kind === "bed");
   // Game time follows the real clock, including while the page was closed or in the background.
   function tick() {
@@ -646,14 +649,14 @@
   const overlap = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
   // Can an object stand at x, y: a path of GAP left between it and every other object.
   // Nor on the land's own trees, bushes, stones and palisade, nor out in the forest.
-  function fits(o, x, y) {
+  function fits(o, x, y, ignore = null) {
     const box = footOf(o, GAP / 2, x, y);
     if (box[0] < LAND.x0 || box[2] > LAND.x1 || box[1] < LAND.y0 || box[3] > LAND.y1) return false;
     if (scenery.some((q) => !q.forest && overlap(box, sceneryFoot(q, GAP / 2)))) return false;
     // Nor under the crown of a tree or a big bush (the forest's ragged edge included): it would stand hidden in it.
     if (crowns().some((c) => overlap(box, c))) return false;
     if (state.weeds?.some((w) => overlap(box, [w.x - 30, w.y - 20, w.x + 30, w.y]))) return false;
-    return state.objects.every((q) => q === o || q === ghost?.moving || !overlap(box, footOf(q, GAP / 2)));
+    return state.objects.every((q) => q === o || q === ignore || q === ghost?.moving || !overlap(box, footOf(q, GAP / 2)));
   }
   function placeOrderBoard() {
     const armory = state.objects.find((o) => o.kind === "armory") || { x: -1500, y: -1560 };
@@ -694,27 +697,30 @@
     }
     return false;
   }
-  function alignGardenLandmarks() {
-    if (state.coreRowAligned) return false;
+  function spaceGardenLandmarks() {
+    if (state.coreRowSpaced) return false;
     const armory = state.objects.find((object) => object.kind === "armory");
     const board = state.objects.find((object) => object.kind === "order-board");
     const market = state.objects.find((object) => object.kind === "market-tent");
     if (!armory || !board || !market) return false;
+
+    const y = armory.y;
     const oldBoard = { x: board.x, y: board.y };
-    const oldMarket = { x: market.x, y: market.y };
-    for (const boardOffset of [290, -290, 390, -390, 490, 590, 690, 790, -490, -590, -690]) {
+    // The roof and awning extend past the footprints: leave space between the artwork as well.
+    for (const boardOffset of [430, -430, 490, -490, 550, -550, 610, -610, 670, -670]) {
       const boardX = armory.x + boardOffset;
-      if (!fits(board, boardX, armory.y)) continue;
-      Object.assign(board, { x: boardX, y: armory.y });
-      for (const marketOffset of [610, 470, 730, 850, 970, 1090, 1210, -470, -610, -730, -850]) {
+      if (!fits(board, boardX, y, market)) continue;
+      Object.assign(board, { x: boardX, y });
+
+      const side = Math.sign(boardOffset);
+      for (const marketOffset of [boardOffset + side * 390, boardOffset + side * 470, boardOffset + side * 550, -side * 550, -side * 630, -side * 710]) {
         const marketX = armory.x + marketOffset;
-        if (!fits(market, marketX, armory.y)) continue;
-        Object.assign(market, { x: marketX, y: armory.y });
-        state.coreRowAligned = true;
+        if (!fits(market, marketX, y)) continue;
+        Object.assign(market, { x: marketX, y });
+        state.coreRowSpaced = true;
         return true;
       }
       Object.assign(board, oldBoard);
-      Object.assign(market, oldMarket);
     }
     return false;
   }
@@ -1101,16 +1107,18 @@
       w.dy = w.spot?.fy ?? -1;
     } else w.rest += dt;
   }
-  // A gnome's work done: the water carrier waters, the weeder and the watchman put what they got in the bag by the barn.
   function gnomeDone(w, job) {
-    if (w.role === "water" && job.crop && water(job)) state.bag.water++;
-    if (w.role === "weed" && state.weeds.includes(job.target)) leaving.push({ kind: "weed", x: job.target.x, y: job.target.y, dir: 1, t0: performance.now() }), state.weeds.splice(state.weeds.indexOf(job.target), 1), (state.bag.gold += 10), state.bag.weed++;
+    if (w.role === "water" && job.crop) water(job);
+    if (w.role === "weed" && state.weeds.includes(job.target)) {
+      leaving.push({ kind: "weed", x: job.target.x, y: job.target.y, dir: 1, t0: performance.now() });
+      state.weeds.splice(state.weeds.indexOf(job.target), 1);
+      state.gold += 10;
+    }
     if (w.role === "guard" && state.pests.includes(job.target)) {
       const k = PESTS[job.target.kind];
       pestLeaves(job.target);
       state.pests.splice(state.pests.indexOf(job.target), 1);
-      state.bag.gold += k.gold[0];
-      state.bag.pest++;
+      state.gold += k.gold[0];
     }
   }
   // A walker under a screen point (his body above his feet).
@@ -1870,11 +1878,6 @@
       g.textBaseline = "middle";
       g.fillText(t, o.x, y + 1);
     }
-    if (fertilizerDrag?.target) {
-      let color = "255,60,45";
-      if (canFert(fertilizerDrag.target, fertilizerDrag.kind)) color = "110,235,90";
-      drawObject(fertilizerDrag.target, now, 1, color, "box");
-    }
     // A bed or building offered for razing: ringed in red, so it is plain which one is meant.
     if (razing) drawObject(razing, now, 1, "255,60,45", "box");
     // The object being placed, in a haze round its outline: green where it fits, red where not (as foes are ringed in
@@ -2213,7 +2216,7 @@
     return null;
   }
   // Their jobs (25.11.2026): a hen goes first to a bed with a beetle, a dog to one with a mole, a falcon dives at a
-  // bird on a bed — and the pest is gone, its gold into the gnomes' bag as a watchman's catch. One animal a pest.
+  // bird on a bed — the pest is gone and its gold goes into the garden balance. One animal per pest.
   const claimed = new WeakMap(); // pest → the animal on its way to it
   const pestBed = (p) => beds().find((q) => bedKey(q) === p.bed);
   function takePest(a, kind) {
@@ -2236,8 +2239,7 @@
     if (!state.pests.includes(p)) return false;
     const b = pestBed(p);
     state.pests.splice(state.pests.indexOf(p), 1);
-    state.bag.gold += PESTS[p.kind].gold[0];
-    state.bag.pest++;
+    state.gold += PESTS[p.kind].gold[0];
     if (b) puffs.push({ x: b.x, y: b.y - 60, t0: performance.now() });
     save();
     return true;
@@ -2761,7 +2763,7 @@
     for (let i = 0; i < Math.min(3, Math.floor(away / 60)); i++) spawnWeed();
   }
   // While away the gnomes worked: each watchman drove off the pests, each weeder pulled the weeds, water carriers
-  // watered the growing beds. What they got waits in the bag by the barn; the summary says what was done.
+  // watered the growing beds. The gold goes into the garden balance and the summary lists the work.
   let awaySummary = null;
   {
     const away = (Date.now() - (state.real || Date.now())) / 60000,
@@ -2772,10 +2774,7 @@
       if (has("guard")) for (const p of [...state.pests]) state.pests.splice(state.pests.indexOf(p), 1), (done.pest++, (done.gold += PESTS[p.kind].gold[0]));
       if (has("weed")) (done.weed = state.weeds.length), (done.gold += 10 * state.weeds.length), (state.weeds.length = 0);
       if (has("water")) for (const b of beds()) if (water(b)) done.water++;
-      state.bag.gold += done.gold;
-      state.bag.water += done.water;
-      state.bag.weed += done.weed;
-      state.bag.pest += done.pest;
+      state.gold += done.gold;
       if (done.water + done.weed + done.pest || state.pests.length || state.weeds.length) awaySummary = { away, ...done, pestsLeft: state.pests.length, weedsLeft: state.weeds.length };
     }
   }
@@ -2984,28 +2983,8 @@
     window.Telegram?.WebApp?.HapticFeedback?.impactOccurred?.("light");
     say("Сорняк вырван: +10 золота.");
   }
-  // The gnomes' bag: beside the barn (or the gardener's home when there is no barn); a tap empties it into the purse.
-  function bagPlace() {
-    const barn = state.objects.find((o) => o.kind === "armory");
-    return barn ? [barn.x + 190, barn.y - 10] : [avatar.home[0] + 120, avatar.home[1]];
-  }
-  function bagUnder(sx, sy) {
-    if (!state.bag.gold) return false;
-    const [x, y] = toScreen(...bagPlace());
-    return Math.hypot(sx - x, sy - (y - 40 * cam.zoom)) < Math.max(30, 70 * cam.zoom);
-  }
-  function emptyBag() {
-    const gold = state.bag.gold;
-    state.gold += gold;
-    state.bag = { gold: 0, water: 0, weed: 0, pest: 0 };
-    window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred?.("success");
-    say(`Из мешочка гномов: +${gold} золота.`);
-    save();
-  }
-  // Queued among the objects by depth (see paint): a pest stands just in front of its bed's plants, a weed where it
-  // grows; the gnomes' bag and a bird flying off over everything.
+  // Weeds and pests are queued among objects by depth.
   function drawPests(now) {
-    paint(1e9, () => drawBag(now));
     for (const w of state.weeds) paint(w.y, () => drawWeed(w, now));
     for (const p of state.pests) {
       const at = pestFeet(p);
@@ -3015,22 +2994,6 @@
       const f = leaving[i];
       if ((now - f.t0) / 1000 >= (f.kind === "weed" ? 1.4 : f.kind === "mole" ? 1 : 0.9)) leaving.splice(i, 1);
       else if (now >= f.t0) paint(f.kind === "bird" ? 1e9 : f.y + 46, () => drawLeaving(f, now));
-    }
-  }
-  function drawBag(now) {
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    if (state.bag.gold) {
-      const [x, y] = bagPlace();
-      g.font = "80px system-ui";
-      g.fillText("💰", x, y - 40 + Math.sin(now / 300) * 4);
-      g.font = "800 34px system-ui";
-      g.fillStyle = "#ffd56b";
-      g.strokeStyle = "#2a1600";
-      g.lineWidth = 6;
-      g.strokeText(`+${state.bag.gold}`, x, y - 105);
-      g.fillText(`+${state.bag.gold}`, x, y - 105);
-      g.fillStyle = "#000";
     }
   }
   // A weed: small at first, grown and flowering after 20 game minutes.
@@ -3706,7 +3669,10 @@
       if (!ghost.awaitPosition) showPlacementChecks();
     } else if (tap && !cancelled && drag?.kind !== "ghost" && !pointers.size) onTap(p.x, p.y);
     if (!pointers.size && drag?.kind === "ghost" && ghost?.hold && !ghost.back) dropMoved();
-    if (!pointers.size) drag = null;
+    if (!pointers.size) {
+      drag = null;
+      if (selectedFertilizer) updateFertilizerPreview();
+    }
   };
   canvas.addEventListener("pointerup", up);
   // A touch taken away by the system is no tap.
@@ -3735,7 +3701,6 @@
       if (applyGardenFertilizer(bed, selectedFertilizer)) selectFertilizer(null);
       return;
     }
-    if (bagUnder(sx, sy)) return emptyBag();
     // A gnome (or the gardener): who he is, where from, what he does.
     const wk = walkerAt(sx, sy);
     if (wk) return (hoverW = wk), setTimeout(() => hoverW === wk && (hoverW = null), 3000), say(walkerText(wk));
@@ -4090,7 +4055,7 @@
     $("#sheet").hidden = false;
     selectFertilizer(null);
     closeFertilizerPicker();
-    setDockExpanded(false);
+    setGardenPanel();
     hideMenu();
     fn();
   }
@@ -5006,7 +4971,7 @@
       catalogOpener = opener;
       selectFertilizer(null);
       closeFertilizerPicker();
-      setDockExpanded(false);
+      setGardenPanel();
       hideMenu();
       $("#drawerTitle").textContent = "Постройки";
       if (mode === "plant") $("#drawerTitle").textContent = "Посадки";
@@ -5029,9 +4994,9 @@
     else if (bazaarFertilizerReturn && !$("#sheet").hidden) close();
     else if (!fertilizerPicker.hidden) closeFertilizerPicker(true);
     else if (selectedFertilizer) selectFertilizer(null);
-    else if ($("#sheet").hidden && !$("#dockDetails").hidden) {
-      setDockExpanded(false);
-      $("#dockToggle").focus({ preventScroll: true });
+    else if ($("#sheet").hidden && openGardenPanel) {
+      gardenPanels[openGardenPanel].button.focus({ preventScroll: true });
+      setGardenPanel();
     }
   });
   function aimCatalogPlacement(sx, sy) {
@@ -5065,7 +5030,7 @@
     startCatalogPreview();
     $("#placementChecks").hidden = true;
     $("#place").hidden = true;
-    setDockExpanded(false);
+    setGardenPanel();
     $("#bottom").hidden = true;
   }
   function startCatalogPreview() {
@@ -5193,7 +5158,7 @@
           : btn("done", "no", "Готово") + btn("more", "ok", `+ Ещё одну · ${priceOf(lastPlaced.kind) || "даром"}`);
     box.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => placeAct(b.dataset.p)));
     if (mode === "more") box.querySelector('[data-p="more"]').disabled = state.gold < priceOf(lastPlaced.kind);
-    setDockExpanded(false);
+    setGardenPanel();
     $("#bottom").hidden = true;
     box.hidden = false;
   }
@@ -5313,16 +5278,16 @@
   const fertilizerTabs = $("#ferts").querySelectorAll("[data-category]");
   let fertilizerOpener = null;
   let fertilizerDrag = null;
-  const fertilizerGhost = $("#gardenFertGhost");
-  const fertilizerUse = $("#gardenFertUse");
+  const fertilizerToken = $("#gardenFertToken");
 
   function selectFertilizer(kind) {
+    stopFertilizerDrag();
     selectedFertilizer = kind;
-    fertilizerUse.hidden = !kind;
+    fertilizerToken.hidden = !kind;
     if (kind) {
       const item = FERTS[kind];
-      $("#gardenFertUseName").textContent = item.name;
       $("#gardenFertTokenArt").src = `/assets/garden/garden-tab-${item.category}.webp`;
+      updateFertilizerPreview();
     }
     for (const tab of fertilizerTabs) tab.classList.toggle("is-selected", FERTS[kind]?.category === tab.dataset.category);
   }
@@ -5338,7 +5303,7 @@
     closeFertilizerPicker();
     selectFertilizer(null);
     hideMenu();
-    setDockExpanded(false);
+    setGardenPanel();
     fertilizerOpener = tab;
     $("#gardenFertTitle").textContent = tab.title;
     fertilizerList.replaceChildren();
@@ -5366,9 +5331,10 @@
     open(() => bazaarCard("fert"));
     bazaarFertilizerReturn = category;
   };
-  $("#gardenFertCancel").onclick = () => selectFertilizer(null);
-  $("#gardenFertToken").addEventListener("pointerdown", (event) => {
-    if (selectedFertilizer) beginFertilizerDrag(event, selectedFertilizer);
+  fertilizerToken.addEventListener("pointerdown", (event) => {
+    if (!selectedFertilizer || !event.isPrimary || event.button !== 0 || fertilizerDrag) return;
+    fertilizerDrag = { id: event.pointerId, x: event.clientX, y: event.clientY, moving: false };
+    fertilizerToken.setPointerCapture(event.pointerId);
   });
   function prepareFertilizer(kind, restoreFocus = false) {
     if (!(state.items[kind] > 0)) return;
@@ -5383,49 +5349,57 @@
     if (object?.kind === "bed") return object;
     return null;
   }
-  function fertilizerDropTarget(event) {
-    if (document.elementFromPoint(event.clientX, event.clientY) !== canvas) return null;
-    const { x, y } = local(event);
+  function fertilizerDropTarget(clientX, clientY) {
+    if (document.elementFromPoint(clientX, clientY) !== canvas) return null;
+    const { x, y } = local({ clientX, clientY });
     return fertilizerBed(x, y);
   }
-  function beginFertilizerDrag(event, kind) {
-    if (!event.isPrimary || event.button !== 0 || !(state.items[kind] > 0)) return;
-    const source = event.currentTarget;
-    fertilizerDrag = { id: event.pointerId, source, kind, x: event.clientX, y: event.clientY, moving: false, target: null };
-    try { source.setPointerCapture(event.pointerId); } catch {}
+  function updateFertilizerPreview() {
+    const position = fertilizerDrag;
+    let x = W / 2;
+    let y = H / 2;
+    if (position?.moving) {
+      x = position.x;
+      y = position.y;
+      fertilizerToken.style.left = x + "px";
+      fertilizerToken.style.top = y + "px";
+    } else {
+      const bounds = canvas.getBoundingClientRect();
+      x += bounds.left;
+      y += bounds.top;
+    }
+    const bed = fertilizerDropTarget(x, y);
+    fertilizerToken.classList.toggle("is-valid", state.items[selectedFertilizer] > 0 && canFert(bed, selectedFertilizer));
   }
   function stopFertilizerDrag() {
     if (!fertilizerDrag) return;
-    const { source, id } = fertilizerDrag;
+    const { id } = fertilizerDrag;
     fertilizerDrag = null;
-    fertilizerGhost.hidden = true;
-    fertilizerUse.classList.remove("is-dragging");
-    if (source.hasPointerCapture(id)) source.releasePointerCapture(id);
+    fertilizerToken.classList.remove("is-dragging");
+    fertilizerToken.style.removeProperty("left");
+    fertilizerToken.style.removeProperty("top");
+    if (fertilizerToken.hasPointerCapture(id)) fertilizerToken.releasePointerCapture(id);
+    if (selectedFertilizer) updateFertilizerPreview();
   }
   addEventListener("pointermove", (event) => {
     const drag = fertilizerDrag;
     if (!drag || drag.id !== event.pointerId) return;
     if (!drag.moving && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 9) return;
-    if (!drag.moving) {
-      drag.moving = true;
-      fertilizerUse.classList.add("is-dragging");
-      const { category } = FERTS[drag.kind];
-      fertilizerGhost.src = `/assets/garden/garden-tab-${category}.webp`;
-      fertilizerGhost.hidden = false;
-    }
-    fertilizerGhost.style.transform = `translate(${event.clientX - 21}px, ${event.clientY - 37}px)`;
-    drag.target = fertilizerDropTarget(event);
+    drag.moving = true;
+    fertilizerToken.classList.add("is-dragging");
+    drag.x = event.clientX;
+    drag.y = event.clientY;
+    updateFertilizerPreview();
   });
   addEventListener("pointerup", (event) => {
     const drag = fertilizerDrag;
     if (!drag || drag.id !== event.pointerId) return;
     if (!drag.moving) return stopFertilizerDrag();
-    const target = fertilizerDropTarget(event);
+    const target = fertilizerDropTarget(event.clientX, event.clientY);
     stopFertilizerDrag();
-    prepareFertilizer(drag.kind);
-    if (applyGardenFertilizer(target, drag.kind)) selectFertilizer(null);
+    if (canFert(target, selectedFertilizer) && applyGardenFertilizer(target, selectedFertilizer)) selectFertilizer(null);
   });
-  addEventListener("pointercancel", (event) => {
+  fertilizerToken.addEventListener("lostpointercapture", (event) => {
     if (fertilizerDrag?.id === event.pointerId) stopFertilizerDrag();
   });
   function applyGardenFertilizer(bed, kind) {
@@ -5452,12 +5426,25 @@
   }
 
   // ---------- Garden controls ----------
-  function setDockExpanded(expanded) {
-    $("#dockDetails").hidden = !expanded;
-    $("#dockToggle").setAttribute("aria-expanded", String(expanded));
-    if (expanded) showResourceTotals();
+  const gardenPanels = {
+    resources: { button: $("#dockToggle"), details: $("#dockDetails") },
+    progress: { button: $("#progressToggle"), details: $("#gardenProgress") },
+  };
+  let openGardenPanel = null;
+  function setGardenPanel(name = null) {
+    openGardenPanel = name;
+    for (const [id, { button, details }] of Object.entries(gardenPanels)) {
+      details.hidden = id !== name;
+      button.setAttribute("aria-expanded", String(!details.hidden));
+    }
+    if (name === "resources") showResourceTotals();
   }
-  $("#dockToggle").onclick = () => setDockExpanded($("#dockDetails").hidden);
+  for (const [id, { button }] of Object.entries(gardenPanels)) {
+    button.onclick = () => {
+      if (openGardenPanel === id) setGardenPanel();
+      else setGardenPanel(id);
+    };
+  }
   // The phone's dead zones and Telegram's buttons, as the site's page measured them (it keeps no frame padding for
   // the garden): the controls stand inside them, the field goes under them.
   function safeZones() {
@@ -5501,7 +5488,7 @@
     closeFertilizerPicker();
     placeOrderBoard();
     placeBazaar();
-    alignGardenLandmarks();
+    spaceGardenLandmarks();
     while (state.quests.length < 3) state.quests.push(newQuest());
     for (const w of walkers) Object.assign(w, { x: w.home[0], y: w.home[1], jobs: [], doing: null, aim: null, path: [], rest: 0 });
     tool = null;
@@ -5593,7 +5580,7 @@
     if (totals.innerHTML !== markup) totals.innerHTML = markup;
   }
   addEventListener("pointerdown", (event) => {
-    if (!$("#dockDetails").hidden && !event.target.closest("#gardenHudLeft")) setDockExpanded(false);
+    if (openGardenPanel && !event.target.closest("#gardenHudLeft")) setGardenPanel();
   });
   function showTop(el, prop, value) {
     const key = el + prop;
@@ -5700,7 +5687,7 @@
     },
     screenOf: (x, y) => toScreen(x, y),
     // For tests from the console.
-    debug: { get ghost() { return ghost; }, draw, walkers, animalGrid, drawBox, swarms, pic, fits, dogs, hens, ducks, falcons, clearAt, spawnPest, spawnWeed, water, hitPest, pestOn, beds, fertilize, emptyBag, labCard: () => open(labCard) },
+    debug: { get ghost() { return ghost; }, draw, walkers, animalGrid, drawBox, swarms, pic, fits, dogs, hens, ducks, falcons, clearAt, spawnPest, spawnWeed, water, hitPest, pestOn, beds, fertilize, labCard: () => open(labCard) },
   };
   addEventListener("resize", resize);
   // The system's own long-press menus (Copy / Paste, the picture menu) would come up over the game's.
@@ -5742,8 +5729,8 @@
   }
   const boardPlaced = placeOrderBoard();
   const marketPlaced = placeBazaar();
-  const rowAligned = alignGardenLandmarks();
-  if (boardPlaced || marketPlaced || rowAligned) save();
+  const rowSpaced = spaceGardenLandmarks();
+  if (boardPlaced || marketPlaced || rowSpaced || migratedGnomeBag || awaySummary?.gold) save();
   tick();
   fit();
   clampCam();
@@ -5771,7 +5758,7 @@
         `<h3>Пока тебя не было…</h3><p>Прошло ${hours}.</p><ul class="away">${line(a.water, `Водонос полил грядок: ${a.water}`)}${line(a.weed, `Полольщик вырвал сорняков: ${a.weed}`)}${line(a.pest, `Сторож прогнал вредителей: ${a.pest}`)}${line(
           a.pestsLeft,
           `На грядках вредители: ${a.pestsLeft} — прогоните (или поставьте чучело, курятник, будку, пруд)`,
-        )}${line(a.weedsLeft, `Выросли сорняки: ${a.weedsLeft} — проведите по ним пальцем`)}</ul>${state.bag.gold ? `<p>В мешочке у Сборного пункта 💰 ${state.bag.gold} золота — нажмите на него.</p>` : ""}`,
+        )}${line(a.weedsLeft, `Выросли сорняки: ${a.weedsLeft} — проведите по ним пальцем`)}${line(a.gold, `Зачислено золота: ${a.gold}`)}</ul>`,
       ),
     );
   }
