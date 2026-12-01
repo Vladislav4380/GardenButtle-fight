@@ -1728,31 +1728,13 @@
     const [, , bw, bh] = drawBox(o),
       sx = o.kind === "bed" ? bw / raw.naturalWidth : KINDS[o.kind].sc || 1,
       sy = o.kind === "bed" ? bh / raw.naturalHeight : KINDS[o.kind].sc || 1;
-    if (o.kind === "order-board" && !glow && inView(l - 120, t - 60, l + bw + 120, t + bh + 60)) {
+    if (o.kind === "order-board" && !glow) {
+      const halo = silhouette(raw, "255,207,108");
+      const rim = Math.max(7, 2 / cam.zoom);
       g.save();
-      g.translate(o.x, o.y - 8);
-      g.scale(1, 0.34);
-      const groundLight = g.createRadialGradient(0, 0, 0, 0, 0, 122);
-      groundLight.addColorStop(0, "#ffdb9280");
-      groundLight.addColorStop(0.48, "#ffc45a57");
-      groundLight.addColorStop(1, "#ffc45a00");
-      g.fillStyle = groundLight;
-      g.fillRect(-122, -122, 244, 244);
-      g.restore();
-
-      const halo = silhouette(raw, "255,169,52");
-      const rim = Math.max(13, 4 / cam.zoom);
-      const edge = silhouette(raw, "255,231,157");
-      const thinRim = Math.max(4, 1.5 / cam.zoom);
-      g.save();
-      g.shadowColor = "#ffa834e8";
-      g.shadowBlur = Math.max(8, 18 * cam.zoom) * dpr;
-      g.globalAlpha = alpha * 0.48;
+      g.filter = `blur(${Math.max(2.5, 7 * cam.zoom) * dpr}px)`;
+      g.globalAlpha = alpha * 0.63;
       g.drawImage(halo, l - rim, t - rim, bw + 2 * rim, bh + 2 * rim);
-      g.shadowColor = "#ffe79dba";
-      g.shadowBlur = Math.max(2, 4 * cam.zoom) * dpr;
-      g.globalAlpha = alpha * 0.86;
-      g.drawImage(edge, l - thinRim, t - thinRim, bw + 2 * thinRim, bh + 2 * thinRim);
       g.restore();
     }
     if (glow) {
