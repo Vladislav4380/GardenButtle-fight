@@ -151,9 +151,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   --key-base:#141f1a;
   --garden-ink:#fff2cd;
 }
-.dock .bottom[hidden],.dock-details[hidden],.garden-consumable-picker[hidden] {display:none}
+.dock .bottom[hidden],.dock-details[hidden],.garden-consumable-picker[hidden],.garden-fert-use[hidden],.garden-fert-drag[hidden],.garden-sign[hidden],.garden-resource-tools[hidden] {display:none}
 .garden-tools,.garden-hud-left,.garden-hud-right {position:absolute;display:flex;flex-direction:column;gap:6px}
-.garden-tools {right:-10px;top:calc(50% - 86px);gap:8px}
+.garden-tools {right:-6px;top:calc(50% - 72px);gap:7px}
 .garden-hud-left {left:0;bottom:0;width:min(196px,56%);align-items:flex-start;gap:0}
 .garden-hud-right {right:0;bottom:0;align-items:stretch;width:clamp(98px,34%,128px)}
 .garden-key {
@@ -181,35 +181,30 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 .garden-key img,.garden-metric img {flex:none;width:20px;height:20px;object-fit:contain;filter:drop-shadow(0 2px 1px #0009)}
 .garden-key:focus-visible,.dock .chip:focus-visible {outline:2px solid #fff0a6;outline-offset:2px}
 .garden-key:active {box-shadow:inset 0 2px 5px #0e0907,0 1px #160e08}
-.dock .garden-tool {width:46px;height:52px;min-height:52px;padding:0;border-color:var(--garden-bronze);border-top-color:#e2ae77;border-right:0;border-radius:14px 0 0 14px}
-.garden-tool:focus-visible {outline-offset:-3px}
-.garden-tools .garden-tool {position:relative;overflow:hidden;padding:0;background:#25170d}
-.garden-tools .garden-tool img {position:absolute;inset:0;width:100%;height:100%;object-fit:fill;filter:none;pointer-events:none}
+.dock .garden-tool {position:relative;width:49px;height:49px;min-height:49px;padding:0;border:0;border-radius:12px;background:none;box-shadow:none;-webkit-tap-highlight-color:transparent}
+.garden-tool:focus-visible {outline:2px solid #c98f45;outline-offset:1px}
+.garden-tools .garden-tool img {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 2px #1c100cc2);pointer-events:none}
 .garden-tools .garden-tool:active img {filter:brightness(.86)}
-.garden-consumables {left:-10px;right:auto}
-.dock .garden-consumables .garden-tool {border-right:1px solid var(--garden-bronze);border-left:0;border-radius:0 14px 14px 0;touch-action:none}
+.garden-consumables {left:-6px;right:auto}
 .garden-consumables .garden-tool[aria-expanded="true"],.garden-consumables .garden-tool.is-selected {outline:2px solid #b9eb76;outline-offset:-3px}
-.garden-consumable-picker {
-  position:absolute;
-  left:42px;
-  top:calc(50% - 86px);
-  z-index:2;
-  width:min(222px,calc(100% - 84px));
-  max-height:48dvh;
-  overflow:auto;
-  overscroll-behavior:contain;
-  touch-action:pan-y;
-  padding:10px;
-  pointer-events:auto;
-}
-.garden-consumable-picker h2 {margin:0 0 6px;font:700 16px/1.12 var(--garden-serif);color:#ffe8b6}
-.garden-consumable-picker ul {display:grid;gap:4px;margin:0;padding:0;list-style:none}
-.garden-consumable-picker .garden-item {display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 8px;width:100%;min-height:44px;padding:6px 7px;border:1px solid #9b6a34;border-radius:7px;background:#f3dfa8 url('/assets/garden/garden-parchment-grain.webp') repeat;color:#352318;text-align:left;font:700 13px var(--garden-serif);cursor:pointer}
-.garden-item small {grid-column:1/-1;font:12px/1.25 var(--garden-serif)}
+.garden-consumable-picker .drawer-list {width:min(100%,460px);margin-inline:auto}
+.garden-consumable-picker ul {display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.garden-consumable-picker .garden-item {display:grid;grid-template-columns:46px 1fr auto;align-items:center;gap:4px 9px;width:100%;min-height:64px;padding:7px 9px;border:1px solid #9b6a34;border-radius:11px;background:#f3dfa8 url('/assets/garden/garden-parchment-grain.webp') repeat;color:#352318;text-align:left;font:700 15px var(--garden-serif);cursor:pointer}
+.garden-item img {grid-row:1/3;width:43px;height:43px;object-fit:contain}
+.garden-item small {grid-column:2/-1;font:13px/1.25 var(--garden-serif)}
 .garden-item:disabled {opacity:.72;cursor:default}
+.garden-fert-help {margin:0 0 9px;color:#ffe7b4;font:14px/1.35 var(--garden-serif)}
+.garden-fert-drag {position:absolute;top:0;left:0;z-index:9;width:43px;height:43px;pointer-events:none;object-fit:contain;filter:drop-shadow(0 3px 4px #000a)}
+.garden-fert-use {position:absolute;left:49px;top:calc(50% - 72px);z-index:2;display:flex;align-items:center;gap:7px;width:max-content;max-width:calc(100% - 108px);padding:6px 8px;border:1px solid #b58b52;border-radius:12px;background:#402717 url('/assets/garden/garden-wood-grain.webp') center / 56px 24px repeat;box-shadow:0 3px 5px #0009;color:#fff0c5;font:700 13px/1.2 var(--garden-serif)}
+.garden-fert-use span {display:block;margin-top:2px;font-weight:400}
+.garden-fert-use .garden-fert-token {width:48px;height:48px;flex:none;padding:0;background:none;cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent}
+.garden-fert-token img {display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.garden-fert-use.is-dragging {opacity:.3;pointer-events:none}
+.garden-fert-use button {min-width:42px;min-height:42px;padding:0 5px;border:0;border-radius:7px;background:#24140c;color:#ffe7b4;font:700 12px var(--garden-serif);cursor:pointer;pointer-events:auto}
+.garden-fert-actions {display:flex;justify-content:flex-end;align-items:center;gap:5px;flex-wrap:wrap}
 .garden-consumable-picker .garden-buy {display:block;margin:6px 0 0;min-height:36px;padding:3px 6px;color:#ffe6a9;background:none;border:0;text-decoration:underline;text-underline-offset:3px;font:700 13px var(--garden-serif);cursor:pointer}
-.garden-hud-right .army {align-self:flex-end;min-height:42px;padding:5px 9px;font:800 15px/1 var(--garden-serif);font-variant-numeric:tabular-nums;white-space:nowrap}
-.garden-hud-right .army img {width:28px;height:28px}
+.garden-hud-right .army {align-self:flex-end;width:max-content;max-width:100%;min-height:33px;padding:2px 7px;gap:4px;font:800 13px/1 var(--garden-serif);font-variant-numeric:tabular-nums;white-space:nowrap}
+.garden-hud-right .army img {width:20px;height:20px}
 .garden-fight {
   position:relative;
   display:block;
@@ -231,7 +226,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 .garden-fight:active .garden-fight-art {filter:brightness(.78)}
 .garden-fight.tut,.garden-fight:focus-visible {outline:2px solid #fff0a6;outline-offset:2px}
 .garden-status {display:grid;gap:4px;width:100%;margin-bottom:5px;color:#fff0c5;font:800 15px/1.15 var(--garden-serif);font-variant-numeric:tabular-nums}
-.garden-status-line,.garden-menu-toggle,.garden-hud-right .army,.garden-consumable-picker {
+.garden-status-line,.garden-menu-toggle,.garden-hud-right .army,.garden-sign {
   box-sizing:border-box;
   border:6px solid transparent;
   border-image:url('/assets/garden/garden-wood-frame.webp') 14 30 14 30 / 6px 11px stretch;
@@ -240,6 +235,14 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   box-shadow:inset 0 0 8px #190e08a0,0 3px 6px #0009;
   text-shadow:0 1px 2px #1b0e07;
 }
+.garden-hud-right .army {border-image-slice:14 47 14 47;border-image-width:5px 16px;border-radius:999px;clip-path:inset(-3px -2px -5px round 19px)}
+.garden-hud-right .army:focus-visible {outline-offset:-2px}
+.garden-rating {display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:5px;width:100%;min-height:26px;padding:0 6px;color:#fff0c5;font:800 13px/1.1 var(--garden-serif);text-align:left;cursor:pointer;pointer-events:auto}
+.garden-rating span:last-child {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f1d395;font-weight:700}
+.garden-rating:focus-visible {outline:2px solid #e9b87d;outline-offset:1px}
+.garden-signs {position:absolute;inset:0;z-index:3;pointer-events:none}
+.garden-sign {position:absolute;transform:translate(-50%,-100%);min-height:29px;box-sizing:border-box;padding:0 5px;gap:4px;color:#ffecc1;font:800 13px/1.1 var(--garden-serif);white-space:nowrap}
+.garden-sign img {width:16px;height:16px}
 .garden-status-line {display:flex;align-items:center;gap:8px;min-width:0;min-height:32px;padding:1px 6px;white-space:nowrap}
 .garden-status-line .garden-metric + .garden-metric {padding-left:7px;border-left:1px solid #c29552}
 .garden-metric {display:flex;align-items:center;gap:3px;white-space:nowrap}
@@ -260,8 +263,6 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 .garden-resource-summary dl > div + div {border-top:1px solid #a875374c}
 .garden-resource-summary dd {margin:0;font:800 14px var(--garden-serif);font-variant-numeric:tabular-nums;color:#325316}
 .garden-resource-summary .short dd {color:#922a20}
-.garden-resource-extra {padding:5px 2px 0;color:#ffe9a8;font:600 11px system-ui}
-.garden-resource-extra summary {cursor:pointer}
 .garden-resource-tools {display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .dock .chip {min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;gap:3px;padding:0 5px;border:1px solid #85603d;border-radius:8px;background:#39271b;color:#ffe9a8;font:700 12px system-ui;cursor:pointer}
 .dock .chip:focus-visible {outline:2px solid #fff0a6;outline-offset:2px}
@@ -278,9 +279,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   .dock .bottom {bottom:calc(var(--sb,0px) + 7px)}
   .garden-tools {top:auto;bottom:124px}
   .garden-fight {width:73px}
-  .garden-consumables,.garden-consumable-picker {top:calc(15svh + 6px);bottom:auto}
+  .garden-consumables,.garden-fert-use {top:calc(15svh + 6px);bottom:auto}
   .dock-details {max-height:22dvh}
-  .dock .garden-tool {height:44px;min-height:44px}
+  .dock .garden-tool {width:46px;height:46px;min-height:46px}
 }
 .dock .place{position:absolute;left:calc(var(--sl,0px) + 8px);right:calc(var(--sr,0px) + 8px);bottom:calc(var(--sb,0px) + 8px);z-index:4;padding:8px;border-radius:16px;background:#1a130be6}
 .sheet .card{max-height:calc(100% - var(--st,0px) - 8px)}
@@ -294,12 +295,28 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   <!-- The field fills the screen beneath Telegram. The dock respects the phone's safe areas. -->
   <section class="stage">
     <canvas id="map"></canvas>
+    <div class="garden-signs" id="gardenSigns" aria-label="Постройки огорода">
+      <button type="button" class="garden-key garden-sign" data-landmark="armory" hidden>Сборный пункт</button>
+      <button type="button" class="garden-key garden-sign" data-landmark="order-board" hidden>Доска объявлений</button>
+      <button type="button" class="garden-key garden-sign" data-landmark="market-tent" hidden>Базар</button>
+    </div>
     <div class="hint" id="hint"></div>
     <div class="menu" id="menu" hidden></div>
     <div class="placement-checks" id="placementChecks" role="group" aria-label="Подтверждение места" hidden>
       <button id="placementCancel" type="button" aria-label="Отменить размещение">✕</button>
       <button class="placement-ok" id="placementOkay" type="button" aria-label="Подтвердить место">✓</button>
     </div>
+    <aside class="drawer garden-consumable-picker" id="gardenFertPicker" data-mode="plant" aria-labelledby="gardenFertTitle" hidden>
+      <header class="drawer-header">
+        <button class="drawer-close" id="gardenFertBack" type="button">← Назад</button>
+        <h2 id="gardenFertTitle"></h2>
+      </header>
+      <div class="drawer-list">
+        <p class="garden-fert-help">Выберите предмет, затем перетащите его на растущую грядку.</p>
+        <ul id="gardenFertItems"></ul>
+        <button class="garden-buy" id="gardenFertBuy" type="button">Купить на Базаре</button>
+      </div>
+    </aside>
     <aside class="drawer" id="drawer" aria-labelledby="drawerTitle" hidden>
       <header class="drawer-header">
         <button class="drawer-close" id="drawerClose" type="button">← Назад</button>
@@ -314,11 +331,11 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
         <button class="garden-key garden-tool" data-category="yield" title="Удобрения" aria-label="Удобрения" aria-controls="gardenFertPicker" aria-expanded="false" type="button"><img src="/assets/garden/garden-tab-yield.webp" alt=""></button>
         <button class="garden-key garden-tool" data-category="grow" title="Ускорители роста" aria-label="Ускорители роста" aria-controls="gardenFertPicker" aria-expanded="false" type="button"><img src="/assets/garden/garden-tab-grow.webp" alt=""></button>
       </nav>
-      <section class="garden-consumable-picker" id="gardenFertPicker" aria-labelledby="gardenFertTitle" hidden>
-        <h2 id="gardenFertTitle"></h2>
-        <ul id="gardenFertItems"></ul>
-        <button class="garden-buy" id="gardenFertBuy" type="button">Купить на Базаре</button>
-      </section>
+      <div class="garden-fert-use" id="gardenFertUse" hidden>
+        <button class="garden-fert-token" id="gardenFertToken" type="button" aria-label="Перетащить выбранный предмет" draggable="false"><img id="gardenFertTokenArt" alt=""></button>
+        <div role="status"><b id="gardenFertUseName"></b><span>Перетащите на грядку или нажмите на неё</span></div>
+        <button id="gardenFertCancel" type="button">Отмена</button>
+      </div>
       <nav class="garden-tools" aria-label="Действия в огороде">
         <button class="garden-key garden-tool" id="plantTab" title="Посадить" aria-label="Посадить" aria-controls="drawer" aria-expanded="false" type="button">
           <img src="/assets/garden/garden-tab-plant.webp" alt="">
@@ -334,6 +351,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
             <span class="garden-metric" title="Золото"><img src="/assets/garden/icon-gold.png" alt="Золото"><b id="gold">0</b></span>
             <span class="garden-metric" title="Созревшие грядки, посадки в теплицах и плодовые деревья"><img src="/assets/ui/hud/hud-harvest-basket.png" alt="">К сбору <b id="ripeHarvest">0</b></span>
           </div>
+          <button class="garden-rating garden-status-line" id="gchip" type="button" title="Открыть славу садовника"><span>Рейтинг</span><b id="gardenGloryValue">0</b><span id="gardenGloryTitle"></span></button>
         </div>
         <button class="garden-key garden-menu-toggle" id="dockToggle" type="button" aria-expanded="false" aria-controls="dockDetails"><img src="/assets/garden/garden-resource-leaf.webp" alt="">Ресурсы <span class="garden-chevron" aria-hidden="true"></span></button>
         <div class="dock-details" id="dockDetails" hidden>
@@ -341,14 +359,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
             <p>Есть / нужно</p>
             <dl id="resourceTotals"></dl>
           </div>
-          <details class="garden-resource-extra">
-            <summary>Дополнительно</summary>
-            <div class="garden-resource-tools">
-              <button class="chip gchip" id="gchip" type="button" title="Слава садовника">🌾 0</button>
-              <button class="chip" id="speed" type="button" title="Тестовое ускорение времени">×1</button>
-              <button class="chip" id="reset" type="button" title="Начать огород заново">↺</button>
-            </div>
-          </details>
+          <div class="garden-resource-tools" id="gardenTestTools" hidden>
+            <button class="chip" id="speed" type="button" title="Тестовое ускорение времени">×1</button>
+            <button class="chip" id="reset" type="button" title="Начать огород заново">↺</button>
+          </div>
         </div>
       </div>
       <div class="garden-hud-right">
@@ -359,6 +373,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
     <div class="place" id="place" hidden></div>
   </footer>
   <section class="sheet" id="sheet" hidden></section>
+  <img class="garden-fert-drag" id="gardenFertGhost" alt="" hidden>
 </main>
 <script>
 /* Opened as a Telegram Mini App: take the whole screen and switch off the swipe down that closes the app. */

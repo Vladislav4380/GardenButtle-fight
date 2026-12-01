@@ -455,6 +455,7 @@
     if (!Number.isFinite(state.gold)) state.gold = START_GOLD;
     // A save from before the ×10 economy: its gold ×10 too.
     if (state.scale !== 10) (state.gold *= 10), (state.scale = 10), state.quests.forEach((q) => (q.gold *= 10));
+    if (!TEST) state.speed = 1;
   }
   mend();
   const beds = () => state.objects.filter((o) => o.kind === "bed");
@@ -690,6 +691,30 @@
       if (!fits(market, market.x, market.y)) continue;
       state.objects.push(market);
       return true;
+    }
+    return false;
+  }
+  function alignGardenLandmarks() {
+    if (state.coreRowAligned) return false;
+    const armory = state.objects.find((object) => object.kind === "armory");
+    const board = state.objects.find((object) => object.kind === "order-board");
+    const market = state.objects.find((object) => object.kind === "market-tent");
+    if (!armory || !board || !market) return false;
+    const oldBoard = { x: board.x, y: board.y };
+    const oldMarket = { x: market.x, y: market.y };
+    for (const boardOffset of [290, -290, 390, -390, 490, 590, 690, 790, -490, -590, -690]) {
+      const boardX = armory.x + boardOffset;
+      if (!fits(board, boardX, armory.y)) continue;
+      Object.assign(board, { x: boardX, y: armory.y });
+      for (const marketOffset of [610, 470, 730, 850, 970, 1090, 1210, -470, -610, -730, -850]) {
+        const marketX = armory.x + marketOffset;
+        if (!fits(market, marketX, armory.y)) continue;
+        Object.assign(market, { x: marketX, y: armory.y });
+        state.coreRowAligned = true;
+        return true;
+      }
+      Object.assign(board, oldBoard);
+      Object.assign(market, oldMarket);
     }
     return false;
   }
@@ -1826,7 +1851,7 @@
     drawBees(now);
     // Names appear on hover or when the tutorial points to the barracks.
     for (const o of state.objects) {
-      if (o.kind === "order-board") continue;
+      if (CORE.includes(o.kind)) continue;
       const named = o === nameOf.o && performance.now() < nameOf.until;
       if (!(named || (state.tut === 4 && o.kind === "armory")) || o === ghost?.moving) continue;
       const t = KINDS[o.kind].name;
@@ -1845,7 +1870,11 @@
       g.textBaseline = "middle";
       g.fillText(t, o.x, y + 1);
     }
-    // A fertilizer carried by the finger: the bed under it in green (it takes it) or red (it does not).
+    if (fertilizerDrag?.target) {
+      let color = "255,60,45";
+      if (canFert(fertilizerDrag.target, fertilizerDrag.kind)) color = "110,235,90";
+      drawObject(fertilizerDrag.target, now, 1, color, "box");
+    }
     // A bed or building offered for razing: ringed in red, so it is plain which one is meant.
     if (razing) drawObject(razing, now, 1, "255,60,45", "box");
     // The object being placed, in a haze round its outline: green where it fits, red where not (as foes are ringed in
@@ -3702,7 +3731,7 @@
       return;
     }
     if (selectedFertilizer) {
-      const bed = badgeUnder(sx, sy) || bedUnder(sx, sy);
+      const bed = fertilizerBed(sx, sy);
       if (applyGardenFertilizer(bed, selectedFertilizer)) selectFertilizer(null);
       return;
     }
@@ -4053,7 +4082,9 @@
   // ---------- Panels ----------
   let panel = null;
   let openedAt = 0;
+  let bazaarFertilizerReturn = null;
   function open(fn) {
+    bazaarFertilizerReturn = null;
     openedAt = performance.now();
     panel = fn;
     $("#sheet").hidden = false;
@@ -4064,9 +4095,12 @@
     fn();
   }
   function close() {
+    const category = bazaarFertilizerReturn;
+    bazaarFertilizerReturn = null;
     panel = null;
     aboutKind = null;
     $("#sheet").hidden = true;
+    if (category) openFertilizerPicker(category);
   }
   $("#sheet").addEventListener("click", (e) => {
     if (e.target === $("#sheet") && performance.now() - openedAt > 400) close();
@@ -4266,6 +4300,15 @@
   const buyFighterPrice = (id) => Math.round(unitCost(id) * fighterCost(id) * 2.8);
   function bazaarCard(tab) {
     if (typeof tab === "string") bazaarTab = tab;
+    const fertilizerRow = ([kind, item]) => {
+      const count = state.items[kind] || 0;
+      let buyDisabled = "";
+      if (state.gold < item.price) buyDisabled = "disabled";
+      let apply = "";
+      if (count > 0) apply = `<button class="buy" data-do="usefert" data-arg="${kind}">Применить</button>`;
+      return `<div class="row"><i class="emo">${item.emoji}</i><div class="what"><b>${item.name}</b><small>${fertilizerEffect(item)} · у вас ${count}</small></div>
+        <div class="garden-fert-actions"><button class="buy" data-do="fert" data-arg="${kind}" ${buyDisabled}>${goldTag(item.price)}</button>${apply}</div></div>`;
+    };
     const seedRow = (id) =>
       `<div class="row">${faceImg(id)}<div class="what">${CROPS[id].tree ? `<b>Саженец: ${CROPS[id].name}</b><small>дерево · живёт ${clock(CROPS[id].grow * MINUTE * 10)}, плоды каждые ${clock(CROPS[id].grow * MINUTE)} (1–4 бойца) · у вас ${seedsWord(state.seeds[id] || 0, true)}</small>` : `<b>Семена: ${CROPS[id].name}</b><small>растёт ${clock(CROPS[id].grow * MINUTE)} · с грядки ${CROPS[id].yield} · с удобрением +${CROPS[id].boost} · у вас ${seedsWord(state.seeds[id] || 0)}</small>`}</div>
         <button class="buy" data-do="seed" data-arg="${id}" ${state.gold < CROPS[id].seed ? "disabled" : ""}>${goldTag(CROPS[id].seed)}</button></div>`;
@@ -4287,13 +4330,7 @@
               TEST && Object.keys(CROPS).some((id) => !opened(id)) ? `<button class="tobazaar" data-do="testunlock">Открыть все культуры (тест)</button>` : ""
             }`
           : bazaarTab === "fert"
-            ? Object.entries(FERTS)
-        .map(
-          ([k, f]) =>
-            `<div class="row"><i class="emo">${f.emoji}</i><div class="what"><b>${f.name}</b><small>${fertilizerEffect(f)} · у вас ${state.items[k] || 0}</small></div>
-        <button class="buy" data-do="fert" data-arg="${k}" ${state.gold < f.price ? "disabled" : ""}>${goldTag(f.price)}</button></div>`,
-        )
-        .join("")
+            ? Object.entries(FERTS).map(fertilizerRow).join("")
             : bazaarTab === "gnome"
               ? `<p>Гном работает в огороде сам и остаётся навсегда.</p>` +
                 Object.entries(GNOMES)
@@ -4741,6 +4778,13 @@
       save();
       return show_(from === "b" ? bazaarCard : barracksCard);
     }
+    if (what === "usefert") {
+      if (!FERTS[arg] || !(state.items[arg] > 0)) return;
+      bazaarFertilizerReturn = null;
+      close();
+      prepareFertilizer(arg);
+      return;
+    }
     if (what === "fert") {
       const f = FERTS[arg];
       if (state.gold < f.price) return say("Не хватает золота.");
@@ -4981,6 +5025,8 @@
     if (event.key !== "Escape") return;
     if (ghost?.catalog) cancelCatalogPlacement();
     else if (!$("#drawer").hidden) toggleDrawer(false);
+    else if (fertilizerDrag) stopFertilizerDrag();
+    else if (bazaarFertilizerReturn && !$("#sheet").hidden) close();
     else if (!fertilizerPicker.hidden) closeFertilizerPicker(true);
     else if (selectedFertilizer) selectFertilizer(null);
     else if ($("#sheet").hidden && !$("#dockDetails").hidden) {
@@ -5266,9 +5312,18 @@
   const fertilizerList = $("#gardenFertItems");
   const fertilizerTabs = $("#ferts").querySelectorAll("[data-category]");
   let fertilizerOpener = null;
+  let fertilizerDrag = null;
+  const fertilizerGhost = $("#gardenFertGhost");
+  const fertilizerUse = $("#gardenFertUse");
 
   function selectFertilizer(kind) {
     selectedFertilizer = kind;
+    fertilizerUse.hidden = !kind;
+    if (kind) {
+      const item = FERTS[kind];
+      $("#gardenFertUseName").textContent = item.name;
+      $("#gardenFertTokenArt").src = `/assets/garden/garden-tab-${item.category}.webp`;
+    }
     for (const tab of fertilizerTabs) tab.classList.toggle("is-selected", FERTS[kind]?.category === tab.dataset.category);
   }
   function closeFertilizerPicker(restoreFocus = false) {
@@ -5295,27 +5350,91 @@
       button.type = "button";
       button.className = "garden-item";
       button.disabled = count < 1;
-      button.innerHTML = `<span>${item.name}</span><b>×${count}</b><small>${fertilizerEffect(item)}</small>`;
-      button.onclick = () => {
-        if (!(state.items[kind] > 0)) return;
-        selectFertilizer(kind);
-        closeFertilizerPicker(true);
-        say("Нажмите на растущую грядку.");
-      };
+      button.innerHTML = `<img src="/assets/garden/garden-tab-${item.category}.webp" alt=""><span>${item.name}</span><b>×${count}</b><small>${fertilizerEffect(item)}</small>`;
+      button.onclick = (event) => prepareFertilizer(kind, event.detail === 0);
       row.appendChild(button);
       fertilizerList.appendChild(row);
     }
     fertilizerPicker.hidden = false;
     tab.setAttribute("aria-expanded", "true");
+    $("#gardenFertBack").focus({ preventScroll: true });
   }
+  $("#gardenFertBack").onclick = () => closeFertilizerPicker(true);
   for (const tab of fertilizerTabs) tab.onclick = () => openFertilizerPicker(tab);
-  $("#gardenFertBuy").onclick = () => open(() => bazaarCard("fert"));
-  addEventListener("pointerdown", (event) => {
-    if (fertilizerOpener && !event.target.closest("#gardenFertPicker, #ferts")) closeFertilizerPicker();
+  $("#gardenFertBuy").onclick = () => {
+    const category = fertilizerOpener;
+    open(() => bazaarCard("fert"));
+    bazaarFertilizerReturn = category;
+  };
+  $("#gardenFertCancel").onclick = () => selectFertilizer(null);
+  $("#gardenFertToken").addEventListener("pointerdown", (event) => {
+    if (selectedFertilizer) beginFertilizerDrag(event, selectedFertilizer);
+  });
+  function prepareFertilizer(kind, restoreFocus = false) {
+    if (!(state.items[kind] > 0)) return;
+    closeFertilizerPicker(restoreFocus);
+    hideMenu();
+    selectFertilizer(kind);
+  }
+  function fertilizerBed(x, y) {
+    const bed = bedUnder(x, y) || badgeUnder(x, y);
+    if (bed) return bed;
+    const object = objectAt(x, y);
+    if (object?.kind === "bed") return object;
+    return null;
+  }
+  function fertilizerDropTarget(event) {
+    if (document.elementFromPoint(event.clientX, event.clientY) !== canvas) return null;
+    const { x, y } = local(event);
+    return fertilizerBed(x, y);
+  }
+  function beginFertilizerDrag(event, kind) {
+    if (!event.isPrimary || event.button !== 0 || !(state.items[kind] > 0)) return;
+    const source = event.currentTarget;
+    fertilizerDrag = { id: event.pointerId, source, kind, x: event.clientX, y: event.clientY, moving: false, target: null };
+    try { source.setPointerCapture(event.pointerId); } catch {}
+  }
+  function stopFertilizerDrag() {
+    if (!fertilizerDrag) return;
+    const { source, id } = fertilizerDrag;
+    fertilizerDrag = null;
+    fertilizerGhost.hidden = true;
+    fertilizerUse.classList.remove("is-dragging");
+    if (source.hasPointerCapture(id)) source.releasePointerCapture(id);
+  }
+  addEventListener("pointermove", (event) => {
+    const drag = fertilizerDrag;
+    if (!drag || drag.id !== event.pointerId) return;
+    if (!drag.moving && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 9) return;
+    if (!drag.moving) {
+      drag.moving = true;
+      fertilizerUse.classList.add("is-dragging");
+      const { category } = FERTS[drag.kind];
+      fertilizerGhost.src = `/assets/garden/garden-tab-${category}.webp`;
+      fertilizerGhost.hidden = false;
+    }
+    fertilizerGhost.style.transform = `translate(${event.clientX - 21}px, ${event.clientY - 37}px)`;
+    drag.target = fertilizerDropTarget(event);
+  });
+  addEventListener("pointerup", (event) => {
+    const drag = fertilizerDrag;
+    if (!drag || drag.id !== event.pointerId) return;
+    if (!drag.moving) return stopFertilizerDrag();
+    const target = fertilizerDropTarget(event);
+    stopFertilizerDrag();
+    prepareFertilizer(drag.kind);
+    if (applyGardenFertilizer(target, drag.kind)) selectFertilizer(null);
+  });
+  addEventListener("pointercancel", (event) => {
+    if (fertilizerDrag?.id === event.pointerId) stopFertilizerDrag();
   });
   function applyGardenFertilizer(bed, kind) {
-    if (!bed?.crop || ripe(bed) || withered(bed)) {
-      say("Выберите растущую грядку.");
+    if (bed?.crop && ripe(bed)) {
+      say("Эта грядка уже созрела. Выберите растущую.");
+      return false;
+    }
+    if (!bed?.crop || withered(bed)) {
+      say("Расходник можно применить только к растущей грядке.");
       return false;
     }
     if (!canFert(bed, kind)) {
@@ -5368,6 +5487,7 @@
   }
   // The gardener's glory: its table on the app's «Слава» screen (the dwelling and hero card stay in gloryCard).
   $("#gchip").onclick = () => (save(), (window.top.location.href = "/glory?tab=garden"));
+  $("#gardenTestTools").hidden = !TEST;
   $("#speed").onclick = () => {
     tick();
     state.speed = state.speed === 1 ? 60 : 1;
@@ -5381,6 +5501,7 @@
     closeFertilizerPicker();
     placeOrderBoard();
     placeBazaar();
+    alignGardenLandmarks();
     while (state.quests.length < 3) state.quests.push(newQuest());
     for (const w of walkers) Object.assign(w, { x: w.home[0], y: w.home[1], jobs: [], doing: null, aim: null, path: [], rest: 0 });
     tool = null;
@@ -5480,6 +5601,44 @@
     shown[key] = value;
     prop === "width" ? ($(el).style.width = value) : ($(el).textContent = value);
   }
+  const gardenSigns = Array.from($("#gardenSigns").querySelectorAll("[data-landmark]"));
+  for (const sign of gardenSigns) {
+    sign.onclick = () => {
+      const kind = sign.dataset.landmark;
+      aboutKind = kind;
+      if (kind === "armory") open(barracksCard);
+      else if (kind === "order-board") open(ordersCard);
+      else open(bazaarCard);
+    };
+  }
+  function positionGardenSigns() {
+    const hidden = $("#bottom").hidden || !$("#drawer").hidden || !$("#sheet").hidden;
+    for (const sign of gardenSigns) {
+      const kind = sign.dataset.landmark;
+      const building = state.objects.find((object) => object.kind === kind);
+      if (hidden || !building) {
+        if (!sign.hidden) sign.hidden = true;
+        continue;
+      }
+      const [worldLeft, worldTop, width, height] = drawBox(building);
+      const [spriteLeft, spriteTop] = toScreen(worldLeft, worldTop);
+      const [spriteRight, spriteBottom] = toScreen(worldLeft + width, worldTop + height);
+      const leftEdge = SAFE.l + 6;
+      const rightEdge = W - SAFE.r - 6;
+      const topEdge = SAFE.t + 60;
+      const visibleWidth = Math.min(spriteRight, rightEdge) - Math.max(spriteLeft, leftEdge);
+      const outside = visibleWidth < 28 || spriteBottom < topEdge || spriteTop > H - SAFE.b - 72;
+      if (sign.hidden !== outside) sign.hidden = outside;
+      if (outside) continue;
+      const margin = sign.offsetWidth / 2;
+      const x = Math.max(leftEdge + margin, Math.min(rightEdge - margin, (spriteLeft + spriteRight) / 2));
+      const y = Math.max(topEdge, spriteTop - 3);
+      const left = `${Math.round(x)}px`;
+      const offset = `${Math.round(y)}px`;
+      if (sign.style.left !== left) sign.style.left = left;
+      if (sign.style.top !== offset) sign.style.top = offset;
+    }
+  }
   function frame(now) {
     // Asked for first, so one error in a frame does not stop the game for good.
     nextFrame(frame);
@@ -5511,12 +5670,14 @@
       showTop("#ripeHarvest", "text", String(readyHarvests()));
       if (!$("#dockDetails").hidden) showResourceTotals();
     }
-    showTop("#gchip", "text", `🌾 ${Math.floor(state.glory.total)} · ${titleOf(G_TITLES, state.glory.total)}`);
+    showTop("#gardenGloryValue", "text", String(Math.floor(state.glory.total)));
+    showTop("#gardenGloryTitle", "text", titleOf(G_TITLES, state.glory.total));
     $("#speed").classList.toggle("on", state.speed !== 1);
     const h = hint();
     if ($("#hint").textContent !== h) $("#hint").textContent = h;
     const t0 = performance.now();
     draw(now);
+    positionGardenSigns();
     drawMs = drawMs * 0.9 + (performance.now() - t0) * 0.1;
     drawButterflies(now);
     drawBadges(now);
@@ -5581,7 +5742,8 @@
   }
   const boardPlaced = placeOrderBoard();
   const marketPlaced = placeBazaar();
-  if (boardPlaced || marketPlaced) save();
+  const rowAligned = alignGardenLandmarks();
+  if (boardPlaced || marketPlaced || rowAligned) save();
   tick();
   fit();
   clampCam();
