@@ -3699,6 +3699,7 @@
     if (selectedFertilizer) {
       const bed = fertilizerBed(sx, sy);
       if (applyGardenFertilizer(bed, selectedFertilizer)) selectFertilizer(null);
+      else cancelFertilizerSelection();
       return;
     }
     // A gnome (or the gardener): who he is, where from, what he does.
@@ -4993,7 +4994,7 @@
     else if (fertilizerDrag) stopFertilizerDrag();
     else if (bazaarFertilizerReturn && !$("#sheet").hidden) close();
     else if (!fertilizerPicker.hidden) closeFertilizerPicker(true);
-    else if (selectedFertilizer) selectFertilizer(null);
+    else if (selectedFertilizer) cancelFertilizerSelection();
     else if ($("#sheet").hidden && openGardenPanel) {
       gardenPanels[openGardenPanel].button.focus({ preventScroll: true });
       setGardenPanel();
@@ -5279,6 +5280,9 @@
   let fertilizerOpener = null;
   let fertilizerDrag = null;
   const fertilizerToken = $("#gardenFertToken");
+  const fertilizerTokenArt = $("#gardenFertTokenArt");
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const noFertilizerTarget = "Нет подходящих грядок. Нажмите на иконку предмета, чтобы убрать её.";
 
   function selectFertilizer(kind) {
     stopFertilizerDrag();
@@ -5286,7 +5290,7 @@
     fertilizerToken.hidden = !kind;
     if (kind) {
       const item = FERTS[kind];
-      $("#gardenFertTokenArt").src = `/assets/garden/garden-tab-${item.category}.webp`;
+      fertilizerTokenArt.src = `/assets/garden/garden-item-${item.category}.webp`;
       updateFertilizerPreview();
     }
     for (const tab of fertilizerTabs) tab.classList.toggle("is-selected", FERTS[kind]?.category === tab.dataset.category);
@@ -5336,11 +5340,45 @@
     fertilizerDrag = { id: event.pointerId, x: event.clientX, y: event.clientY, moving: false };
     fertilizerToken.setPointerCapture(event.pointerId);
   });
-  function prepareFertilizer(kind, restoreFocus = false) {
+  fertilizerToken.addEventListener("click", (event) => {
+    if (event.detail === 0) cancelFertilizerSelection();
+  });
+  function cancelFertilizerSelection() {
+    if (!selectedFertilizer) return;
+    const restoreFocus = document.activeElement === fertilizerToken;
+    const { category } = FERTS[selectedFertilizer];
+    selectFertilizer(null);
+    if (sayText === noFertilizerTarget) sayUntil = 0;
+    if (restoreFocus) $(`#ferts [data-category="${category}"]`).focus({ preventScroll: true });
+  }
+  function returnFertilizer(x, y) {
+    const { category } = FERTS[selectedFertilizer];
+    const tab = $(`#ferts [data-category="${category}"]`);
+    cancelFertilizerSelection();
+    if (reduceMotion.matches || !tab.getClientRects().length) return;
+
+    const bounds = tab.getBoundingClientRect();
+    const art = fertilizerTokenArt.cloneNode();
+    art.removeAttribute("id");
+    art.setAttribute("aria-hidden", "true");
+    art.className = "garden-fert-return";
+    fertilizerToken.after(art);
+    const animation = art.animate([
+      { transform: `translate(${x - 24}px, ${y - 48}px)` },
+      { transform: `translate(${bounds.left + bounds.width / 2 - 24}px, ${bounds.top + bounds.height / 2 - 24}px) scale(.4)`, opacity: 0 },
+    ], { duration: 230, easing: "ease-out" });
+    animation.finished.then(() => art.remove(), () => art.remove());
+  }
+  function prepareFertilizer(kind, focusToken = false) {
     if (!(state.items[kind] > 0)) return;
-    closeFertilizerPicker(restoreFocus);
+    closeFertilizerPicker();
     hideMenu();
     selectFertilizer(kind);
+    if (focusToken) fertilizerToken.focus({ preventScroll: true });
+    showFertilizerTargetHint(kind);
+  }
+  function showFertilizerTargetHint(kind) {
+    if (!beds().some((bed) => canFert(bed, kind))) say(noFertilizerTarget);
   }
   function fertilizerBed(x, y) {
     const bed = bedUnder(x, y) || badgeUnder(x, y);
@@ -5394,13 +5432,20 @@
   addEventListener("pointerup", (event) => {
     const drag = fertilizerDrag;
     if (!drag || drag.id !== event.pointerId) return;
-    if (!drag.moving) return stopFertilizerDrag();
+    if (!drag.moving) {
+      if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 9) cancelFertilizerSelection();
+      else returnFertilizer(event.clientX, event.clientY);
+      return;
+    }
     const target = fertilizerDropTarget(event.clientX, event.clientY);
-    stopFertilizerDrag();
     if (canFert(target, selectedFertilizer) && applyGardenFertilizer(target, selectedFertilizer)) selectFertilizer(null);
+    else returnFertilizer(event.clientX, event.clientY);
   });
   fertilizerToken.addEventListener("lostpointercapture", (event) => {
-    if (fertilizerDrag?.id === event.pointerId) stopFertilizerDrag();
+    const drag = fertilizerDrag;
+    if (!drag || drag.id !== event.pointerId) return;
+    if (drag.moving) returnFertilizer(drag.x, drag.y);
+    else stopFertilizerDrag();
   });
   function applyGardenFertilizer(bed, kind) {
     if (bed?.crop && ripe(bed)) {
@@ -5661,7 +5706,11 @@
     showTop("#gardenGloryTitle", "text", titleOf(G_TITLES, state.glory.total));
     $("#speed").classList.toggle("on", state.speed !== 1);
     const h = hint();
-    if ($("#hint").textContent !== h) $("#hint").textContent = h;
+    const hintBox = $("#hint");
+    if (hintBox.textContent !== h) {
+      hintBox.textContent = h;
+      hintBox.classList.toggle("is-fertilizer-hint", h === noFertilizerTarget);
+    }
     const t0 = performance.now();
     draw(now);
     positionGardenSigns();

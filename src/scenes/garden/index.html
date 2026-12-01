@@ -202,6 +202,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 .garden-fert-token img {display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 0 3px var(--fert-glow)) drop-shadow(0 0 7px var(--fert-glow))}
 .garden-fert-token.is-valid {--fert-glow:#75ff4c}
 .garden-fert-token.is-dragging {pointer-events:none}
+.garden-fert-return {position:fixed;top:0;left:0;z-index:4;width:48px;height:48px;pointer-events:none;object-fit:contain}
 .garden-fert-token:focus-visible {outline:2px solid #fff1bf;outline-offset:6px;border-radius:12px}
 .garden-fert-actions {display:flex;justify-content:flex-end;align-items:center;gap:5px;flex-wrap:wrap}
 .garden-consumable-picker .garden-buy {display:block;margin:6px 0 0;min-height:36px;padding:3px 6px;color:#ffe6a9;background:none;border:0;text-decoration:underline;text-underline-offset:3px;font:700 13px var(--garden-serif);cursor:pointer}
@@ -276,6 +277,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 .dock .chip:focus-visible {outline:2px solid #fff0a6;outline-offset:2px}
 .quests .quest-claim {margin-left:auto;min-height:32px;color:#fff;background:#49642b;border:1px solid #a2b46e;border-radius:6px;cursor:pointer;font-weight:700}
 .stage .hint{top:calc(var(--st,0px) + 10px);max-width:calc(100% - var(--sl,0px) - var(--sr,0px) - 32px)}
+.stage .hint.is-fertilizer-hint{z-index:4}
 @container (max-width: 320px) {
   .garden-hud-left {width:63%}
   .garden-status {font-size:13px}
@@ -381,7 +383,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
     <div class="place" id="place" hidden></div>
   </footer>
   <section class="sheet" id="sheet" hidden></section>
-  <button class="garden-fert-token" id="gardenFertToken" type="button" aria-label="Перетащить выбранный предмет" hidden><img id="gardenFertTokenArt" alt="" draggable="false"></button>
+  <button class="garden-fert-token" id="gardenFertToken" type="button" aria-label="Убрать выбранный предмет" title="Нажмите, чтобы убрать, или перетащите на грядку" hidden><img id="gardenFertTokenArt" alt="" draggable="false"></button>
 </main>
 <script>
 /* Opened as a Telegram Mini App: take the whole screen and switch off the swipe down that closes the app. */
