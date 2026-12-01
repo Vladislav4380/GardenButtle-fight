@@ -1464,6 +1464,41 @@
       [w, h] = KINDS[o.kind].size || [(img?.naturalWidth || 100) * sc, (img?.naturalHeight || 100) * sc];
     return [o.x - w / 2, o.y - h + footPad(o), w, h];
   }
+  // The order board's mark, made once: the outline (the board's shape in turquoise stamped round it, 60% opaque)
+  // and the tint (the same shape at 15%, laid over the board), as sheetEnemyTint does for the enemies in battle.
+  const BOARD_MARK = "#38d6ff",
+    boardMarks = new WeakMap();
+  function boardMark(raw) {
+    let m = boardMarks.get(raw);
+    if (m) return m;
+    const pad = 10,
+      r = 6,
+      w = raw.naturalWidth,
+      h = raw.naturalHeight,
+      shape = document.createElement("canvas");
+    shape.width = w;
+    shape.height = h;
+    const s = shape.getContext("2d");
+    s.drawImage(raw, 0, 0);
+    s.globalCompositeOperation = "source-in";
+    s.fillStyle = BOARD_MARK;
+    s.fillRect(0, 0, w, h);
+    const outline = document.createElement("canvas");
+    outline.width = w + pad * 2;
+    outline.height = h + pad * 2;
+    const o = outline.getContext("2d");
+    o.globalAlpha = 0.6;
+    for (let a = 0; a < 16; a++) o.drawImage(shape, pad + Math.cos((a / 16) * Math.PI * 2) * r, pad + Math.sin((a / 16) * Math.PI * 2) * r);
+    const tint = document.createElement("canvas");
+    tint.width = w;
+    tint.height = h;
+    const t = tint.getContext("2d");
+    t.globalAlpha = 0.15;
+    t.drawImage(shape, 0, 0);
+    m = { outline, tint, pad };
+    if (raw.complete && w) boardMarks.set(raw, m);
+    return m;
+  }
   // The picture's bottom edge stands a little below the footprint's front (its own soft shadow).
   const footPad = (o) => (o.kind === "bed" ? 10 : 8);
   // The topmost object whose picture is under a screen point (beds by their footprint, which is their picture).
@@ -1731,21 +1766,13 @@
     const [, , bw, bh] = drawBox(o),
       sx = o.kind === "bed" ? bw / raw.naturalWidth : KINDS[o.kind].sc || 1,
       sy = o.kind === "bed" ? bh / raw.naturalHeight : KINDS[o.kind].sc || 1;
-    // The order board is told apart the way farm games mark what can be used, without any outline round it:
-    // a soft warm pool of light on the ground under it, and the board itself a little brighter and richer in
-    // colour than the buildings about it.
+    // The order board is marked the way the battle marks the enemies (sheetEnemyTint): a thin, half-transparent
+    // outline stamped round its shape and a faint tint of the same colour on it; turquoise, which stands out from
+    // the brown ground and the grass.
     const focus = o.kind === "order-board" && !glow;
-    if (focus && inView(l - 120, t - 60, l + bw + 120, t + bh + 60)) {
-      g.save();
-      g.translate(o.x, o.y - 8);
-      g.scale(1, 0.34);
-      const groundLight = g.createRadialGradient(0, 0, 0, 0, 0, 150);
-      groundLight.addColorStop(0, "#fff0c470");
-      groundLight.addColorStop(0.5, "#ffe6a838");
-      groundLight.addColorStop(1, "#ffe6a800");
-      g.fillStyle = groundLight;
-      g.fillRect(-150, -150, 300, 300);
-      g.restore();
+    if (focus) {
+      const mark = boardMark(raw);
+      g.drawImage(mark.outline, l - mark.pad * sx, t - mark.pad * sy, mark.outline.width * sx, mark.outline.height * sy);
     }
     if (glow) {
       // The haze: the object's outline filled with the colour, blurred and a little larger than the object.
@@ -1759,8 +1786,8 @@
       g.filter = "none";
       g.globalAlpha = alpha;
     }
-    if (focus) g.filter = "brightness(1.1) saturate(1.18)";
     g.drawImage(img, l - M * sx, t - M * sy, img.width * sx, img.height * sy);
+    if (focus) g.drawImage(boardMark(raw).tint, l, t, raw.naturalWidth * sx, raw.naturalHeight * sy);
     g.restore();
     if (o.kind === "bed" && part !== "box") {
       g.save();
