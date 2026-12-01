@@ -1861,7 +1861,7 @@
     for (const o of state.objects) {
       if (CORE.includes(o.kind)) continue;
       const named = o === nameOf.o && performance.now() < nameOf.until;
-      if (!(named || (state.tut === 4 && o.kind === "armory")) || o === ghost?.moving) continue;
+      if (!named || o === ghost?.moving || CORE.includes(o.kind)) continue;
       const t = KINDS[o.kind].name;
       g.font = "800 30px system-ui";
       const w = g.measureText(t).width + 28,
@@ -4199,11 +4199,11 @@
       })
       .join("");
   }
-  function show(html) {
+  function show(html, closeLabel = "← Назад") {
     if (aboutKind && ABOUT[aboutKind] && panel !== infoCard && !KINDS[aboutKind].slots) html = html.replace("</h3>", `</h3><p>${ABOUT[aboutKind][0]}</p>`);
     const box = $("#sheet"),
       scrolled = box.firstElementChild?.scrollTop || 0;
-    box.innerHTML = `<div class="card">${html}<div class="foot"><button class="back" data-do="close">← Назад</button></div></div>`;
+    box.innerHTML = `<div class="card">${html}<div class="foot"><button class="back" data-do="close">${closeLabel}</button></div></div>`;
     box.firstElementChild.scrollTop = scrolled;
     box.querySelectorAll("[data-do]").forEach((b) => (b.onclick = () => act(b.dataset.do, b.dataset.arg)));
   }
@@ -5554,13 +5554,6 @@
   }
   // ---------- The keeper leads the newcomer ----------
   // tut: 1 sow the six seeds · 2 wait for them · 3 gather · 4 into the barracks · 5 to battle · 0 done.
-  // Each step moves on by itself when its work is done; the step's words stand at the top, a hand points at the place.
-  const TUT = {
-    1: "Хранитель: нажми «Посадить», выбери семена и укажи место на огороде",
-    2: "Хранитель: растёт! Первый урожай созреет за минуту-другую",
-    3: "Хранитель: созрело — нажми на грядку и на корзину",
-    5: "Хранитель: отряд готов! Жми «⚔ В бой»",
-  };
   function stepTut() {
     if (!state.tut) return;
     const bs = beds(),
@@ -5573,23 +5566,6 @@
     if (t !== state.tut) (state.tut = t), save();
     $("#fight").classList.toggle("tut", t === 5);
   }
-  // Where the hand points: an empty bed, a ripe one, the barracks.
-  function tutTarget() {
-    const t = state.tut;
-    if (t === 1) return null;
-    if (t === 3) return beds().find((b) => ripe(b));
-    return null;
-  }
-  function drawTut(now) {
-    const o = state.tut && $("#sheet").hidden && menu.hidden && tutTarget();
-    if (!o) return;
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const [x, y] = toScreen(o.x, o.y - (o.kind === "bed" ? 150 * BED_K : 330));
-    g.font = "44px system-ui";
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    g.fillText("👇", x, y + Math.sin(now / 180) * 8);
-  }
   function hint() {
     if (performance.now() < sayUntil) return sayText;
     if (ghost?.catalog) {
@@ -5597,7 +5573,6 @@
       if (!$("#placementChecks").hidden) return "Подтвердите место или передвиньте объект.";
       return "Передвиньте объект и отпустите палец.";
     }
-    if (state.tut && TUT[state.tut]) return TUT[state.tut];
     if (ghost) return ghost.moving ? `Перетащите: ${KINDS[ghost.kind].name.toLowerCase()}` : `Поставьте: ${KINDS[ghost.kind].name.toLowerCase()} · ${priceOf(ghost.kind) || "даром"}`;
     return "";
   }
@@ -5644,7 +5619,15 @@
     shown[key] = value;
     prop === "width" ? ($(el).style.width = value) : ($(el).textContent = value);
   }
-  const gardenSigns = Array.from($("#gardenSigns").querySelectorAll("[data-landmark]"));
+  const gardenSignLayer = $("#gardenSigns");
+  const gardenSigns = gardenSignLayer.querySelectorAll("[data-landmark]");
+  // The mounting points on the front of each sprite, as fractions of its width and height.
+  const gardenSignMounts = {
+    armory: [0.50, 0.41],
+    "order-board": [0.50, 0.015],
+    "market-tent": [0.50, 0.39],
+  };
+  let gardenSignZoom;
   for (const sign of gardenSigns) {
     sign.onclick = () => {
       const kind = sign.dataset.landmark;
@@ -5656,30 +5639,28 @@
   }
   function positionGardenSigns() {
     const hidden = $("#bottom").hidden || !$("#drawer").hidden || !$("#sheet").hidden;
+    if (cam.zoom !== gardenSignZoom) {
+      gardenSignZoom = cam.zoom;
+      gardenSignLayer.style.setProperty("--garden-sign-scale", String(cam.zoom / 0.52));
+    }
     for (const sign of gardenSigns) {
       const kind = sign.dataset.landmark;
       const building = state.objects.find((object) => object.kind === kind);
-      if (hidden || !building) {
+      if (hidden || !building || !pic[picOf(building)]?.naturalWidth) {
         if (!sign.hidden) sign.hidden = true;
         continue;
       }
-      const [worldLeft, worldTop, width, height] = drawBox(building);
-      const [spriteLeft, spriteTop] = toScreen(worldLeft, worldTop);
-      const [spriteRight, spriteBottom] = toScreen(worldLeft + width, worldTop + height);
-      const leftEdge = SAFE.l + 6;
-      const rightEdge = W - SAFE.r - 6;
-      const topEdge = SAFE.t + 60;
-      const visibleWidth = Math.min(spriteRight, rightEdge) - Math.max(spriteLeft, leftEdge);
-      const outside = visibleWidth < 28 || spriteBottom < topEdge || spriteTop > H - SAFE.b - 72;
+      const [left, top, width, height] = drawBox(building);
+      const [mountX, mountY] = gardenSignMounts[kind];
+      const [x, y] = toScreen(left + width * mountX, top + height * mountY);
+      const outside = x < SAFE.l || x > W - SAFE.r || y < SAFE.t || y > H - SAFE.b;
       if (sign.hidden !== outside) sign.hidden = outside;
       if (outside) continue;
-      const margin = sign.offsetWidth / 2;
-      const x = Math.max(leftEdge + margin, Math.min(rightEdge - margin, (spriteLeft + spriteRight) / 2));
-      const y = Math.max(topEdge, spriteTop - 3);
-      const left = `${Math.round(x)}px`;
-      const offset = `${Math.round(y)}px`;
-      if (sign.style.left !== left) sign.style.left = left;
-      if (sign.style.top !== offset) sign.style.top = offset;
+
+      const anchorX = `${x}px`;
+      const anchorY = `${y}px`;
+      if (sign.style.left !== anchorX) sign.style.left = anchorX;
+      if (sign.style.top !== anchorY) sign.style.top = anchorY;
     }
   }
   function frame(now) {
@@ -5729,7 +5710,6 @@
     drawButterflies(now);
     drawBadges(now);
     stepTut();
-    drawTut(now);
     drawFloaters(now);
     drawFlyers(now);
   }
@@ -5795,7 +5775,9 @@
   fit();
   clampCam();
   renderQuests();
-  if (state.tut === 1) {
+  if (state.tut === 1 && !state.welcomeSeen) {
+    state.welcomeSeen = true;
+    save();
     const KEEPER = { young_gardener: "young-gardener", forest_druid: "forest-druid", harvest_guardian: "harvest-guardian", season_traveler: "season-traveler" };
     let p = null;
     try {
@@ -5805,8 +5787,9 @@
     open(() =>
       show(
         `<div class="keeper"><img src="/assets/ui/avatars/${face}-preview.webp" alt=""><div><h3>Добро пожаловать в огород${p?.name ? `, ${p.name}` : ""}!</h3>
-        <p>Вот мой сундук: в нём по семени шести овощей. Посади их — первый урожай созреет быстро. Урожай сразу станет бойцами в Сборном пункте — и в бой!</p>
-        <p class="seedsline">${STARTERS.map((id) => faceImg(id)).join("")}</p></div></div>`,
+        <p>В сундуке есть семена шести овощей. Нажми «Посадить», выбери семена и укажи место на карте.</p>
+        <p>Когда урожай созреет, нажми на корзинку у грядки. Бойцы сразу отправятся в Сборный пункт.</p></div></div>`,
+        "Начать",
       ),
     );
   } else if (awaySummary) {
