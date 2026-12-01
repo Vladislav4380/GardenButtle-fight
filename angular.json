@@ -39,13 +39,27 @@
           },
           "configurations": {
             "production": {
-              "outputHashing": "all"
+              "outputHashing": "all",
+              "assets": [
+                {
+                  "glob": "**/*",
+                  "input": "src/assets",
+                  "output": "assets",
+                  "ignore": ["**/carrot-combat-blender-v1.glb"]
+                },
+                {
+                  "glob": "**/*",
+                  "input": "src/scenes",
+                  "output": "scenes"
+                }
+              ]
             },
             "development": {
               "optimization": false,
               "sourceMap": true
             }
-          }
+          },
+          "defaultConfiguration": "production"
         },
         "serve": {
           "builder": "@angular-devkit/build-angular:dev-server",
