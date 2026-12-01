@@ -4025,6 +4025,12 @@
       el.classList.toggle("none", !(state.items[k] > 0));
     }
     $("#fight").classList.toggle("ready", n >= 6);
+    // The battle needs six: the medallion counts them in, and lights up once the squad is there.
+    const squad = `${Math.min(n, 6)}/6`;
+    if ($("#fightCount").textContent !== squad) {
+      $("#fightCount").textContent = squad;
+      $("#fight").setAttribute("aria-label", n >= 6 ? "В бой" : `В бой: бойцов ${n} из 6`);
+    }
   }
   // With fewer than six in the barn there is no squad: the battle is not opened.
   $("#fight").addEventListener("click", (e) => {
@@ -4957,10 +4963,7 @@
     if (event.key !== "Escape") return;
     if (ghost?.catalog) cancelCatalogPlacement();
     else if (!$("#drawer").hidden) toggleDrawer(false);
-    else if ($("#sheet").hidden && !$("#dockDetails").hidden) {
-      setDockExpanded(false);
-      $("#dockToggle").focus({ preventScroll: true });
-    }
+    else if ($("#sheet").hidden) toggleDockPopover();
   });
   $("#bazaarBtn").onclick = () => (hideMenu(), (aboutKind = null), open(() => bazaarCard()));
 
@@ -4995,7 +4998,7 @@
     startCatalogPreview();
     $("#placementChecks").hidden = true;
     $("#place").hidden = true;
-    setDockExpanded(false);
+    toggleDockPopover();
     $("#bottom").hidden = true;
   }
   function startCatalogPreview() {
@@ -5123,7 +5126,7 @@
           : btn("done", "no", "Готово") + btn("more", "ok", `+ Ещё одну · ${priceOf(lastPlaced.kind) || "даром"}`);
     box.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => placeAct(b.dataset.p)));
     if (mode === "more") box.querySelector('[data-p="more"]').disabled = state.gold < priceOf(lastPlaced.kind);
-    setDockExpanded(false);
+    toggleDockPopover();
     $("#bottom").hidden = true;
     box.hidden = false;
   }
@@ -5290,30 +5293,14 @@
     }
     $("#respop")?.remove();
   }
-  function setDockExpanded(expanded) {
-    $("#dockDetails").hidden = !expanded;
-    const toggle = $("#dockToggle");
-    toggle.setAttribute("aria-expanded", String(expanded));
-    let label = "Показать панель огорода";
-    if (expanded) label = "Свернуть панель огорода";
-    else toggleDockPopover();
-    toggle.setAttribute("aria-label", label);
-  }
-  $("#dockToggle").onclick = () => {
-    if ($("#bottom").classList.contains("dock-folded")) {
-      $("#bottom").classList.remove("dock-folded");
-      setDockExpanded(false);
-      return;
-    }
-    setDockExpanded($("#dockDetails").hidden);
-  };
+  // The resources stand at the top all the time; «Скрыть панель» (for a clean view) folds them and the dock away
+  // and leaves one small button that brings them back.
+  $("#dockToggle").onclick = () => $("#bottom").classList.remove("dock-folded");
   $("#moreBtn").onclick = () => toggleDockPopover("moreMenu");
   $("#dockHide").onclick = () => {
-    setDockExpanded(false);
+    toggleDockPopover();
     $("#bottom").classList.add("dock-folded");
-    const toggle = $("#dockToggle");
-    toggle.setAttribute("aria-label", "Показать управление");
-    toggle.focus({ preventScroll: true });
+    $("#dockToggle").focus({ preventScroll: true });
   };
   // The phone's dead zones and Telegram's buttons, as the site's page measured them (it keeps no frame padding for
   // the garden): the controls stand inside them, the field goes under them.
@@ -5366,6 +5353,15 @@
   };
   let sayUntil = 0,
     sayText = "";
+  const hintEl = $("#hint");
+  {
+    const FACES = { young_gardener: "young-gardener", forest_druid: "forest-druid", harvest_guardian: "harvest-guardian", season_traveler: "season-traveler" };
+    let keeper = null;
+    try {
+      keeper = JSON.parse(localStorage.getItem("player-v1"))?.keeper;
+    } catch {}
+    hintEl.style.setProperty("--face", `url(/assets/ui/avatars/${FACES[keeper] || "young-gardener"}-preview.webp)`);
+  }
   function say(text) {
     sayText = text;
     // Long enough to be read: about 60 ms a letter, never under 2.5 s.
@@ -5452,7 +5448,6 @@
     $("#moreMenu").appendChild(box);
   }
   addEventListener("pointerdown", (e) => {
-    if ($("#dockDetails").hidden) return;
     if (!e.target.closest("#dockDetails")) toggleDockPopover();
     if ($("#respop") && !e.target.closest("#respop, .res")) $("#respop").remove();
   });
@@ -5513,7 +5508,13 @@
     showTop("#gchip", "text", `🌾 ${Math.floor(state.glory.total)} · ${titleOf(G_TITLES, state.glory.total)}`);
     $("#speed").classList.toggle("on", state.speed !== 1);
     const h = hint();
-    if ($("#hint").textContent !== h) $("#hint").textContent = h;
+    if (hintEl.dataset.said !== h) {
+      // The keeper's own words come as a line from him, with his face, not as a system note.
+      const keeper = h.startsWith("Хранитель: ");
+      hintEl.dataset.said = h;
+      hintEl.classList.toggle("keeper", keeper);
+      hintEl.textContent = keeper ? h.slice(11) : h;
+    }
     const t0 = performance.now();
     draw(now);
     drawMs = drawMs * 0.9 + (performance.now() - t0) * 0.1;
