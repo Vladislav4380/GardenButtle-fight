@@ -152,7 +152,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 }
 .dock .bottom[hidden],.dock-details[hidden],.dock-popover[hidden] {display:none}
 .garden-tools,.garden-hud-left,.garden-hud-right {position:absolute;display:flex;flex-direction:column;gap:6px}
-.garden-tools {right:0;top:50%;transform:translateY(-50%);gap:9px}
+.garden-tools {right:-10px;top:calc(50% - 86px);gap:8px}
 .garden-hud-left {left:0;bottom:0;width:min(210px,62%);align-items:flex-start}
 .garden-hud-right {right:0;bottom:0;align-items:stretch;width:clamp(98px,31%,140px)}
 .garden-key {
@@ -180,7 +180,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 .garden-key img,.garden-metric img {flex:none;width:20px;height:20px;object-fit:contain;filter:drop-shadow(0 2px 1px #0009)}
 .garden-key:focus-visible,.dock .chip:focus-visible {outline:2px solid #fff0a6;outline-offset:2px}
 .garden-key:active {box-shadow:inset 0 2px 5px #0e0907,0 1px #160e08}
-.dock .garden-tool {width:96px;min-height:50px;flex-direction:column;gap:0;color:var(--garden-ink);border-color:var(--garden-bronze);border-top-color:#e2ae77}
+.dock .garden-tool {width:46px;height:52px;min-height:52px;padding:0;border-color:var(--garden-bronze);border-top-color:#e2ae77;border-right:0;border-radius:14px 0 0 14px}
+.garden-tool:focus-visible {outline-offset:-3px}
 .garden-tool img {width:27px;height:27px}
 .garden-hud-right .army {align-self:flex-end;min-width:54px;font:800 14px/1 system-ui;font-variant-numeric:tabular-nums}
 .garden-fight {min-height:56px;gap:3px;font-size:20px;background:linear-gradient(#853d26,#4c2016 72%,#2d130d)}
@@ -240,9 +241,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 }
 @media (orientation:landscape) and (max-height:440px) {
   .dock .bottom {bottom:calc(var(--sb,0px) + 7px)}
-  .garden-tools {top:auto;bottom:112px;transform:none}
+  .garden-tools {top:auto;bottom:112px}
   .garden-tool img {width:21px;height:21px}
-  .dock .garden-tool {min-height:44px}
+  .dock .garden-tool {height:44px;min-height:44px}
   .dock-details {max-height:37dvh}
 }
 .dock .place{position:absolute;left:calc(var(--sl,0px) + 8px);right:calc(var(--sr,0px) + 8px);bottom:calc(var(--sb,0px) + 8px);z-index:4;padding:8px;border-radius:16px;background:#1a130be6}
@@ -274,11 +275,11 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   <footer class="dock">
     <div class="bottom" id="bottom">
       <nav class="garden-tools" aria-label="Действия в огороде">
-        <button class="garden-key garden-tool" id="plantTab" aria-controls="drawer" aria-expanded="false" type="button">
-          <img src="/assets/garden/icon-plant.png" alt="">Посадить
+        <button class="garden-key garden-tool" id="plantTab" title="Посадить" aria-label="Посадить" aria-controls="drawer" aria-expanded="false" type="button">
+          <img src="/assets/garden/icon-plant.png" alt="">
         </button>
-        <button class="garden-key garden-tool" id="drawerTab" aria-controls="drawer" aria-expanded="false" type="button">
-          <img src="/assets/garden/icon-build.png" alt="">Построить
+        <button class="garden-key garden-tool" id="drawerTab" title="Построить" aria-label="Построить" aria-controls="drawer" aria-expanded="false" type="button">
+          <img src="/assets/garden/icon-build.png" alt="">
         </button>
       </nav>
       <div class="garden-hud-left" id="gardenHudLeft">
