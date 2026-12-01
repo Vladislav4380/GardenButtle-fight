@@ -402,8 +402,6 @@
   function mend() {
     // The pepper became a starting crop (27.11.2026): a garden below level 5 gets its seed once.
     if (!state.pepperGiven && (state.level || 1) < 5) (state.pepperGiven = true), (state.seeds ||= {}), (state.seeds.pepper = (state.seeds.pepper || 0) + 1);
-    // The Bazaar is a button on the screen now (Vlad, 27.11.2026), not a building on the plot: the old one goes.
-    state.objects = (state.objects || []).filter((o) => o.kind !== "market-tent");
     for (const o of state.objects || [])
       if (o.kind === "bed" && o.pit && o.crop && CROPS[o.crop]?.tree && o.born == null) o.born = (o.at || 0) - (o.n || 0) * CROPS[o.crop].grow * MINUTE;
     state.objects = (state.objects || []).filter((o) => o.kind !== "bed" || o.crop || o.spent);
@@ -484,18 +482,26 @@
   //   for the harvest — the bed gives CROPS[crop].boost more fighters;
   //   for growth — the bed grows twice as fast for the rest of its time.
   const FERTS = {
-    yield: { name: "Удобрение для урожая", emoji: "🧪", price: 20 },
-    grow: { name: "Удобрение для роста", emoji: "⚡", price: 20 },
+    yield: { category: "yield", name: "Удобрение для урожая", emoji: "🧪", price: 20 },
+    grow: { category: "grow", name: "Ускоритель роста", emoji: "⚡", price: 20, growthFactor: 2 },
   };
+  function growthFactorOf(bed) {
+    if (bed.fast === true) return 2;
+    return bed.fast;
+  }
+  function fertilizerEffect(item) {
+    if (item.category === "grow") return `Ускорение роста ×${item.growthFactor}`;
+    return "Увеличивает урожай грядки";
+  }
   function fertilize(b, kind) {
-    if (!b.crop || ripe(b) || !(state.items[kind] > 0)) return false;
-    if (kind === "yield") {
-      if (b.boost) return false;
+    const item = FERTS[kind];
+    if (!item || !canFert(b, kind) || !(state.items[kind] > 0)) return false;
+    if (item.category === "yield") {
       b.boost = CROPS[b.crop].boost;
     } else {
-      if (b.fast) return false;
-      b.at -= left(b) / 2;
-      b.fast = true;
+      const remaining = left(b);
+      b.at -= remaining - remaining / item.growthFactor;
+      b.fast = item.growthFactor;
     }
     state.items[kind]--;
     bump("fert");
@@ -670,6 +676,22 @@
       return true;
     }
     return removedDuplicates;
+  }
+  function placeBazaar() {
+    const existing = state.objects.find((object) => object.kind === "market-tent");
+    if (existing) {
+      const count = state.objects.length;
+      state.objects = state.objects.filter((object) => object.kind !== "market-tent" || object === existing);
+      return state.objects.length !== count;
+    }
+    const armory = state.objects.find((object) => object.kind === "armory") || { x: -1500, y: -1560 };
+    for (const [dx, dy] of [[510, 270], [720, 120], [530, 430], [780, 400], [270, 510], [-260, 520], [1000, 300]]) {
+      const market = { kind: "market-tent", x: armory.x + dx, y: armory.y + dy };
+      if (!fits(market, market.x, market.y)) continue;
+      state.objects.push(market);
+      return true;
+    }
+    return false;
   }
   // The ground of a plant, stone or piece of palisade of the land: about its trunk or base, scaled with it.
   const SCENERY_FOOT = { tree: [55, 45], "bush-round": [55, 34], palisade: [135, 30], gate: [115, 30], "rocks-big": [70, 36], "rock-moss": [60, 24], logs: [55, 30] };
@@ -1824,7 +1846,6 @@
       g.fillText(t, o.x, y + 1);
     }
     // A fertilizer carried by the finger: the bed under it in green (it takes it) or red (it does not).
-    if (fertDrag?.bed) drawObject(fertDrag.bed, now, 1, canFert(fertDrag.bed, fertDrag.kind) ? "110,235,90" : "255,60,45", "box");
     // A bed or building offered for razing: ringed in red, so it is plain which one is meant.
     if (razing) drawObject(razing, now, 1, "255,60,45", "box");
     // The object being placed, in a haze round its outline: green where it fits, red where not (as foes are ringed in
@@ -3350,7 +3371,11 @@
     });
   }
   // Can this fertilizer go on this bed (a growing one, not yet given the same)?
-  const canFert = (b, kind) => b && b.crop && !ripe(b) && (kind === "yield" ? !b.boost : !b.fast);
+  function canFert(bed, kind) {
+    if (!bed?.crop || ripe(bed) || withered(bed)) return false;
+    if (FERTS[kind].category === "yield") return !bed.boost;
+    return !bed.fast;
+  }
   function drawBadges(now) {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawSlotBadges(now);
@@ -3498,8 +3523,8 @@
       `<p class="tip">${faceImg(b.crop)}<span><b>${CROPS[b.crop].name}</b><br>${pest ? `<em class="stop">${PESTS[pest.kind].name} — рост стоит</em>` : `созреет через ${clock(left(b))}`}</span></p>` +
         (b.wet ? `<p class="wet">💧 Полита: растёт быстрее</p>` : `<p class="wet">💧 Нажмите на капельку — полить</p>`) +
         (b.boost ? `<p class="wet">🧪 Удобрено: +${b.boost} к урожаю</p>` : "") +
-        (b.fast ? `<p class="wet">⚡ Растёт вдвое быстрее</p>` : "") +
-        (b.boost && b.fast ? "" : `<p class="wet">Удобрение — перетащите его снизу на грядку</p>`),
+        (b.fast ? `<p class="wet">⚡ Ускорение роста ×${growthFactorOf(b)}</p>` : "") +
+        (b.boost && b.fast ? "" : `<p class="wet">Выберите предмет в закладках слева, затем нажмите на грядку</p>`),
     );
   }
   // A finger put on a crop or the sickle in the menu takes it; sliding it over the map sows or gathers each bed it
@@ -3515,11 +3540,7 @@
       return say("Убрано, место свободно.");
     }
     if (e.target.closest("[data-water]") && menuBed && water(menuBed)) hideMenu(), say("Полито: грядка растёт быстрее."), save();
-    const fert = e.target.closest("[data-fert]")?.dataset.fert;
-    if (fert && menuBed) {
-      if (!(state.items[fert] > 0)) return hideMenu(), open(() => bazaarCard("fert")), say(`Нет: ${FERTS[fert].name.toLowerCase()}. Купите на Базаре.`);
-      if (fertilize(menuBed, fert)) hideMenu(), say(fert === "yield" ? `Удобрено: урожай +${menuBed.boost}.` : "Удобрено: растёт вдвое быстрее."), save();
-    }
+
   });
   menu.addEventListener("pointerdown", (e) => {
     const b = e.target.closest("[data-crop],[data-sickle]");
@@ -3606,7 +3627,7 @@
     drag = { kind: "pan", cx: cam.x, cy: cam.y };
     cancelPress();
     const o = !ghost && objectAt(p.x, p.y);
-    if (o) (press = setTimeout(() => pickUp(o), 550)), (pressAt = { x: p.x, y: p.y, t0: performance.now() });
+    if (o && !selectedFertilizer) (press = setTimeout(() => pickUp(o), 550)), (pressAt = { x: p.x, y: p.y, t0: performance.now() });
   });
   // The building under the mouse (no button pressed) shows its name.
   canvas.addEventListener("pointermove", (e) => {
@@ -3680,6 +3701,11 @@
       ghost.y = Math.round(wy / 10) * 10;
       return;
     }
+    if (selectedFertilizer) {
+      const bed = badgeUnder(sx, sy) || bedUnder(sx, sy);
+      if (applyGardenFertilizer(bed, selectedFertilizer)) selectFertilizer(null);
+      return;
+    }
     if (bagUnder(sx, sy)) return emptyBag();
     // A gnome (or the gardener): who he is, where from, what he does.
     const wk = walkerAt(sx, sy);
@@ -3723,7 +3749,7 @@
   // the button into «Точно?», the second does it. A tap anywhere else closes the menu and nothing happens.
   let holdObj = null;
   // Always there, by the Сборный пункт: neither bought, sold, razed nor moved (the task board — Vlad, 27.11.2026).
-  const CORE = ["armory", "order-board"];
+  const CORE = ["armory", "order-board", "market-tent"];
   const backPrice = (o) => Math.floor((KINDS[o.kind].price || 0) / 2);
   function pickUp(o) {
     pressAt = null;
@@ -3964,31 +3990,29 @@
   }
   while (state.quests.length < 3) state.quests.push(newQuest());
   // The tasks fold into one button, so they do not cover the beds; it glows when one is done.
-  $("#qbtn").onclick = () => toggleDockPopover("quests");
   function renderQuests() {
-    const done = state.quests.filter((q) => q.done).length;
-    $("#qcount").textContent = done ? `✓${done}` : `${state.quests.length}`;
-    $("#qbtn").classList.toggle("ready", done > 0);
-    $("#quests").innerHTML = state.quests
-      .map(
-        (q, i) =>
-          `<li class="${q.done ? "done" : ""}" data-q="${i}">${faceImg(q.crop)}<span>${q.what === "sow" ? "Посадить" : "Собрать"} ${CROPS[q.crop].name.toLowerCase()}: ${q.have}/${q.need}</span><small>${q.done ? "Забрать " : ""}+${q.gold}</small></li>`,
-      )
-      .join("");
-    $("#quests")
-      .querySelectorAll("li.done")
-      .forEach(
-        (li) =>
-          (li.onclick = () => {
-            const q = state.quests[+li.dataset.q];
-            state.gold += q.gold;
-            state.quests[+li.dataset.q] = newQuest();
-            window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred?.("success");
-            say(`Задание выполнено: +${q.gold} золота`);
-            save();
-            renderQuests();
-          }),
-      );
+    const list = $("#quests");
+    if (!list) return;
+    list.innerHTML = state.quests.map((q, i) => {
+      let verb = "Собрать";
+      if (q.what === "sow") verb = "Посадить";
+      let reward = `<small>+${q.gold}</small>`;
+      if (q.done) reward = `<button class="quest-claim" type="button" data-q="${i}">Забрать +${q.gold}</button>`;
+      return `<li>${faceImg(q.crop)}<span>${verb} ${CROPS[q.crop].name.toLowerCase()}: ${q.have}/${q.need}</span>${reward}</li>`;
+    }).join("");
+    list.querySelectorAll(".quest-claim").forEach((button) => {
+      button.onclick = () => {
+        const i = Number(button.dataset.q);
+        const q = state.quests[i];
+        if (!q?.done) return;
+        state.gold += q.gold;
+        state.quests[i] = newQuest();
+        window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred?.("success");
+        say(`Задание выполнено: +${q.gold} золота`);
+        save();
+        renderQuests();
+      };
+    });
   }
   // The army: every fighter in the barracks; a squad of six can go to battle. A tap on it opens the barracks.
   $(".army").onclick = () => open(barracksCard);
@@ -4016,12 +4040,6 @@
       count.textContent = total;
       count.parentElement.setAttribute("aria-label", `Сборный пункт, бойцов: ${total}`);
     }
-    for (const k of ["yield", "grow"]) {
-      const el = $(`#ferts [data-fert="${k}"]`),
-        c = `×${state.items[k] || 0}`;
-      if (el.lastChild.textContent !== c) el.lastChild.textContent = c;
-      el.classList.toggle("none", !(state.items[k] > 0));
-    }
     $("#fight").classList.toggle("ready", n >= 6);
   }
   // With fewer than six in the barn there is no squad: the battle is not opened.
@@ -4039,6 +4057,9 @@
     openedAt = performance.now();
     panel = fn;
     $("#sheet").hidden = false;
+    selectFertilizer(null);
+    closeFertilizerPicker();
+    setDockExpanded(false);
     hideMenu();
     fn();
   }
@@ -4269,7 +4290,7 @@
             ? Object.entries(FERTS)
         .map(
           ([k, f]) =>
-            `<div class="row"><i class="emo">${f.emoji}</i><div class="what"><b>${f.name}</b><small>${k === "yield" ? "одна порция на грядку: урожай больше (прибавка — на карточке семени)" : "одна порция на грядку: растёт вдвое быстрее"} · у вас ${state.items[k] || 0}</small></div>
+            `<div class="row"><i class="emo">${f.emoji}</i><div class="what"><b>${f.name}</b><small>${fertilizerEffect(f)} · у вас ${state.items[k] || 0}</small></div>
         <button class="buy" data-do="fert" data-arg="${k}" ${state.gold < f.price ? "disabled" : ""}>${goldTag(f.price)}</button></div>`,
         )
         .join("")
@@ -4442,10 +4463,12 @@
             },
         )
         .join("")}
+      <h4>Задания за золото</h4><ul class="quests" id="quests"></ul>
       <h4>Заказы жителей</h4><p><small>Отдайте бойцов из Сборного пункта — получите золото. Брать заказы не обязательно.</small></p>
       <div class="board">${state.orders.map(note).join("")}</div>
       <p class="otime">Новое объявление через <b id="otimer">${clock(Math.max(0, state.nextOrder - state.time))}</b></p>`,
     );
+    renderQuests();
   }
 
   // ---------- The laboratory ----------
@@ -4937,6 +4960,8 @@
     $("#drawerTab").setAttribute("aria-expanded", String(open && mode === "build"));
     if (open) {
       catalogOpener = opener;
+      selectFertilizer(null);
+      closeFertilizerPicker();
       setDockExpanded(false);
       hideMenu();
       $("#drawerTitle").textContent = "Постройки";
@@ -4956,17 +4981,13 @@
     if (event.key !== "Escape") return;
     if (ghost?.catalog) cancelCatalogPlacement();
     else if (!$("#drawer").hidden) toggleDrawer(false);
+    else if (!fertilizerPicker.hidden) closeFertilizerPicker(true);
+    else if (selectedFertilizer) selectFertilizer(null);
     else if ($("#sheet").hidden && !$("#dockDetails").hidden) {
       setDockExpanded(false);
       $("#dockToggle").focus({ preventScroll: true });
     }
   });
-  $("#bazaarBtn").onclick = () => {
-    setDockExpanded(false);
-    aboutKind = null;
-    open(() => bazaarCard());
-  };
-
   function aimCatalogPlacement(sx, sy) {
     const [x, y] = toWorld(sx, sy);
     ghost.awaitPosition = false;
@@ -5240,66 +5261,84 @@
     $("#place").hidden = true;
   }
 
-  // ---------- Fertilizers: dragged from the bottom panel onto a growing bed ----------
-  // A finger on a fertilizer takes one; carried over the field it lights the bed under it green (it takes it) or red;
-  // let go over a green one — it is given. With none left a tap opens the Bazaar at the fertilizers.
-  let fertDrag = null;
-  const fertGhost = document.createElement("div");
-  fertGhost.className = "fghost";
-  fertGhost.hidden = true;
-  document.body.append(fertGhost);
-  $("#ferts").addEventListener("pointerdown", (e) => {
-    const btn = e.target.closest("[data-fert]");
-    if (!btn) return;
-    e.preventDefault();
-    const kind = btn.dataset.fert;
-    if (!(state.items[kind] > 0)) return open(() => bazaarCard("fert")), say(`Нет: ${FERTS[kind].name.toLowerCase()}. Купите на Базаре.`);
-    hideMenu();
-    fertDrag = { kind, id: e.pointerId, x0: e.clientX, y0: e.clientY, bed: null };
-    fertGhost.textContent = FERTS[kind].emoji;
-  });
-  addEventListener("pointermove", (e) => {
-    if (!fertDrag || e.pointerId !== fertDrag.id) return;
-    fertGhost.hidden = false;
-    fertGhost.style.left = e.clientX + "px";
-    fertGhost.style.top = e.clientY + "px";
-    const r = canvas.getBoundingClientRect();
-    fertDrag.bed = bedUnder(e.clientX - r.left, e.clientY - r.top) || null;
-  });
-  const fertUp = (e, cancelled) => {
-    if (!fertDrag || e.pointerId !== fertDrag.id) return;
-    const { kind, bed, x0, y0 } = fertDrag;
-    fertDrag = null;
-    fertGhost.hidden = true;
-    if (cancelled) return;
-    if (!bed) return Math.hypot(e.clientX - x0, e.clientY - y0) < 10 && say(`${FERTS[kind].name}: перетащите на растущую грядку.`);
-    if (!canFert(bed, kind)) return say(!bed.crop || ripe(bed) ? "Удобрение — только на растущую грядку." : "Эта грядка уже удобрена так.");
-    fertilize(bed, kind);
-    window.Telegram?.WebApp?.HapticFeedback?.impactOccurred?.("medium");
-    floaters.push({ b: bed, text: FERTS[kind].emoji, t0: performance.now() });
-    save();
-    say(kind === "yield" ? `Удобрено: урожай +${bed.boost}.` : "Удобрено: растёт вдвое быстрее.");
-  };
-  addEventListener("pointerup", (e) => fertUp(e, false));
-  addEventListener("pointercancel", (e) => fertUp(e, true));
+  let selectedFertilizer = null;
+  const fertilizerPicker = $("#gardenFertPicker");
+  const fertilizerList = $("#gardenFertItems");
+  const fertilizerTabs = $("#ferts").querySelectorAll("[data-category]");
+  let fertilizerOpener = null;
 
-  // ---------- The garden dock ----------
-  function toggleDockPopover(name) {
-    for (const [id, button] of [["quests", "qbtn"], ["moreMenu", "moreBtn"]]) {
-      const popover = $("#" + id);
-      const open = name === id && popover.hidden;
-      popover.hidden = !open;
-      $("#" + button).setAttribute("aria-expanded", String(open));
-    }
-    $("#respop")?.remove();
+  function selectFertilizer(kind) {
+    selectedFertilizer = kind;
+    for (const tab of fertilizerTabs) tab.classList.toggle("is-selected", FERTS[kind]?.category === tab.dataset.category);
   }
+  function closeFertilizerPicker(restoreFocus = false) {
+    if (!fertilizerOpener) return;
+    fertilizerPicker.hidden = true;
+    fertilizerOpener.setAttribute("aria-expanded", "false");
+    if (restoreFocus) fertilizerOpener.focus({ preventScroll: true });
+    fertilizerOpener = null;
+  }
+  function openFertilizerPicker(tab) {
+    if (fertilizerOpener === tab) return closeFertilizerPicker(true);
+    closeFertilizerPicker();
+    selectFertilizer(null);
+    hideMenu();
+    setDockExpanded(false);
+    fertilizerOpener = tab;
+    $("#gardenFertTitle").textContent = tab.title;
+    fertilizerList.replaceChildren();
+    for (const [kind, item] of Object.entries(FERTS)) {
+      if (item.category !== tab.dataset.category) continue;
+      const row = document.createElement("li");
+      const button = document.createElement("button");
+      const count = state.items[kind] || 0;
+      button.type = "button";
+      button.className = "garden-item";
+      button.disabled = count < 1;
+      button.innerHTML = `<span>${item.name}</span><b>×${count}</b><small>${fertilizerEffect(item)}</small>`;
+      button.onclick = () => {
+        if (!(state.items[kind] > 0)) return;
+        selectFertilizer(kind);
+        closeFertilizerPicker(true);
+        say("Нажмите на растущую грядку.");
+      };
+      row.appendChild(button);
+      fertilizerList.appendChild(row);
+    }
+    fertilizerPicker.hidden = false;
+    tab.setAttribute("aria-expanded", "true");
+  }
+  for (const tab of fertilizerTabs) tab.onclick = () => openFertilizerPicker(tab);
+  $("#gardenFertBuy").onclick = () => open(() => bazaarCard("fert"));
+  addEventListener("pointerdown", (event) => {
+    if (fertilizerOpener && !event.target.closest("#gardenFertPicker, #ferts")) closeFertilizerPicker();
+  });
+  function applyGardenFertilizer(bed, kind) {
+    if (!bed?.crop || ripe(bed) || withered(bed)) {
+      say("Выберите растущую грядку.");
+      return false;
+    }
+    if (!canFert(bed, kind)) {
+      say("На этой грядке уже применён предмет этого типа.");
+      return false;
+    }
+    if (!fertilize(bed, kind)) return false;
+    const item = FERTS[kind];
+    window.Telegram?.WebApp?.HapticFeedback?.impactOccurred?.("medium");
+    floaters.push({ b: bed, text: item.emoji, t0: performance.now() });
+    save();
+    if (item.category === "yield") say(`Удобрено: урожай +${bed.boost}.`);
+    else say(`Ускорение роста ×${item.growthFactor}.`);
+    return true;
+  }
+
+  // ---------- Garden controls ----------
   function setDockExpanded(expanded) {
     $("#dockDetails").hidden = !expanded;
     $("#dockToggle").setAttribute("aria-expanded", String(expanded));
-    if (!expanded) toggleDockPopover();
+    if (expanded) showResourceTotals();
   }
   $("#dockToggle").onclick = () => setDockExpanded($("#dockDetails").hidden);
-  $("#moreBtn").onclick = () => toggleDockPopover("moreMenu");
   // The phone's dead zones and Telegram's buttons, as the site's page measured them (it keeps no frame padding for
   // the garden): the controls stand inside them, the field goes under them.
   function safeZones() {
@@ -5337,7 +5376,11 @@
   $("#reset").onclick = () => {
     if (!confirm("Начать огород заново? Всё будет удалено.")) return;
     state = fresh();
+    mend();
+    selectFertilizer(null);
+    closeFertilizerPicker();
     placeOrderBoard();
+    placeBazaar();
     while (state.quests.length < 3) state.quests.push(newQuest());
     for (const w of walkers) Object.assign(w, { x: w.home[0], y: w.home[1], jobs: [], doing: null, aim: null, path: [], rest: 0 });
     tool = null;
@@ -5415,31 +5458,21 @@
   let lastFrame = performance.now();
   // Text and widths of the top bar are written only when they change (a write each frame costs layout).
   const shown = {};
-  // The resources' numbers and what to build when short: a small box over the row, closed by a tap anywhere.
-  const RES_HINT = {
-    energy: ["⚡ Энергия", "поставьте ветряк, солнечную станцию или биогаз"],
-    water: ["💧 Вода", "поставьте колодец или улучшите его до насоса и башни"],
-    fert: ["♻️ Плодородие", "поставьте компостную яму или улучшите её"],
-    pollen: ["🐝 Опыление", "поставьте улей или улучшите его до пасеки"],
-  };
-  function toggleResPop() {
-    if ($("#respop")) return $("#respop").remove();
-    const r = resources(),
-      box = document.createElement("div");
-    box.id = "respop";
-    box.className = "dock-popover respop";
-    box.innerHTML =
-      `<div><small>даётся / нужно</small></div>` +
-      Object.entries(RES_HINT)
-        .filter(([k]) => r[k].made || r[k].used)
-        .map(([k, [name, hint]]) => `<div class="${r[k].made < r[k].used ? "bad" : ""}">${name}: <b>${r[k].made} / ${r[k].used}</b>${r[k].made < r[k].used ? ` — не хватает: ${hint}` : ""}</div>`)
-        .join("");
-    $("#moreMenu").appendChild(box);
+  const RESOURCE_LABELS = { water: "💧 Вода", fert: "🌿 Плодородие", energy: "⚡ Энергия", pollen: "🐝 Опыление" };
+  function showResourceTotals() {
+    const res = resources();
+    const markup = Object.entries(RESOURCE_LABELS).map(([key, label]) => {
+      const { made, used } = res[key];
+      if ((key === "energy" || key === "pollen") && !made && !used) return "";
+      let shortage = "";
+      if (made < used) shortage = ' class="short"';
+      return `<div${shortage}><dt>${label}</dt><dd>${made}/${used}</dd></div>`;
+    }).join("");
+    const totals = $("#resourceTotals");
+    if (totals.innerHTML !== markup) totals.innerHTML = markup;
   }
-  addEventListener("pointerdown", (e) => {
-    if ($("#dockDetails").hidden) return;
-    if (!e.target.closest("#gardenHudLeft")) setDockExpanded(false);
-    if ($("#respop") && !e.target.closest("#respop, .res")) $("#respop").remove();
+  addEventListener("pointerdown", (event) => {
+    if (!$("#dockDetails").hidden && !event.target.closest("#gardenHudLeft")) setDockExpanded(false);
   });
   function showTop(el, prop, value) {
     const key = el + prop;
@@ -5476,31 +5509,7 @@
     if (now - (frame.resAt || 0) > 500) {
       frame.resAt = now;
       showTop("#ripeHarvest", "text", String(readyHarvests()));
-      const res = resources();
-      for (const [key, mark] of [["energy", "⚡"], ["water", "💧"], ["fert", "♻️"], ["pollen", "🐝"]]) {
-        const v = res[key],
-          id = `res-${key}`;
-        if (!(v.made || v.used) || (key === "pollen" && !v.made)) {
-          $(`#${id}`)?.remove();
-          continue;
-        }
-        if (!$(`#${id}`)) {
-          const c = document.createElement("button");
-          c.id = id;
-          c.type = "button";
-          c.className = "chip res";
-          c.innerHTML = `${mark}<span class="n"></span>`;
-          c.onclick = (e) => (e.stopPropagation(), toggleResPop());
-          $("#ferts").prepend(c);
-        }
-        const c = $(`#${id}`),
-          txt = `${v.made}/${v.used}`;
-        if (c.querySelector(".n").textContent !== txt) {
-          c.querySelector(".n").textContent = txt;
-          c.setAttribute("aria-label", `${RES_HINT[key][0]}: ${v.made} из ${v.used}`);
-        }
-        c.classList.toggle("short", v.made < v.used);
-      }
+      if (!$("#dockDetails").hidden) showResourceTotals();
     }
     showTop("#gchip", "text", `🌾 ${Math.floor(state.glory.total)} · ${titleOf(G_TITLES, state.glory.total)}`);
     $("#speed").classList.toggle("on", state.speed !== 1);
@@ -5570,7 +5579,9 @@
       }
     }
   }
-  if (placeOrderBoard()) save();
+  const boardPlaced = placeOrderBoard();
+  const marketPlaced = placeBazaar();
+  if (boardPlaced || marketPlaced) save();
   tick();
   fit();
   clampCam();
