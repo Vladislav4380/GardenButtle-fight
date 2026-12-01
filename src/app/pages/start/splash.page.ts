@@ -2,16 +2,10 @@ import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { loadProfile } from '../../data/player';
 
-// The splash, as in the first version of the game (its splash.page.html / .scss): the picture as tall as the screen,
-// at the top, a warm glow and darkening below, a green striped loading bar, a big percent and «Подготавливаем
-// грядки…» with the garden mark. The only change: the picture's English logo is covered by a wooden board with the
-// game's name (the board is placed in the picture's own measure, so it covers the logo on any screen).
+// The original startup illustration includes the Garden Battle logo.
 @Component({
   standalone: true,
   template: `<div class="splash-page">
-    <div class="gb-art">
-      <div class="logo-board"><b>Овощные войны</b><small>Расти · Сражайся · Побеждай</small></div>
-    </div>
     <div class="splash-overlay"></div>
     <div class="splash-content">
       <div class="loading-block">

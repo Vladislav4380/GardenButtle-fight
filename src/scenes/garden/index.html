@@ -44,7 +44,6 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 .brow{flex-wrap:wrap}.brow .what{min-width:140px}.basket{position:relative;display:block;height:18px;margin-top:4px;border-radius:9px;background:#0b1710;box-shadow:inset 0 0 0 1px #8a6a2a88;overflow:hidden;font-style:normal}.basket>i{position:absolute;inset:0 auto 0 0;background:linear-gradient(#9bd96b,#4f9a2a)}.basket em{position:relative;display:block;text-align:center;font:800 12px/18px system-ui;font-style:normal;color:#fff}
 .bbtns{display:flex;gap:6px}.gseeds{flex-wrap:wrap}.gseeds .buy{min-width:44px;height:44px;padding:2px 4px;display:flex;align-items:center;gap:2px}.gseeds .buy .face{width:28px;height:28px}.gseeds .buy small{font:800 12px system-ui}.bbtns .buy{min-width:52px;height:40px}.back.mini{width:auto;min-width:40px;height:40px;padding:0 10px;margin:0}
 .army{cursor:pointer}
-.keeper{display:flex;gap:12px;align-items:flex-start}.keeper>img{width:96px;height:auto;border-radius:14px;flex:none}.keeper h3{font-size:20px}
 .board{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px;padding:16px 12px;border-radius:14px;border:3px solid #b07a3a;box-shadow:inset 0 0 0 2px #3b1f0c,inset 0 0 0 4px #e0b06a55,0 4px 10px #0008;background:repeating-linear-gradient(90deg,#00000014 0 2px,transparent 2px 46px),linear-gradient(#8a5a2e,#6b4220 50%,#5a3518)}
 .note{position:relative;display:flex;flex-direction:column;gap:2px;padding:16px 10px 10px;border-radius:3px;background:linear-gradient(#f6e7c4,#e8d3a4);color:#3a2410;box-shadow:0 3px 6px #0007;transform:rotate(var(--tilt))}
 .note .pin{position:absolute;top:5px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#e9e3d0,#8a7a5a 55%,#3a3020);box-shadow:0 2px 2px #0006}
@@ -243,8 +242,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 .garden-rating span:last-child {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f1d395;font-weight:700}
 .garden-rating:focus-visible {outline:2px solid #e9b87d;outline-offset:1px}
 .garden-signs {position:absolute;inset:0;z-index:3;pointer-events:none;clip-path:inset(var(--st,0px) var(--sr,0px) var(--sb,0px) var(--sl,0px))}
-.garden-sign {position:absolute;transform:translate(-50%,-50%) scale(var(--garden-sign-scale,1));min-height:26px;padding:0 5px;justify-content:center;color:#ffecc1;font:800 13px/1.05 var(--garden-serif);white-space:nowrap}
-.garden-sign[data-landmark="order-board"] {transform:translate(-50%,-88%) scale(var(--garden-sign-scale,1));transform-origin:center 88%;width:96px;min-height:29px;white-space:normal;text-align:center;font-size:12px}
+.garden-sign {position:absolute;transform:translate(-50%,-50%) scale(var(--garden-sign-scale,1));width:146px;min-height:26px;padding:0 5px;justify-content:center;color:#ffecc1;font:800 13px/1.05 Georgia,serif;white-space:nowrap}
+.garden-sign[data-landmark="order-board"] {transform:translate(-50%,-88%) scale(var(--garden-sign-scale,1));transform-origin:center 88%}
 .garden-status-line {display:flex;align-items:center;gap:8px;min-width:0;min-height:32px;padding:1px 6px;white-space:nowrap}
 .garden-status-line .garden-metric + .garden-metric {padding-left:7px;border-left:1px solid #c29552}
 .garden-metric {display:flex;align-items:center;gap:3px;white-space:nowrap}
@@ -304,6 +303,32 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 .sheet .card{max-height:calc(100% - var(--st,0px) - 8px)}
 .sheet{padding:0 var(--sr,0px) 0 var(--sl,0px)}
 @media (orientation:landscape){.sheet{align-items:center}.card{width:min(640px,92%);border-radius:20px;max-height:calc(100% - var(--st,0px) - var(--sb,0px) - 16px)}}
+.garden-tour {
+  box-sizing:border-box;position:fixed;inset:auto 0 calc(var(--sb,0px) + 14px);
+  width:min(410px,calc(100% - var(--sl,0px) - var(--sr,0px) - 28px));max-height:calc(100% - var(--st,0px) - var(--sb,0px) - 28px);
+  margin:0 auto;padding:6px;border:6px solid transparent;border-radius:16px;overflow:auto;
+  border-image:url('/assets/garden/garden-wood-frame.webp') 14 30 14 30 / 6px 11px stretch;
+  background:#402717 url('/assets/garden/garden-wood-grain.webp') center / 56px 24px repeat;
+  color:#ffecc1;box-shadow:0 5px 22px #000b;font-family:Georgia,"Noto Serif",serif;
+}
+.garden-tour::backdrop {background:#100a0450}
+.garden-tour-page {
+  display:grid;grid-template-columns:58px minmax(0,1fr);align-items:center;gap:9px;padding:10px 9px;
+  border:1px solid #b17b46;border-radius:8px;background:#efd394 url('/assets/garden/garden-parchment-grain.webp') repeat;color:#332117;
+}
+.garden-tour-avatar {display:block;width:100%;height:84px;object-fit:contain;filter:drop-shadow(0 2px 2px #4c260b72)}
+.garden-tour h2 {margin:0 0 5px;font-size:20px;line-height:1.1}
+.garden-tour p {margin:0;font-size:15px;line-height:1.32}
+.garden-tour-actions {display:flex;justify-content:space-between;gap:8px;padding:8px 0 0}
+.garden-tour-actions button {
+  min-height:40px;padding:0 12px;border:1px solid #b17b46;border-radius:8px;color:#fff0c4;background:#392416;
+  font:700 14px Georgia,"Noto Serif",serif;
+}
+.garden-tour-actions #gardenTourNext {min-width:100px;border-color:#ffeea6;color:#291607;background:linear-gradient(#ffe797,#dd9d37);box-shadow:inset 0 -2px #8f561a80}
+.garden-tour-actions button:focus-visible {outline:2px solid #fbe098;outline-offset:2px}
+@media (orientation:landscape) {
+  .garden-tour {inset:calc(var(--st,0px) + 12px) calc(var(--sr,0px) + 14px) calc(var(--sb,0px) + 12px) auto;width:min(355px,48%);margin:auto 0}
+}
 </style>
 <script>/* The height the browser really shows. */(function(){function f(){var v=window.visualViewport;document.documentElement.style.setProperty("--visible-h",Math.round(v?v.height:innerHeight)+"px")}f();addEventListener("resize",f);if(window.visualViewport)visualViewport.addEventListener("resize",f)})()</script>
 </head>
@@ -390,6 +415,19 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
     <div class="place" id="place" hidden></div>
   </footer>
   <section class="sheet" id="sheet" hidden></section>
+  <dialog class="garden-tour" id="gardenTour" aria-labelledby="gardenTourTitle" aria-describedby="gardenTourText">
+    <div class="garden-tour-page">
+      <img class="garden-tour-avatar" id="gardenTourAvatar" alt="">
+      <div>
+        <h2 id="gardenTourTitle" tabindex="-1"></h2>
+        <p id="gardenTourText"></p>
+      </div>
+    </div>
+    <div class="garden-tour-actions">
+      <button type="button" id="gardenTourSkip">Пропустить</button>
+      <button type="button" id="gardenTourNext">Дальше</button>
+    </div>
+  </dialog>
   <button class="garden-fert-token" id="gardenFertToken" type="button" aria-label="Убрать выбранный предмет" title="Нажмите, чтобы убрать, или перетащите на грядку" hidden><img id="gardenFertTokenArt" alt="" draggable="false"></button>
 </main>
 <script>

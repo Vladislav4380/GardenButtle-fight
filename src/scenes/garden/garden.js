@@ -1857,9 +1857,21 @@
     drawPuffs(now);
     drawFalcons(now);
     drawBees(now);
-    // Names appear on hover or when the tutorial points to the barracks.
+    if (gardenTour.open) {
+      const { object, x, y } = activeGardenTour[gardenTourStop];
+      if (object) drawObject(object, now, 1, "255,199,91");
+      else {
+        g.save();
+        g.strokeStyle = "#f8c86d";
+        g.lineWidth = 4;
+        g.beginPath();
+        g.ellipse(x, y, 105, 55, 0, 0, Math.PI * 2);
+        g.stroke();
+        g.restore();
+      }
+    }
+    // Names appear on hover.
     for (const o of state.objects) {
-      if (CORE.includes(o.kind)) continue;
       const named = o === nameOf.o && performance.now() < nameOf.until;
       if (!named || o === ghost?.moving || CORE.includes(o.kind)) continue;
       const t = KINDS[o.kind].name;
@@ -4199,11 +4211,11 @@
       })
       .join("");
   }
-  function show(html, closeLabel = "← Назад") {
+  function show(html) {
     if (aboutKind && ABOUT[aboutKind] && panel !== infoCard && !KINDS[aboutKind].slots) html = html.replace("</h3>", `</h3><p>${ABOUT[aboutKind][0]}</p>`);
     const box = $("#sheet"),
       scrolled = box.firstElementChild?.scrollTop || 0;
-    box.innerHTML = `<div class="card">${html}<div class="foot"><button class="back" data-do="close">${closeLabel}</button></div></div>`;
+    box.innerHTML = `<div class="card">${html}<div class="foot"><button class="back" data-do="close">← Назад</button></div></div>`;
     box.firstElementChild.scrollTop = scrolled;
     box.querySelectorAll("[data-do]").forEach((b) => (b.onclick = () => act(b.dataset.do, b.dataset.arg)));
   }
@@ -5544,6 +5556,8 @@
     hideMenu();
     renderQuests();
     renderDrawer();
+    fit();
+    startGardenTour();
   };
   let sayUntil = 0,
     sayText = "";
@@ -5553,6 +5567,99 @@
     sayUntil = performance.now() + Math.max(2500, text.length * 60);
   }
   // ---------- The keeper leads the newcomer ----------
+  const gardenTour = $("#gardenTour");
+  const gardenTourTitle = $("#gardenTourTitle");
+  const gardenTourNext = $("#gardenTourNext");
+  const gardenTourStops = [
+    { kind: "plot", x: BEDS_X, y: BEDS_Y, title: "Первые грядки",
+      text: "Я Хранитель. Начнём с грядок. Нажми кнопку с ростком «Посадить», выбери семена и укажи свободное место. Когда урожай созреет, нажми на корзинку." },
+    { kind: "armory", title: "Сборный пункт",
+      text: "Собранный урожай становится бойцами и отправляется сюда. Собери шестерых, чтобы выйти в бой." },
+    { kind: "order-board", title: "Доска объявлений",
+      text: "На доске есть задания уровня и заказы жителей. Открой её, чтобы узнать, что нужно сделать и какую награду можно получить." },
+    { kind: "market-tent", title: "Базар",
+      text: "Здесь можно купить семена, удобрения и ускорители роста, а также продать лишних бойцов." },
+    { kind: "crates-barrels", title: "Ящики",
+      text: "Нажми и подержи ящики. В меню можно выбрать «Передвинуть» и перетащить их на свободное место или выбрать «Продать» и подтвердить продажу." },
+  ];
+  let gardenTourCamera = null;
+  let activeGardenTour = [];
+  let gardenTourStop = 0;
+
+  function focusGardenTourStop() {
+    if (!gardenTour.open) return;
+    const { x, y, object } = activeGardenTour[gardenTourStop];
+    const landscape = W > H;
+    let viewX = W * .5;
+    let viewY = H * .32;
+    if (landscape) {
+      viewX = W * .28;
+      viewY = H * .51;
+    }
+    cam.zoom = Math.min(.82, Math.max(W * .68 / 570, H * .50 / 400));
+    let centerY = y;
+    if (object) {
+      const [, top, , height] = drawBox(object);
+      centerY = top + height * .5;
+    }
+    cam.x = x + (W / 2 - viewX) / cam.zoom;
+    cam.y = centerY + (H / 2 - viewY) / cam.zoom;
+    clampCam();
+  }
+
+  function showGardenTourStop() {
+    const { title, text } = activeGardenTour[gardenTourStop];
+    gardenTourTitle.textContent = title;
+    $("#gardenTourText").textContent = text;
+    gardenTourNext.textContent = "Дальше";
+    if (gardenTourStop === activeGardenTour.length - 1) gardenTourNext.textContent = "Посадить";
+    if (!gardenTour.open) gardenTour.showModal();
+    focusGardenTourStop();
+    gardenTourTitle.focus({ preventScroll: true });
+  }
+
+  function startGardenTour() {
+    if (gardenTour.open) return;
+    activeGardenTour = gardenTourStops.flatMap((step) => {
+      if (step.kind === "plot") return [step];
+      const object = state.objects.find((entry) => entry.kind === step.kind);
+      if (!object) return [];
+      return [{ ...step, object, x: object.x, y: object.y }];
+    });
+    const portraits = { young_gardener: "young-gardener", forest_druid: "forest-druid", harvest_guardian: "harvest-guardian", season_traveler: "season-traveler" };
+    let player = null;
+    try {
+      player = JSON.parse(localStorage.getItem("player-v1"));
+    } catch {}
+    const portrait = portraits[player?.keeper] || "young-gardener";
+    $("#gardenTourAvatar").src = `/assets/ui/avatars/${portrait}-preview.webp`;
+    gardenTourCamera = { ...cam };
+    gardenTourStop = 0;
+    showGardenTourStop();
+  }
+
+  function finishGardenTour(plant = false) {
+    gardenTour.close();
+    Object.assign(cam, gardenTourCamera);
+    clampCam();
+    gardenTourCamera = null;
+    state.gardenTourSeen = true;
+    save();
+    const plantTab = $("#plantTab");
+    if (plant) toggleDrawer(true, "plant", plantTab);
+    else plantTab.focus({ preventScroll: true });
+  }
+
+  $("#gardenTourSkip").onclick = () => finishGardenTour();
+  gardenTourNext.onclick = () => {
+    if (gardenTourStop === activeGardenTour.length - 1) return finishGardenTour(true);
+    gardenTourStop++;
+    showGardenTourStop();
+  };
+  gardenTour.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    finishGardenTour();
+  });
   // tut: 1 sow the six seeds · 2 wait for them · 3 gather · 4 into the barracks · 5 to battle · 0 done.
   function stepTut() {
     if (!state.tut) return;
@@ -5729,7 +5836,10 @@
     // For tests from the console.
     debug: { get ghost() { return ghost; }, draw, walkers, animalGrid, drawBox, swarms, pic, fits, dogs, hens, ducks, falcons, clearAt, spawnPest, spawnWeed, water, hitPest, pestOn, beds, fertilize, labCard: () => open(labCard) },
   };
-  addEventListener("resize", resize);
+  addEventListener("resize", () => {
+    resize();
+    focusGardenTourStop();
+  });
   // The system's own long-press menus (Copy / Paste, the picture menu) would come up over the game's.
   document.addEventListener("contextmenu", (e) => e.preventDefault());
   document.addEventListener("selectstart", (e) => e.preventDefault());
@@ -5775,24 +5885,8 @@
   fit();
   clampCam();
   renderQuests();
-  if (state.tut === 1 && !state.welcomeSeen) {
-    state.welcomeSeen = true;
-    save();
-    const KEEPER = { young_gardener: "young-gardener", forest_druid: "forest-druid", harvest_guardian: "harvest-guardian", season_traveler: "season-traveler" };
-    let p = null;
-    try {
-      p = JSON.parse(localStorage.getItem("player-v1"));
-    } catch {}
-    const face = KEEPER[p?.keeper] || "young-gardener";
-    open(() =>
-      show(
-        `<div class="keeper"><img src="/assets/ui/avatars/${face}-preview.webp" alt=""><div><h3>Добро пожаловать в огород${p?.name ? `, ${p.name}` : ""}!</h3>
-        <p>В сундуке есть семена шести овощей. Нажми «Посадить», выбери семена и укажи место на карте.</p>
-        <p>Когда урожай созреет, нажми на корзинку у грядки. Бойцы сразу отправятся в Сборный пункт.</p></div></div>`,
-        "Начать",
-      ),
-    );
-  } else if (awaySummary) {
+  if (state.tut === 1 && !state.gardenTourSeen) startGardenTour();
+  else if (awaySummary) {
     const a = awaySummary,
       hours = a.away >= 60 ? `${Math.floor(a.away / 60)} ч ${Math.round(a.away % 60)} мин` : `${Math.round(a.away)} мин`,
       line = (n, text) => (n ? `<li>${text}</li>` : "");
