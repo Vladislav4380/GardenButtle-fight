@@ -141,7 +141,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 .app>.stage{position:absolute;inset:0}
 /* The dock: one wooden bar with the two everyday actions, each named under its picture, and the battle medallion,
    the one bold thing on the screen, standing out of the bar. */
-.dock .bottom{position:absolute;inset:auto var(--sr,0px) calc(var(--sb,0px) + 10px) var(--sl,0px);z-index:4;display:flex;justify-content:center;padding:0 8px;pointer-events:none}
+.dock .bottom{position:absolute;inset:auto var(--sr,0px) calc(var(--sb,0px) + 10px) var(--sl,0px);z-index:4;display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 8px;pointer-events:none}
 .dock .bottom[hidden],.dock .moremenu[hidden]{display:none}
 .dock-primary{position:relative;display:flex;align-items:flex-end;gap:10px;padding:8px 14px 7px;border:2px solid #b8894a;border-radius:24px;background:linear-gradient(#5e3d1f,#3c2613 70%,#33200f);box-shadow:inset 0 2px 0 #ffe2a022,inset 0 -3px 0 #0006,0 0 0 1px #2a170a,0 6px 14px #0009;pointer-events:auto}
 .dock-btn{display:flex;flex-direction:column;align-items:center;gap:1px;width:76px;padding:0;border:0;background:none;color:#ffe7ad;font:800 13px/1.15 system-ui;text-shadow:0 1px 0 #000b;cursor:pointer;touch-action:manipulation}
@@ -161,21 +161,22 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 .dock-folded .dock-primary{padding:0;border-radius:14px}
 .dock-folded .dock-primary>:not(.dock-toggle){display:none}
 .dock-folded .dock-toggle{display:block;width:52px;height:40px;border:0;background:none;color:#ffe7ad;font:900 20px system-ui;cursor:pointer}
-.dock:has(.dock-folded) .dock-details{display:none}
+.dock-folded .dock-details{display:none}
 @media (max-width:340px){.dock-primary{gap:6px;padding-inline:10px}.dock-btn,.dock-btn img{width:68px}.dock-btn img{height:50px}}
-/* The resources stand in a line at the top, always in sight: the level, the gold and the fighters on the left;
-   the tasks, the bazaar and the rest on the right. */
-.dock-details{position:absolute;z-index:4;top:calc(var(--st,0px) + 8px);left:calc(var(--sl,0px) + 8px);right:calc(var(--sr,0px) + 8px);pointer-events:none}
-.dock-summary{display:flex;align-items:center;gap:5px}
-.dock-summary .chip{height:36px;min-height:36px;padding:0 9px;border:1px solid #b8894a;border-radius:18px;background:linear-gradient(#3e2914f0,#24170bf0);box-shadow:inset 0 1px 0 #ffe2a01f,0 3px 8px #0007;font-size:15px;pointer-events:auto}
-.dock-summary .chip.lvl{order:-3;padding-left:3px;gap:6px}.dock-summary .chip.gold{order:-2;padding-left:4px}.dock-summary .chip.army{order:-1;padding-left:5px}
+/* The resources stand in one strip right above the dock, always in sight. Not at the top: there the phone's clock,
+   Wi-Fi and camera and Telegram's Close and ⌄ ⋯ buttons sit over the page. Level, gold and fighters on the left,
+   the bazaar, the tasks and the rest on the right. */
+.dock-details{position:relative;width:min(100%,370px);pointer-events:auto}
+.dock-summary{display:flex;align-items:center;gap:2px;padding:2px 4px;border:1px solid #b8894a;border-radius:20px;background:linear-gradient(#3e2914f2,#24170bf2);box-shadow:inset 0 1px 0 #ffe2a01f,0 3px 8px #0007}
+.dock-summary .chip{height:36px;min-height:36px;padding:0 6px;font-size:15px}
+.dock-summary .chip.lvl{order:-3;padding-left:2px;gap:5px}.dock-summary .chip.gold{order:-2;padding-left:2px}.dock-summary .chip.army{order:-1;padding-left:2px}
 .dock-summary .chip.bazaar{margin-left:auto}
-.dock-summary .chip.bazaar,.dock-summary .chip.qbtn,.dock-summary .chip.more{width:36px;min-width:36px;padding:0}
+.dock-summary .chip.bazaar,.dock-summary .chip.more{width:36px;min-width:36px;padding:0}
 .dock-summary .chip.gold img{width:26px;height:26px}.dock-summary #gold{max-width:7ch;overflow:hidden;text-overflow:ellipsis}
-.dock-summary .chip.lvl b{width:28px;height:28px;font-size:14px}.dock-summary .chip.lvl i{width:38px;height:7px}
+.dock-summary .chip.lvl b{width:28px;height:28px;font-size:14px}.dock-summary .chip.lvl i{width:34px;height:7px}
 .dock-summary .army img{width:28px;height:26px}.dock-summary #army{font-variant-numeric:tabular-nums}
 .dock-summary .chip.more{font-size:20px;line-height:1}
-@media (max-width:370px){.dock-summary{gap:3px}.dock-summary .chip{padding:0 6px;font-size:14px}.dock-summary .chip.lvl i{width:22px}}
+@media (max-width:360px){.dock-summary .chip{padding:0 4px;font-size:14px}.dock-summary .chip.lvl i{width:20px}}
 @media (max-width:330px){.dock-summary .chip.lvl i{display:none}}
 .chip{display:inline-flex;align-items:center;justify-content:center;gap:3px;min-height:36px;padding:0 6px;border-radius:13px;border:1px solid transparent;background:transparent;color:#ffe9a8;font:800 13px system-ui;text-decoration:none;white-space:nowrap}
 button.chip{cursor:pointer}.chip:focus-visible,.dock-toggle:focus-visible,.fight:focus-visible{outline:2px solid #fff0a6;outline-offset:2px}
@@ -185,7 +186,7 @@ button.chip{cursor:pointer}.chip:focus-visible,.dock-toggle:focus-visible,.fight
 .chip.bazaar,.chip.home,.chip.more{min-width:34px;padding:0 3px}.chip.more{font-size:20px}
 .chip.gchip{max-width:115px;min-width:0;overflow:hidden;text-overflow:ellipsis;display:block;font-size:11px}
 .chip.qbtn.ready{background:#2f5a1c;border-color:#9bd96b}.chip.qbtn img{width:18px;height:18px}
-.dock-popover{position:absolute;top:calc(100% + 6px);right:0;width:max-content;max-width:100%;pointer-events:auto}
+.dock-popover{position:absolute;bottom:calc(100% + 6px);right:0;width:max-content;max-width:100%;pointer-events:auto}
 .dock-popover.quests{width:min(100%,320px);max-height:24dvh;overflow:auto;touch-action:pan-y}
 .moremenu{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:3px;padding:3px 5px;border:1px solid #a16d39;border-radius:14px;background:#261a11ed}
 .ferts{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px}
@@ -198,8 +199,9 @@ button.chip{cursor:pointer}.chip:focus-visible,.dock-toggle:focus-visible,.fight
 .respop b{color:#fff}.respop .bad{color:#ff8a7a}
 .stage .hint.keeper{display:flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;border:1px solid #b8894a;border-radius:16px 16px 16px 4px;background:linear-gradient(#3e2914f2,#24170bf2);color:#ffeccb;text-align:left;box-shadow:0 4px 12px #0008}
 .stage .hint.keeper::before{content:"";flex:none;width:40px;height:40px;border-radius:50%;border:2px solid #d9aa5a;background:#4a3a1c var(--face) center 18%/cover}
-.stage .hint{top:calc(var(--st,0px) + 54px);max-width:calc(100% - var(--sl,0px) - var(--sr,0px) - 32px)}
-@media (orientation:landscape) and (max-height:440px){.dock .bottom{bottom:calc(var(--sb,0px) + 5px)}}
+.stage .hint{top:calc(var(--st,0px) + 10px);max-width:calc(100% - var(--sl,0px) - var(--sr,0px) - 32px)}
+/* Sideways the height is short: the resource strip stands beside the dock, not above it. */
+@media (orientation:landscape) and (max-height:440px){.dock .bottom{bottom:calc(var(--sb,0px) + 5px);flex-direction:row;justify-content:center;align-items:flex-end;gap:10px}.dock-details{width:auto;flex:0 1 370px;margin-bottom:6px}}
 .dock .place{position:absolute;left:calc(var(--sl,0px) + 8px);right:calc(var(--sr,0px) + 8px);bottom:calc(var(--sb,0px) + 8px);z-index:4;padding:8px;border-radius:16px;background:#1a130be6}
 .sheet .card{max-height:calc(100% - var(--st,0px) - 8px)}
 .sheet{padding:0 var(--sr,0px) 0 var(--sl,0px)}
@@ -227,7 +229,8 @@ button.chip{cursor:pointer}.chip:focus-visible,.dock-toggle:focus-visible,.fight
     </aside>
   </section>
   <footer class="dock">
-    <div class="dock-details" id="dockDetails">
+    <div class="bottom" id="bottom">
+      <div class="dock-details" id="dockDetails">
         <div class="dock-summary">
           <button class="chip bazaar" id="bazaarBtn" type="button" aria-label="Базар"><img src="/assets/ui/hud/hud-shop.png" alt=""></button>
           <button class="chip qbtn" id="qbtn" type="button" aria-label="Задания" aria-controls="quests" aria-expanded="false"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiBjbGFzcz0iaW9uaWNvbiI+PHBhdGggZD0iTTQxNiAyMjEuMjVWNDE2YTQ4IDQ4IDAgMCAxLTQ4IDQ4SDE0NGE0OCA0OCAwIDAgMS00OC00OFY5NmE0OCA0OCAwIDAgMSA0OC00OGg5OC43NWEzMiAzMiAwIDAgMSAyMi42MiA5LjM3bDE0MS4yNiAxNDEuMjZhMzIgMzIgMCAwIDEgOS4zNyAyMi42MloiIGZpbGw9Im5vbmUiIHN0cm9rZT0iY3VycmVudENvbG9yIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjMycHgiLz48cGF0aCBkPSJNMjU2IDU2djEyMGEzMiAzMiAwIDAgMCAzMiAzMmgxMjBNMTc2IDI4OGgxNjBNMTc2IDM2OGgxNjAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iY3VycmVudENvbG9yIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMzJweCIvPjwvc3ZnPg==" alt=""><b id="qcount">3</b></button>
@@ -249,7 +252,6 @@ button.chip{cursor:pointer}.chip:focus-visible,.dock-toggle:focus-visible,.fight
           <button class="chip" id="dockHide" type="button">Скрыть панель</button>
         </div>
       </div>
-    <div class="bottom" id="bottom">
       <nav class="dock-primary" aria-label="Действия в огороде">
         <button class="dock-btn" id="plantTab" aria-controls="drawer" aria-expanded="false" type="button"><img src="/assets/garden/dock/plant.webp" alt=""><span>Посадить</span></button>
         <button class="dock-btn" id="drawerTab" aria-controls="drawer" aria-expanded="false" type="button"><img src="/assets/garden/dock/build.webp" alt=""><span>Строить</span></button>
