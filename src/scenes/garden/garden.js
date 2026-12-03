@@ -67,7 +67,10 @@
   // TEST: the test version — everything open (crops, seeds, gold, no level locks) and the test shelf. false for release.
   const TEST = false;
   const KINDS = {
-    bed: { name: "Грядка", pic: "bed-empty-v3", sc: BED_K, foot: [200, 235], price: 50, fixed: true },
+    // The bed's picture is turned at an angle now (03.12.2026): its soil is a slanted shape with empty corners, so a
+    // box as big as the picture left wide paths between beds. The footprint is the soil's middle; neighbours' corners
+    // go past each other, and the path between beds is as wide as round any other object.
+    bed: { name: "Грядка", pic: "bed-empty-v3", sc: BED_K, foot: [140, 164], price: 50, fixed: true },
     // The barracks (the armory's picture): fighters are made here from the harvest and wait for battle, no limit.
     armory: { name: "Сборный пункт", pic: "gathering-post", sc: 1.178, foot: [150, 130], price: 200, unique: true, fixed: true, opens: "barracks" },
     // The barn: what was grown (the harvest), by crop.
