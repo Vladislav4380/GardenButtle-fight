@@ -5428,14 +5428,11 @@
       preview = catalogPlacement(selectKind);
       if (!preview) return;
     }
-    let scrollList = null;
-    if (event.pointerType === "touch" && !event.target.closest(".catalog-handle")) {
-      scrollList = card.closest(".drawer-list");
-    }
+    // A vertical swipe is the list's own scroll (the cards are touch-action: pan-y): the browser takes it, with its
+    // fling, and cancels this pointer. Scrolling it here by hand had no fling and was slow on a phone.
     catalogDrag = {
       id: event.pointerId, preview, fertilizer, source: event.currentTarget,
-      panel: card.closest(".garden-catalog"), panelHidden: false, scrollList,
-      scrollTop: scrollList?.scrollTop, scrolling: false,
+      panel: card.closest(".garden-catalog"), panelHidden: false,
       x: event.clientX, y: event.clientY, moved: false,
     };
   }
@@ -5450,14 +5447,8 @@
     const dy = clientY - catalogDrag.y;
     if (!catalogDrag.moved) {
       if (Math.hypot(dx, dy) < 8) return;
-      // The list scrolls on a nearly vertical swipe. Diagonal motion carries the card onto the map.
-      if (catalogDrag.scrollList && Math.abs(dx) < Math.abs(dy) * 0.45) catalogDrag.scrolling = true;
       catalogDrag.moved = true;
       catalogDrag.source.setPointerCapture(event.pointerId);
-    }
-    if (catalogDrag.scrolling) {
-      catalogDrag.scrollList.scrollTop = catalogDrag.scrollTop - dy;
-      return;
     }
     catalogDrag.position = { clientX, clientY };
     if (!catalogDrag.panelHidden) {
@@ -5509,8 +5500,8 @@
   }
   window.addEventListener("pointerup", (event) => {
     if (event.pointerId !== catalogDrag?.id) return;
-    const { moved, preview, fertilizer, scrolling } = catalogDrag;
-    const point = moved && !scrolling && catalogMapPoint(event);
+    const { moved, preview, fertilizer } = catalogDrag;
+    const point = moved && catalogMapPoint(event);
     clearCatalogDrag();
     if (!point) return;
     if (fertilizer) {

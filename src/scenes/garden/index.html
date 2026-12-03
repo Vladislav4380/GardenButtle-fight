@@ -398,7 +398,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   :is(#drawer,#gardenFertPicker) .catalog-handle:disabled {visibility:hidden}
   :is(#drawer,#gardenFertPicker) .catalog-handle:active {cursor:grabbing}
   .garden-catalog .item {cursor:pointer}
-  .garden-catalog .item:has(.catalog-handle:enabled) {cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+  /* A vertical swipe on a card is the browser's own scroll (with its fling); a sideways one carries the card onto the map. */
+  .garden-catalog .item:has(.catalog-handle:enabled) {cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
   .garden-catalog .item.catalog-unaffordable {cursor:not-allowed}
   .garden-catalog .item.catalog-unaffordable .catalog-art {opacity:.55}
   .garden-catalog .catalog-details-button {
@@ -494,7 +495,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
     display:grid;grid-template-columns:clamp(35px,12vw,50px) minmax(0,1fr);
     align-items:center;gap:3px 5px;padding:4px;
   }
-  #drawer[data-mode="plant"] .plant-catalog-card:not([data-catalog-locked]) {cursor:grab;touch-action:none}
+  #drawer[data-mode="plant"] .plant-catalog-card:not([data-catalog-locked]) {cursor:grab;touch-action:pan-y}
   #drawer[data-mode="plant"] .plant-catalog-card:focus-visible {outline:2px solid #fff0a6;outline-offset:-3px}
   #drawer[data-mode="plant"] .plant-catalog-card .catalog-art {
     grid-column:1;grid-row:1;height:44px;padding:0;background:none;
