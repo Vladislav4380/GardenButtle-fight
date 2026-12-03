@@ -3009,7 +3009,9 @@
     save();
     say("Тест: жук, птица, крот и слизень рядом. Их никто не тронет, пока не нажмёте.");
   }
-  if (TEST) {
+  // The «Вредители (тест)» button is off (Vlad, 04.12.2026: it gets in the way); true to bring it back.
+  const PEST_TEST_BUTTON = false;
+  if (TEST && PEST_TEST_BUTTON) {
     const btn = document.createElement("button");
     btn.className = "chip";
     btn.textContent = "Вредители (тест)";
