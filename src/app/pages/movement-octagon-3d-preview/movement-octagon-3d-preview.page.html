@@ -1,7 +1,6 @@
 <ion-content fullscreen class="octagon-page">
   <main class="octagon-shell">
     <header>
-      <button type="button" aria-label="Назад" (click)="goBack()">‹</button>
       <div><small>Three.js · GLB</small><h1>Морковь на маршруте</h1></div>
       <b>3D</b>
     </header>
@@ -35,5 +34,6 @@
         <button class="reset" type="button" (click)="resetEquipment()">СБРОСИТЬ ВЫБРАННОЕ</button>
       </details>
     </section>
-  </main>
+      <footer class="gb-footer gb-sticky-footer gb-page-footer"><button class="gb-back" type="button" (click)="goBack()">← Назад</button></footer>
+</main>
 </ion-content>

@@ -1,4 +1,4 @@
-<div class="dashboard-block garden-block garden-block-compact">
+<div class="dashboard-block garden-block garden-block-compact gb-window">
   <div class="garden-header">
     <div class="garden-title">
       <img class="garden-sprout" [src]="iconSrc" alt="" />
@@ -30,7 +30,7 @@
       }
 
       @if (members.length === 3) {
-        <button class="garden-plot battle-entry-plot" type="button" aria-label="Перейти в бой" (click)="startBattle()">
+        <button class="garden-plot battle-entry-plot gb-primary" type="button" aria-label="Перейти в бой" (click)="startBattle()">
           <img class="battle-entry-icon" src="assets/ui/hud/hud-battle-swords.png" alt="" />
           <span class="battle-entry-text">В бой!</span>
         </button>

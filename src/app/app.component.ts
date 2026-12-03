@@ -1,15 +1,43 @@
 import { Component } from '@angular/core';
-import { RouterLink, RouterOutlet, Router } from '@angular/router';
+import { Router, RouterLink, RouterOutlet } from '@angular/router';
 
-// The link at the top left: from the garden and the battle back to the main screen; on the game's own screens
-// none; on the test pages (for development) back to their catalog.
-@Component({selector:'gbf-root',standalone:true,imports:[RouterOutlet,RouterLink],template:`@switch(place()){@case('game'){<a class="top-back" routerLink="/main">← Главная</a>}@case('dev'){<a class="top-back" routerLink="/catalog">← Каталог боёв</a>}}<router-outlet />`,styles:[`.top-back{position:fixed;z-index:1000;top:calc(2px + var(--safe-top));left:calc(8px + env(safe-area-inset-left));padding:2px 12px;min-height:22px;line-height:18px;border:1px solid #8a6a2a;border-radius:8px;background:#2b2013ec;color:#ffd56b;text-decoration:none;font-size:11px;font-weight:700} :host{display:block;height:100%} @media (orientation:landscape) and (max-height:760px){.top-back{display:none}}`]})
+const SCREENS_WITH_OWN_BACK = new Set([
+  '/', '/splash', '/welcome', '/keeper', '/main', '/avatar', '/glory', '/garden', '/bazaar', '/duels/tft-6x6',
+  '/attack-preview', '/movement-preview', '/movement-route-preview', '/movement-circle-preview',
+  '/movement-octagon-3d-preview', '/rigged-model-preview', '/character-equipment-assembler',
+  '/carrot-action-preview',
+]);
+
+@Component({
+  selector: 'gbf-root',
+  standalone: true,
+  imports: [RouterOutlet, RouterLink],
+  host: { '[class.has-page-footer]': 'backPath() !== null' },
+  template: `
+    <router-outlet />
+    @if (backPath(); as path) {
+      <footer class="gb-footer gb-page-footer">
+        <a class="gb-back" [routerLink]="path">← Назад</a>
+      </footer>
+    }
+  `,
+  styles: [`
+    :host { display: block; height: 100%; }
+    :host(.has-page-footer) {
+      display: grid;
+      height: var(--visible-h, 100dvh);
+      grid-template-rows: minmax(0, 1fr) auto;
+    }
+    router-outlet { display: none; }
+  `],
+})
 export class AppComponent {
-  constructor(public router:Router){}
-  place():'game'|'dev'|'none'{
-    const path=this.router.url.split(/[?#]/)[0];
-    if(['/','/splash','/welcome','/keeper','/main','/glory','/catalog'].includes(path))return 'none';
-    if(path==='/garden')return 'none';/* the garden has its own link in its top panel */if(path.startsWith('/duels/'))return 'game';
-    return 'dev';
+  constructor(private readonly router: Router) {}
+
+  backPath(): string | null {
+    const path = this.router.url.split(/[?#]/)[0];
+    if (SCREENS_WITH_OWN_BACK.has(path)) return null;
+    if (path === '/catalog') return '/main';
+    return '/catalog';
   }
 }

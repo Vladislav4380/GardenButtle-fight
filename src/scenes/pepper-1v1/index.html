@@ -17,12 +17,12 @@
     .legend { display:flex; gap:16px; margin-top:10px; font-size:13px; color:#a9b9ac; }
     .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; }
   </style>
-</head>
+<link rel="stylesheet" href="/assets/shared/game-interface.css"><script>if(window.self!==window.top) document.documentElement.classList.add("gb-is-embedded");</script></head>
 <body>
 <main>
   <header>
     <div><h1>Перец · визуальная модель боя 1×1</h1><p>Ходьба → замах → выпуск → полёт → попадание → урон → рассыпание в пепел</p></div>
-    <div class="controls"><a href="/catalog" target="_top" style="color:#d9ebdc;text-decoration:none;border:1px solid #50745a;padding:8px 14px;border-radius:9px">Все поединки</a><button id="start" disabled>Старт</button><button id="pause" disabled>Пауза</button><button id="reset">Сброс</button><button id="slow">0.5×</button></div>
+    <div class="controls"><button id="start" disabled>Старт</button><button id="pause" disabled>Пауза</button><button id="reset">Сброс</button><button id="slow">0.5×</button></div>
   </header>
   <canvas id="battle" width="1200" height="700"></canvas>
   <div class="legend"><span><i class="dot" style="background:#56a8ff"></i>Синяя команда</span><span><i class="dot" style="background:#ff665f"></i>Красная команда</span><span id="status">Готово</span></div>
@@ -70,5 +70,5 @@ function drawEffects(){g.globalCompositeOperation='lighter';for(const b of balls
 function render(){drawArena();const ordered=[...fighters].sort((a,b)=>a.y-b.y);ordered.forEach(drawFighter);ordered.forEach(drawDeathFx);drawEffects();}
 function frame(now){const dt=Math.min(.04,(now-last)/1000)*timeScale;last=now;update(dt);render();requestAnimationFrame(frame)}requestAnimationFrame(frame);
 </script>
-</body>
+<footer class="gb-footer gb-page-footer gb-standalone-return"><a class="gb-back" href="/catalog" target="_top">← Назад</a></footer></body>
 </html>

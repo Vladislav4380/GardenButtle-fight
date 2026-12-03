@@ -1,7 +1,6 @@
 <ion-content fullscreen class="circle-page">
   <main class="circle-shell">
     <header class="circle-header">
-      <button type="button" aria-label="Назад к движению" (click)="goBack()">‹</button>
       <div>
         <span>Тренировочный полигон</span>
         <h1>Восьмигранная траектория</h1>
@@ -45,5 +44,6 @@
         {{ isWalking() ? 'ПАУЗА' : 'ЗАПУСТИТЬ' }}
       </button>
     </section>
-  </main>
+      <footer class="gb-footer gb-sticky-footer gb-page-footer"><button class="gb-back" type="button" (click)="goBack()">← Назад</button></footer>
+</main>
 </ion-content>

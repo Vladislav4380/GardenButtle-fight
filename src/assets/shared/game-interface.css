@@ -1,0 +1,176 @@
+:root {
+  --gb-text: #fff2d4;
+  --gb-muted: #c5c9ac;
+  --gb-border: #8f7849;
+  --gb-border-light: #b3985d;
+  --gb-canvas: #101813;
+  --gb-panel-top: #283329;
+  --gb-panel-bottom: #19231b;
+  --gb-panel-fill: linear-gradient(155deg, var(--gb-panel-top), var(--gb-panel-bottom));
+  --gb-inset-fill: linear-gradient(160deg, #253328, #15211a);
+  --gb-back-fill: linear-gradient(#354438, #242f26);
+  --gb-action-fill: linear-gradient(#ffe19b, #dfa542);
+  --gb-radius: 14px;
+  --gb-shadow: inset 0 1px #ffefc617, 0 4px 12px #080d0966;
+}
+
+:root .gb-window.gb-window {
+  color: var(--gb-text);
+  background: var(--gb-panel-fill);
+  border: 1px solid var(--gb-border);
+  border-radius: var(--gb-radius);
+  box-shadow: var(--gb-shadow);
+}
+
+:root .gb-inset.gb-inset {
+  background: var(--gb-inset-fill);
+  border: 1px solid var(--gb-border);
+  border-radius: 10px;
+}
+
+.gb-footer.gb-footer {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: center;
+  align-items: stretch;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--gb-border);
+  background: var(--gb-panel-bottom);
+}
+
+:root .gb-back.gb-back {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 88px;
+  max-width: 100%;
+  padding: 6px 14px;
+  border: 1px solid var(--gb-border);
+  border-radius: 10px;
+  color: var(--gb-text);
+  background: var(--gb-back-fill);
+  font: 750 15px/1.2 system-ui, sans-serif;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.gb-back.gb-back:hover {
+  border-color: var(--gb-border-light);
+  background: #3a4a3d;
+}
+
+.gb-back:focus-visible, .gb-primary:focus-visible {
+  outline: 2px solid #ffdd87;
+  outline-offset: 2px;
+}
+
+:root .gb-primary.gb-primary {
+  border: 1px solid var(--gb-border-light);
+  color: #2b1c0d;
+  background: var(--gb-action-fill);
+  text-shadow: none;
+}
+
+.gb-page-footer.gb-page-footer {
+  padding-inline: max(12px, var(--safe-left, 0px)) max(12px, var(--safe-right, 0px));
+  padding-bottom: max(8px, var(--safe-bottom, 0px));
+}
+
+.gb-standalone-return {
+  position: fixed;
+  z-index: 20;
+  inset: auto 0 0;
+}
+
+.gb-is-embedded .gb-standalone-return.gb-standalone-return {
+  display: none;
+}
+
+.gb-sticky-footer.gb-sticky-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+}
+
+/* Wood grain and straight brass edges shared by panels and controls. */
+:root {
+  --gb-wood-edge: #a27640;
+  --gb-wood-edge-light: #d5a568;
+  --gb-wood-grain: url('/assets/garden/garden-wood-grain.webp');
+  --gb-wood-fill: #402717 var(--gb-wood-grain) center / 56px 24px repeat;
+  --gb-wood-bevel: inset 0 1px #ffdb9833, inset 0 -2px #1a0c07a0, 0 2px 4px #0008;
+  --gb-wood-selected: inset 0 0 0 2px #ffc66f, inset 0 0 8px #190e08a0, 0 3px 6px #0009;
+  --gb-wood-pressed: inset 0 2px 5px #0e0907, 0 1px #160e08;
+}
+
+:root body :is(button, select, summary, .gb-back, .gb-primary, .pk-tool-menu a, .scene-nav a):not(.garden-key, .garden-fert-token, .garden-fight, .placement-checks button) {
+  box-sizing: border-box;
+  border: 1px solid var(--gb-wood-edge);
+  border-top-color: var(--gb-wood-edge-light);
+  border-radius: 5px;
+  background: var(--gb-wood-fill);
+  color: #fff2cd;
+  box-shadow: var(--gb-wood-bevel);
+  text-shadow: 0 1px 2px #1b0e07;
+}
+
+:root body :is(.gb-primary, .gb-btn:not(.wood), .buy, .buyseed, .act, .garden-buy):not(.garden-key) {
+  background:
+    linear-gradient(180deg, #e7a35355, #3d211433),
+    var(--gb-wood-fill);
+  color: #fff2cd;
+}
+
+:root body :is(button, summary, .gb-back, .pk-tool-menu a):where(:not(.garden-key, .garden-fert-token, .placement-checks button)):is(
+  .on, .active, .sel, [aria-pressed='true'], [aria-expanded='true']
+),
+:root body details[open] > summary {
+  box-shadow: var(--gb-wood-selected);
+}
+
+:root body :is(button, summary, .gb-back, .pk-tool-menu a):where(:not(.garden-fert-token)):active {
+  box-shadow: var(--gb-wood-pressed);
+}
+
+:root body :is(button, select, summary, .gb-back, .pk-tool-menu a):focus-visible {
+  outline: 2px solid #fff0a6;
+  outline-offset: 2px;
+}
+
+:root body :is(button, select):disabled {
+  opacity: .55;
+  cursor: default;
+}
+
+:root body :is(.gb-window, .gb-inset, .pk-tool-menu, .motion-settings .controls, .team-settings details) {
+  border: 1px solid var(--gb-wood-edge);
+  border-top-color: var(--gb-wood-edge-light);
+  border-radius: 5px;
+  box-shadow: var(--gb-wood-bevel);
+}
+
+:root body :is(.pk-tool-menu, .motion-settings .controls) {
+  background: var(--gb-wood-fill);
+  color: #fff2cd;
+  box-shadow: var(--gb-wood-bevel);
+}
+
+:root body .pk-tool-menu :is(a, button):hover {
+  box-shadow: var(--gb-wood-selected);
+}
+
+:root body :is(.del, .reset, .hold button.sure) {
+  background: linear-gradient(#732f25, #451b14);
+  color: #fff2cd;
+}
+
+:root body select option {
+  background: #402717;
+  color: #fff2cd;
+}
+

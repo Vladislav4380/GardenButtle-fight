@@ -2,7 +2,7 @@
 .octagon-page { --background: #0c150d; color: #fff2c8; }
 button, input { font: inherit; }
 .octagon-shell { display: grid; grid-template-rows: auto minmax(480px, 1fr) auto auto; width: min(100%, 680px); min-height: 100dvh; margin: 0 auto; background: #101b12; }
-header { display: grid; grid-template-columns: 42px 1fr auto; align-items: center; gap: 12px; padding: max(14px, env(safe-area-inset-top)) 16px 13px; border-bottom: 1px solid #efd27d2e; }
+header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: max(14px, env(safe-area-inset-top)) 16px 13px; border-bottom: 1px solid #efd27d2e; }
 header button { width: 40px; height: 40px; border: 1px solid #efd27d47; border-radius: 12px; color: #fff2c8; font-size: 32px; background: #263723; }
 header small { color: #9caf91; font-size: 9px; font-weight: 900; letter-spacing: .15em; text-transform: uppercase; }
 header h1 { margin: 3px 0 0; font: 700 22px/1 Georgia, serif; }

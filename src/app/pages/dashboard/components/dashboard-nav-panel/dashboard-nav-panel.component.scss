@@ -1,7 +1,7 @@
 :host {
   display: block;
-  flex: 0 0 76px;
-  min-height: 76px;
+  flex: 0 0 64px;
+  min-height: 64px;
   font-family: var(--dashboard-body-font, 'Nunito', 'Noto Sans', 'Trebuchet MS', Arial, Helvetica, sans-serif);
 }
 
@@ -16,7 +16,7 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0;
-  height: 76px;
+  height: 64px;
   overflow: hidden;
   border: 2px solid #4a2a0f;
   border-radius: 9px;

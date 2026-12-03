@@ -1,7 +1,7 @@
 :host {
   display: block;
   flex: 0 0 calc((100% - 12px) / 4);
-  min-width: 76px;
+  min-width: 66px;
   height: 100%;
   scroll-snap-align: start;
   font-family: var(--dashboard-body-font, 'Nunito', 'Noto Sans', 'Trebuchet MS', Arial, Helvetica, sans-serif);
@@ -33,7 +33,7 @@
   font: inherit;
   text-align: left;
   -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
+  touch-action: pan-x pan-y;
 }
 
 .garden-plot:active {

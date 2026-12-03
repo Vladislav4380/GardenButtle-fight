@@ -29,7 +29,7 @@
 
 .garden-block-compact {
   flex: 0 0 197px;
-  height: 197px;
+  height: auto;
   min-height: 0;
   padding-bottom: 8px;
 }
@@ -79,23 +79,26 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
-  height: 150px;
+  height: clamp(92px, 30vw, 142px);
 }
 
 .garden-plots.is-team-empty {
   display: block;
+  height: auto;
+  min-height: 68px;
 }
+
+.garden-plots > gb-dashboard-garden-plot {min-width:0}
 
 .empty-team-state {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
-  height: 100%;
-  padding: 16px 14px;
-  border: 2px dashed rgba(247, 225, 162, .28);
-  border-radius: 11px;
-  background: rgba(17, 25, 13, .42);
+  min-height: 68px;
+  padding: 7px 10px;
+  border-block-start: 1px solid #a2764060;
+  background: #200e0830;
 }
 
 .empty-team-state div {
@@ -214,7 +217,7 @@
 @media (max-width: 350px) {
   .empty-team-state {
     gap: 8px;
-    padding: 12px 10px;
+    padding: 7px 8px;
   }
 
   .create-team-button {

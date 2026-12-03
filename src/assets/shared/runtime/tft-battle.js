@@ -3,14 +3,17 @@
 // TFT rules: every unit always stands in one hex and steps hex to hex (two units never share a hex), ranges are counted
 // in hexes, a unit attacks the closest enemy and keeps it until it dies or gets out of range, each unit has its own mana
 // (from its attacks and from the damage it takes) and casts its ability when the mana is full, assassins run for the
-// enemy back line at the start, armor reduces damage as 100 / (100 + armor). Combat lasts 30 s, then 15 s of overtime
-// with doubled damage. On top of TFT: the archetype triangle (wall > assassin > sniper > wall).
+// enemy back line at the start, armor reduces damage as 100 / (100 + armor). Skirmishes continue until a side
+// falls, while tournament rounds can also end at the time limit.
 
 const TEAM_SIZE = 6,
   HEX = 1 / Math.sqrt(3), // corner radius of a pointy-top hex whose width is 1
   ROW_STEP = 1.5 * HEX,
   BATTLE_TIME = 60,
-  FINAL_TIME = 15, // overtime: the last 15 s, damage ×2
+  FINAL_TIME = 15, // tournament overtime: the last 15 s, damage ×2
+  SKIRMISH_OVERTIME = 20,
+  SKIRMISH_TARGET = 30,
+  SKIRMISH_OVERTIME_STEP = 5,
   BODY = 0.36, // body radius in hexes, used for drawing only
   TEAM_COLORS = ["#62e26f", "#ff5a4a"];
 
@@ -104,6 +107,8 @@ let F = [],
   impacts = [],
   trails = [],
   time = BATTLE_TIME,
+  elapsed = 0,
+  battleMode = "tournament",
   battleStarted = false,
   running = false,
   result = null,
@@ -121,25 +126,31 @@ const GARDEN_BARN = (() => {
   }
 })();
 const inBarn = (c) => (GARDEN_BARN ? GARDEN_BARN[c] || 0 : Infinity);
-// The garden's own save (src/scenes/garden/garden.js, SAVE_KEY): a match fought from the garden takes its losses
-// out of that barn (and, see matchPay, puts the gold in).
+// Battles launched from the garden update its reward and task progress.
 const GARDEN_SAVE = "garden-test-v13";
-function gardenSettle(lost, gold, won) {
-  if (!GARDEN_BARN) return;
+const PAID_SKIRMISHES_PER_DAY = 10;
+function gardenSettle(gold, glory, won, mode) {
+  if (!GARDEN_BARN) return gold;
   try {
     const save = JSON.parse(localStorage.getItem(GARDEN_SAVE));
-    if (!save) return;
-    for (const c of lost) save.barn[c] = Math.max(0, (save.barn[c] || 0) - 1);
+    if (!save?.barn) return 0;
+    if (mode === "skirmish") {
+      const day = new Date().toDateString();
+      if (save.skirmishes?.day !== day || !Number.isInteger(save.skirmishes.paid)) save.skirmishes = { day, paid: 0 };
+      if (save.skirmishes.paid >= PAID_SKIRMISHES_PER_DAY) gold = 0;
+      else save.skirmishes.paid++;
+    }
     save.gold = (save.gold || 0) + gold;
+    save.lastBattle = { gold, glory };
     // the garden level's tasks count battles and wins (27.11.2026)
     save.lvlDone = save.lvlDone || {};
     save.lvlDone.battles = (save.lvlDone.battles || 0) + 1;
     if (won) save.lvlDone.wins = (save.lvlDone.wins || 0) + 1;
     localStorage.setItem(GARDEN_SAVE, JSON.stringify(save));
-    localStorage.setItem("garden-barn", JSON.stringify(save.barn));
-    for (const c of Object.keys(GARDEN_BARN)) delete GARDEN_BARN[c];
-    Object.assign(GARDEN_BARN, save.barn);
-  } catch {}
+    return gold;
+  } catch {
+    return 0;
+  }
 }
 // A squad cut to the barn: each hero kept only while the barn has that many, the freed places empty.
 function fitToBarn(list) {
@@ -155,9 +166,9 @@ if (GARDEN_BARN) {
     for (const c of grown) if (picks.length < 6 && inBarn(c) > round) picks.push(c);
   if (picks.length === 6) lineup = picks;
 }
-// A match is MATCH_ROUNDS battles against one opponent; before every round after the first each side may replace up
-// to MATCH_SWAPS heroes.
+// Tournament rounds and the voluntary replacement limit used for the first test.
 const MATCH_ROUNDS = 3,
+  MATCH_WINS = 2,
   MATCH_SWAPS = 2,
   PLACEMENT_SECONDS = 30;
 
@@ -178,6 +189,11 @@ function eliminateFallen(fighters, squads) {
   for (const fighter of fighters) {
     if (fighter.hp <= 0) squads[fighter.team][fighter.index].eliminated = true;
   }
+}
+function tournamentOver({ wins, round, rosters }) {
+  return wins.some((count) => count >= MATCH_WINS) ||
+    round >= MATCH_ROUNDS ||
+    rosters.some((roster) => roster.every((unit) => unit.eliminated));
 }
 function nextRosterRound(roster, active) {
   const survivors = active.filter((unit) => !unit.eliminated);
@@ -238,7 +254,7 @@ function enemyLineup() {
   return best.pick;
 }
 // Between two rounds both sides keep the spots their heroes stood on (keepSpots); a new enemy hero takes the old one's.
-function newBattle(keepSpots, enemy = enemyLineup()) {
+function newBattle(keepSpots, enemy = enemyLineup(), mode = "tournament") {
   const spotsOf = (team) => F.filter((f) => f.team === team).map((f) => ({ col: f.homeCol ?? f.col, row: f.homeRow ?? f.row })),
     old = keepSpots ? spotsOf(0) : null,
     oldTheirs = keepSpots ? spotsOf(1) : null;
@@ -264,6 +280,8 @@ function newBattle(keepSpots, enemy = enemyLineup()) {
   trails = [];
   deaths = [];
   time = BATTLE_TIME;
+  elapsed = 0;
+  battleMode = mode;
   battleStarted = false;
   running = false;
   result = null;
@@ -591,12 +609,21 @@ function drawDeaths(g) {
     }
   }
 }
+function overtimeMultiplier() {
+  if (battleMode === "skirmish") {
+    if (elapsed < SKIRMISH_OVERTIME) return 1;
+    if (elapsed < SKIRMISH_TARGET) return 2;
+    return 3 + Math.floor((elapsed - SKIRMISH_TARGET) / SKIRMISH_OVERTIME_STEP);
+  }
+  if (time < FINAL_TIME) return 2;
+  return 1;
+}
 // raw: physical damage before armor. Mana from damage taken follows TFT: 1% of the raw damage + 7% of the damage taken.
 function hurt(f, raw, src) {
   if (f.hp <= 0) return;
   // Grain shots ignore part of the armor (Grain synergy).
   let d = raw * matchupDamageMultiplier(src, f) * (100 / (100 + f.stats.armor * (1 - (src?.pierce || 0))));
-  if (time < FINAL_TIME) d *= 2;
+  d *= overtimeMultiplier();
   if (f.shield > 0) d /= 2;
   d = Math.max(1, Math.round(d));
   applyDamage(f, d, src);
@@ -796,7 +823,8 @@ function shuffled(list) {
 }
 function step(dt) {
   if (!running || result) return;
-  time = Math.max(0, time - dt);
+  elapsed += dt;
+  time = Math.max(0, BATTLE_TIME - elapsed);
   for (const f of F) {
     if (f.hp <= 0) continue;
     f.cool -= dt;
@@ -840,7 +868,7 @@ function step(dt) {
   impacts = impacts.filter((e) => e.t > 0);
   for (const e of trails) e.t -= dt;
   trails = trails.filter((e) => e.t > 0);
-  if (!alive(0).length || !alive(1).length || time <= 0) finish();
+  if (!alive(0).length || !alive(1).length || (battleMode === "tournament" && time <= 0)) finish();
 }
 function updateShots(dt) {
   for (const s of shots) {
@@ -1553,12 +1581,13 @@ function initPage() {
         .join("");
     box.querySelectorAll(".chip").forEach((b) => (b.onclick = () => showTrait(b.dataset.trait, mine)));
   }
-  // A small card over the field: a synergy or a hero; a tap anywhere on it closes it.
   function showCard(html) {
     const card = $("#info");
-    card.innerHTML = html + '<div class="close">нажмите, чтобы закрыть</div>';
+    card.innerHTML = html + '<footer class="gb-footer gb-sticky-footer"><button class="gb-back" type="button">← Назад</button></footer>';
     card.hidden = false;
-    card.onclick = () => (card.hidden = true);
+    const back = card.querySelector(".gb-back");
+    back.onclick = () => { card.hidden = true; };
+    back.focus({ preventScroll: true });
   }
   function traitLine(id, count) {
     const tr = TRAITS[id],
@@ -1613,6 +1642,15 @@ function initPage() {
   // A hero's role and kind in words ("страж · плод").
   const ONE = { guard: "страж", shooter: "стрелок", fighter: "боец", fruit: "плод", root: "корнеплод", grain: "зерно", greens: "зелень" };
   let mode = "skirmish";
+  let backPath = "/main";
+  let backLabel = "Назад на главную";
+  if (GARDEN_BARN) {
+    backPath = "/garden";
+    backLabel = "Назад в огород";
+  }
+  const battleBack = $(".actions .gb-back");
+  battleBack.href = backPath;
+  battleBack.setAttribute("aria-label", backLabel);
   let match = null;
   let reserveDraft = false;
   let starters = [];
@@ -1628,7 +1666,7 @@ function initPage() {
     } else {
       nextSkirmishDraft = [...lineup];
     }
-    newBattle(false, enemy);
+    newBattle(false, enemy, match.mode);
     beginPlacement();
   }
   function beginPlacement() {
@@ -1667,7 +1705,11 @@ function initPage() {
     } catch {}
   }
   // Gold varies with the result and whether the losing side won a round.
-  function matchPay([a, b]) {
+  function matchPay([a, b], mode) {
+    if (mode === "skirmish") {
+      if (a > b) return 400;
+      return 100;
+    }
     if (a > b && b === 0) return 1000;
     if (a > b) return 800;
     if (a < b && a === 0) return 200;
@@ -1793,9 +1835,10 @@ function initPage() {
     let title = `Отряд ${chosen.length}/${size}`;
     let modeControls = "";
     let rosterStatus = "";
+    let back = `<a class="gb-back" href="${backPath}" target="_top" aria-label="${backLabel}">← Назад</a>`;
     if (reserveDraft) {
       title = `Запас ${chosen.length}/${size}`;
-      modeControls = '<button class="pk-q" data-back-to-starters>← К основному отряду</button>';
+      back = '<button class="gb-back" type="button" data-back-to-starters aria-label="Назад к основному отряду">← Назад</button>';
     }
     else if (swapping()) {
       title = `Реванш · замен осталось ${Math.max(0, left)}`;
@@ -1807,12 +1850,12 @@ function initPage() {
           const copies = availableCopies(hero) - chosen.filter((c) => c === hero).length;
           for (let i = 0; i < copies; i++) bench.push(hero);
         }
-        rosterStatus = `<p class="pk-note">В запасе — ${listNames(bench) || "нет"}<br>Выбыли — ${listNames(gone) || "никто"}</p>`;
+        rosterStatus = `<p class="pk-note">В строю — ${chosen.length}<br>В запасе — ${listNames(bench) || "нет"}<br>Выбыли — ${listNames(gone) || "никто"}</p>`;
       }
     } else {
-      modeControls = `<div class="pk-modes" aria-label="Режим боя"><button class="pk-q" data-mode="skirmish" aria-pressed="${mode === "skirmish"}">Стычка</button><button class="pk-q" data-mode="tournament" aria-pressed="${mode === "tournament"}">Турнир</button></div>`;
+      modeControls = `<div class="pk-modes" aria-label="Режим боя"><button class="pk-q" data-mode="skirmish" aria-pressed="${mode === "skirmish"}">Стычка</button><button class="pk-q" data-mode="tournament" aria-pressed="${mode === "tournament"}">Турнир · 12 бойцов</button></div>`;
     }
-    const head = `<header class="pk-head"><h2>${title}</h2><div class="pk-links"><a class="pk-q" href="/garden" target="_top">Огород</a><details class="pk-tools"><summary class="pk-q">Ещё</summary><div class="pk-tool-menu"><a href="/main" target="_top">← Главная</a><a class="pk-glory" href="/glory?tab=battle" target="_top">⚔ ${battleGlory()} · ${battleTitle(battleGlory())}</a><button type="button" data-help>Правила</button><a href="/scenes/garden/recovery.html" target="_top">Сброс игры</a></div></details></div></header>`;
+    const head = `<header class="pk-head"><h2>${title}</h2><div class="pk-links"><details class="pk-tools"><summary class="pk-q">Ещё</summary><div class="pk-tool-menu"><a class="pk-glory" href="/glory?tab=battle" target="_top">⚔ ${battleGlory()} · ${battleTitle(battleGlory())}</a><button type="button" data-help>Правила</button><a href="/scenes/garden/recovery.html" target="_top">Сброс игры</a></div></details></div></header>`;
     // The squad: a tap anywhere on a hero takes it out (the ✕ in its corner only says so); a locked one opens its
     // details instead.
     const squad = Array.from({ length: TEAM_SIZE }, (_, i) => {
@@ -1839,7 +1882,7 @@ function initPage() {
     const short = required - chosen.length - grownLeft;
     let note = "";
     if (pickNote) note = `<p class="pk-note warn" role="status">${pickNote}</p>`;
-    else if (short > 0) note = `<p class="pk-note warn">В Сборном пункте нужно ещё ${short} бойцов. <a href="/garden" target="_top">← В огород</a></p>`;
+    else if (short > 0) note = `<p class="pk-note warn">В Сборном пункте нужно ещё ${short} бойцов.</p>`;
     else if (pickFilter) note = `<p class="pk-note" role="status">${groupNote(pickFilter, t)} Нажмите на группу ещё раз, чтобы показать всех.</p>`;
     // From the garden: only the heroes grown there.
     const shown = CHARACTERS.filter((c) => availableCopies(c) > 0 && (!pickFilter || HERO_TAGS[c]?.includes(pickFilter)));
@@ -1853,7 +1896,11 @@ function initPage() {
           stockLeft = availableCopies(c) - copies;
         let stock = "";
         if (Number.isFinite(stockLeft)) stock = `<i class="pk-stock">доступно ${stockLeft}</i>`;
-        return `<div class="pk-tile${copies ? " in" : g.length ? " gain" : full ? "" : " dull"}" data-add="${c}">${ribbon}${stock}<img src="${portraitUrl(c)}" alt=""><b>${TFT_NAMES[c]}</b><small>${words(c)}</small><button class="pk-i" data-info="${c}" aria-label="подробнее">i</button></div>`;
+        let stateClass = "";
+        if (copies) stateClass = " in";
+        else if (g.length) stateClass = " gain";
+        else if (!full) stateClass = " dull";
+        return `<div class="pk-tile${stateClass}" data-add="${c}"><div class="pk-card-head">${ribbon}<button class="pk-i" type="button" data-info="${c}" aria-label="Подробнее: ${TFT_NAMES[c]}">i</button></div><img src="${portraitUrl(c)}" alt=""><b>${TFT_NAMES[c]}</b><small>${words(c)}</small>${stock}</div>`;
       })
       .join("");
     // The details of one hero, over the list: groups in words, numbers, ability, and the button to take it (a hero
@@ -1872,19 +1919,20 @@ function initPage() {
               ? "<p>Отряд полон — сначала уберите героя (✕).</p>"
               : `<button class="pk-act" data-add="${c}">Добавить в отряд</button>`;
       // The whole screen: the hero large on top, its description under it.
-      info = `<div class="pk-sheet hero" data-close><div class="pk-card">
+      info = `<div class="pk-sheet hero" data-close><div class="pk-card gb-window">
         <img class="pk-big" src="${portraitUrl(c)}" alt=""><h3>${TFT_NAMES[c]}</h3><p class="pk-words">${words(c)}</p>
         ${(HERO_TAGS[c] || []).map((id, k) => `<p>${k ? "Вид" : "Роль"}: ${TRAITS[id].icon}<b>${TRAITS[id].name}</b> — ${TRAITS[id].text}.</p>`).join("")}
         <p>❤️ здоровье ${st.max} · ⚔️ урон ${st.ad} · 🛡 броня ${st.armor} · 🎯 дальность ${st.range} кл.</p>
         <p><b>Умение</b> (когда наберётся мана): ${TFT_ABILITIES[c]}</p>
         ${roleCounterNote(c)}
         ${heroMatchupNotes(c)}
-        <div class="pk-foot">${action}<button class="pk-back" data-close>← Назад к выбору</button></div></div></div>`;
+        <div class="pk-foot gb-footer gb-sticky-footer">${action}<button class="gb-back" type="button" data-close aria-label="Назад к выбору">← Назад</button></div></div></div>`;
     }
     // The rules and every group in full, behind the "?".
     const help = pickHelp
-      ? `<div class="pk-sheet" data-close><div class="pk-card"><h3>Как собрать отряд</h3>
-        <p>Стычка длится один раунд. В турнире играют до двух побед, максимум три раунда. Погибшие бойцы выбывают до конца матча. Между раундами доступны пополнение из запаса и до ${MATCH_SWAPS} добровольных замен.</p>
+      ? `<div class="pk-sheet" data-close><div class="pk-card gb-window"><h3>Как собрать отряд</h3>
+        <p>Стычка — один бой до победы над всеми бойцами соперника. Целевая длительность — около 30 секунд. В затяжном бою урон растёт. За победу начисляется 400 золота, за поражение или ничью — 100. В огороде оплачиваются первые 10 стычек за день. Реванш с ботом тренировочный, состав можно поменять на ${MATCH_SWAPS} бойцов.</p>
+        <p>Турнир проходит до ${MATCH_WINS} побед, максимум ${MATCH_ROUNDS} раунда. Павший боец выбывает до конца матча. Места павших пополняются из запаса без расхода замен. Между раундами можно добровольно заменить до ${MATCH_SWAPS} выживших.</p>
         <p>У каждого героя есть <b>роль</b> (страж, боец, стрелок) и <b>вид</b> (плод, корнеплод, зерно, зелень). Когда в отряде
         2 разных героя одной группы, включается её бонус; у многих групп при 4 он сильнее. Один герой может включить сразу две группы.</p>
         <p>Стражи сильнее против бойцов ближнего боя, бойцы — против стрелков, стрелки — против стражей. При преимуществе роли урон увеличивается на ${ROLE_COUNTER_PERCENT}%.</p>
@@ -1892,7 +1940,7 @@ function initPage() {
         <p>Зелёная метка «+ …» на герое — он включит или усилит бонус. Оранжевая рамка в отряде — герой, который пока не даёт бонуса.</p>
         <div class="pick-traits">${Object.entries(TRAITS)
           .map(([id, tr]) => `<div class="${t[id].tier ? "on" : ""}">${tr.icon} <b>${tr.name}</b> ${steps(id, t[id].count)}<br><small>бонус при ${tr.tiers.join(" и ")} разных · всего в игре ${inGroup(id)}<br>${tr.text}</small></div>`)
-          .join("")}</div><div class="pk-foot"><button class="pk-back" data-close>← Назад к выбору</button></div></div></div>`
+          .join("")}</div><div class="pk-foot gb-footer gb-sticky-footer"><button class="gb-back" type="button" data-close aria-label="Назад к выбору">← Назад</button></div></div></div>`
       : "";
     const scrollRegions = [".pk-body", ".pk-team", ".pk-roster"];
     const scrolled = scrollRegions.map((selector) => box.querySelector(selector)?.scrollTop || 0);
@@ -1905,7 +1953,7 @@ function initPage() {
     box.innerHTML = `${head}<div class="pk-body">
       <section class="pk-team" aria-label="Состав и бонусы">${modeControls}<div class="pk-squad">${squad}</div><div class="pk-bonus" aria-label="Бонусы отряда">${bonus}</div>${note}${rosterStatus}</section>
       <section class="pk-roster" aria-labelledby="pk-roster-title"><h3 id="pk-roster-title">Бойцы</h3><div class="pk-heroes">${tiles || '<p class="pk-note">Доступных бойцов нет.</p>'}</div></section>
-      </div><footer class="pick-go"><button id="pickGo" ${goDisabled}>${goText}</button></footer>${info}${help}`;
+      </div><footer class="pick-go gb-footer">${back}<button class="gb-primary" id="pickGo" ${goDisabled}>${goText}</button></footer>${info}${help}`;
     scrollRegions.forEach((selector, index) => { box.querySelector(selector).scrollTop = scrolled[index]; });
     pickNote = "";
     const on = (sel, fn) => box.querySelectorAll(sel).forEach((b) => (b.onclick = (e) => (e.stopPropagation(), fn(b), renderPicker())));
@@ -1936,7 +1984,7 @@ function initPage() {
           match.active[1] = nextRosterRound(match.rosters[1], match.active[1]);
           match.enemy = match.active[1].map((unit) => unit.hero);
         }
-        newBattle(true, match.enemy);
+        newBattle(true, match.enemy, match.mode);
         beginPlacement();
       } else if (mode === "tournament" && !reserveDraft) {
         starters = [...draft];
@@ -1987,12 +2035,20 @@ function initPage() {
   }
   function hud() {
     let seconds = time;
+    if (battleMode === "skirmish") seconds = elapsed / rate;
     if (placementDeadline) seconds = Math.max(0, Math.ceil((placementDeadline - performance.now()) / 1000));
     $("#timer").textContent = formatTime(seconds);
-    $("#timer").style.color = battleStarted && time < FINAL_TIME ? "#ff5a3c" : "";
+    let overtimeText = "";
+    let timerColor = "";
+    const multiplier = overtimeMultiplier();
+    if (battleStarted && !result && multiplier > 1) {
+      timerColor = "#ff5a3c";
+      overtimeText = `Овертайм: урон ×${multiplier}`;
+    }
+    $("#timer").style.color = timerColor;
     $("#hp0").style.width = 100 * teamHealth(0) + "%";
     $("#hp1").style.width = 100 * teamHealth(1) + "%";
-    $("#energy").textContent = battleStarted && !result && time < FINAL_TIME ? "Овертайм: урон ×2" : "";
+    $("#energy").textContent = overtimeText;
     const start = $("#start");
     start.disabled = !!result && !resultShown;
     start.textContent = "Готов";
@@ -2032,7 +2088,6 @@ function initPage() {
   onBattleEnd = (r) => {
     if (r.outcome === "win") match.wins[0]++;
     if (r.outcome === "loss") match.wins[1]++;
-    const [a, b] = match.wins;
     let detail = "";
     let title = "Ничья";
     if (r.outcome === "win") title = "Победа!";
@@ -2040,10 +2095,9 @@ function initPage() {
     match.over = true;
     if (match.mode === "tournament") {
       eliminateFallen(F, match.active);
-      const left = match.rosters.map((roster) => roster.some((unit) => !unit.eliminated));
-      match.over = a >= 2 || b >= 2 || match.round >= MATCH_ROUNDS || !left.every(Boolean);
-      const gone = match.rosters[0].filter((unit) => unit.eliminated).map((unit) => unit.hero);
-      detail = `Счёт ${match.wins.join(":")}\nВыбыли до конца матча — ${listNames(gone) || "никто"}`;
+      match.over = tournamentOver(match);
+      const eliminated = match.rosters[0].filter((unit) => unit.eliminated).map((unit) => unit.hero);
+      detail = `Счёт ${match.wins.join(":")}\nВыбыли из матча — ${listNames(eliminated) || "никто"}`;
       if (match.over) {
         title = "Ничья в матче";
         if (match.wins[0] > match.wins[1]) title = "Победа в матче!";
@@ -2052,12 +2106,15 @@ function initPage() {
     }
     if (match.over && !match.rematch) {
       const won = match.wins[0] > match.wins[1];
-      const gold = matchPay(match.wins);
+      const reward = matchPay(match.wins, match.mode);
       let glory = 10;
       if (won) glory += 20;
-      gardenSettle([], gold, won);
+      const gold = gardenSettle(reward, glory, won, match.mode);
       addBattleGlory(glory);
-      if (GARDEN_BARN) detail += `\n+${gold} золота`;
+      if (GARDEN_BARN) {
+        if (gold) detail += `\n+${gold} золота`;
+        else if (match.mode === "skirmish") detail += "\nЗолото не начислено.";
+      }
       detail += `\n+${glory} боевой славы · ${battleTitle(battleGlory())}`;
     }
     if (match.rematch) detail = "Тренировочный реванш";

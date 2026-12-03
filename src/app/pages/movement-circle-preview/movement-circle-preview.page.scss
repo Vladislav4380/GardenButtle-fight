@@ -16,7 +16,7 @@ button { color: inherit; font: inherit; }
 .circle-header {
   z-index: 5;
   display: grid;
-  grid-template-columns: 42px 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
   padding: max(14px, env(safe-area-inset-top)) 16px 13px;

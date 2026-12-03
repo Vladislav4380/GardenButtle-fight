@@ -13,7 +13,7 @@
 .dashboard-card {
   position: relative;
   min-width: 0;
-  height: clamp(196px, 46vw, 202px);
+  min-height: 176px;
   overflow: hidden;
   border-radius: 16px;
   background:
@@ -30,7 +30,7 @@
 .rewards-card {
   display: flex;
   flex-direction: column;
-  padding: 40px 8px 2px;
+  padding: 36px 5px 4px;
   background:
     linear-gradient(180deg, rgba(88, 45, 13, .28), rgba(18, 8, 3, .9)),
     radial-gradient(circle at 50% 18%, rgba(108, 61, 24, .3), transparent 58%),
@@ -45,7 +45,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  height: 36px;
+  height: 30px;
   padding: 0 10px;
   border: 1px solid rgba(31, 12, 2, .86);
   border-radius: 4px;
@@ -78,7 +78,8 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  padding: 4px 8px;
+  flex: 1;
+  padding: 3px 4px;
   border: 1px solid rgba(23, 10, 3, .62);
   border-radius: 8px;
   background: rgba(33, 19, 7, .46);
@@ -103,13 +104,13 @@
   justify-content: space-between;
   gap: 6px;
   margin-top: 4px;
-  height: 44px;
+  height: 37px;
 }
 
 .reward-item {
   flex: 1 1 0;
   max-width: 50px;
-  height: 44px;
+  height: 37px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -132,8 +133,8 @@
 .reward-icon {
   flex: 0 0 auto;
   display: block;
-  width: 38px;
-  height: 38px;
+  width: 32px;
+  height: 32px;
   object-fit: contain;
   filter: drop-shadow(0 1px 0 rgba(18, 8, 2, .72));
 }
@@ -190,8 +191,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  min-height: 38px;
+  gap: 4px;
+  min-height: 34px;
   margin-top: auto;
 }
 

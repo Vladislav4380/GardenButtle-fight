@@ -5,7 +5,7 @@
       <div class="fight-help">Клик по полю — движение · Клик по врагу — атака</div>
 
       @if (result(); as fightResult) {
-        <div class="fight-result" role="dialog" aria-modal="true" aria-labelledby="fight-result-title">
+        <div class="fight-result gb-window" role="dialog" aria-modal="true" aria-labelledby="fight-result-title">
           <strong id="fight-result-title">{{ fightResult === 'victory' ? 'Победа!' : 'Поражение' }}</strong>
           <span>{{ fightResult === 'victory' ? 'Противник повержен' : 'Ваш боец повержен' }}</span>
 
@@ -18,8 +18,10 @@
             <p class="reward-notice">{{ rewardNotice() }}</p>
           }
 
-          <button type="button" (click)="restartBattle()">Повторить бой</button>
-          <button class="secondary-button" type="button" (click)="goToGarden()">Каталог боёв</button>
+          <footer class="gb-footer">
+            <button class="gb-back" type="button" aria-label="Назад в каталог боёв" (click)="goToGarden()">← Назад</button>
+            <button class="gb-primary" type="button" (click)="restartBattle()">Повторить бой</button>
+          </footer>
         </div>
       }
     </section>

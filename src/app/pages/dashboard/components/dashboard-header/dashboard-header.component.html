@@ -1,30 +1,24 @@
-<header class="game-header" aria-label="Профиль игрока">
-  <div class="avatar" aria-label="Аватар">
-    <img class="avatar-img" [src]="avatarPreviewSrc" [alt]="'Аватар игрока ' + playerName">
-  </div>
+<header class="game-header gb-window" aria-label="Профиль игрока">
+  <a class="avatar gb-back" routerLink="/avatar" [attr.aria-label]="'Открыть аватар игрока ' + playerName">
+    <img [src]="avatarPreviewSrc" alt="">
+  </a>
 
-  <div class="header-top-row">
-    <div class="player-name">{{ playerName }}</div>
-
-    <div class="currency coins" aria-label="Монеты">
-      <img class="coin-icon" src="assets/ui/hud/hud-coin.png" alt="">
-      <span class="value">{{ coins }}</span>
-      <img class="plus plus-icon" src="assets/ui/dashboard/hub-plus.png" alt="">
-    </div>
-
-    <a class="currency gems" routerLink="/glory" [queryParams]="{ tab: 'battle' }" aria-label="Боевая слава">
-      <img class="gem-icon" src="assets/ui/hud/hud-battle-swords.png" alt="">
-      <span class="value">{{ gems }}</span>
+  <div class="currency coins gb-inset" aria-label="Монеты">
+    <img class="coin-icon" src="assets/ui/hud/hud-coin.png" alt="">
+    <span class="value">{{ coins }}</span>
+    <a class="shop" routerLink="/garden" aria-label="Базар в огороде">
+      <img src="assets/ui/dashboard/hub-plus.png" alt="">
     </a>
-
-    <button class="shop" type="button" routerLink="/garden" aria-label="Базар в огороде">
-      <img src="assets/ui/hud/hud-shop.png" alt="">
-    </button>
   </div>
 
-  <a class="currency xp" routerLink="/glory" [queryParams]="{ tab: 'garden' }" [attr.aria-label]="'Слава огородника ' + xpCurrent + ' из ' + xpTarget">
+  <a class="currency gb-inset" routerLink="/glory" [queryParams]="{ tab: 'battle' }" [attr.aria-label]="'Боевая слава: ' + gems">
+    <img src="assets/ui/hud/hud-battle-swords.png" alt="">
+    <span class="value">{{ gems }}</span>
+  </a>
+
+  <a class="currency xp gb-inset" routerLink="/glory" [queryParams]="{ tab: 'garden' }" [attr.aria-label]="'Слава огородника ' + xpCurrent + ' из ' + xpTarget">
     <span class="xp-fill" [style.width.%]="xpProgressPercent"></span>
-    <img class="level-icon" src="assets/ui/hud/hud-level-star.png" alt="">
+    <img src="assets/ui/hud/hud-level-star.png" alt="">
     <span class="value">{{ xpText }}</span>
   </a>
 </header>

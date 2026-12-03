@@ -1,7 +1,6 @@
 <ion-content fullscreen class="movement-page">
   <main class="movement-shell">
     <header class="movement-header">
-      <button class="back-button" type="button" aria-label="Вернуться к бою" (click)="goBack()">‹</button>
       <div>
         <span>Тренировочный полигон</span>
         <h1>Движение: {{ character().name }}</h1>
@@ -94,5 +93,6 @@
         ВОСЬМИГРАННАЯ ТРАЕКТОРИЯ
       </button>
     </section>
-  </main>
+      <footer class="gb-footer gb-sticky-footer gb-page-footer"><button class="gb-back" type="button" (click)="goBack()">← Назад</button></footer>
+</main>
 </ion-content>

@@ -8,9 +8,11 @@ export const routes: Routes = [
  { path: 'keeper', loadComponent: () => import('./pages/start/keeper.page').then(m => m.KeeperPage) },
  // The main screen: the first version's dashboard filled with this game's things.
  { path: 'main', loadComponent: () => import('./pages/dashboard/dashboard.page').then(m => m.DashboardPage) },
+ { path: 'avatar', loadComponent: () => import('./pages/start/avatar.page').then(m => m.AvatarPage) },
  { path: 'glory', loadComponent: () => import('./pages/start/glory.page').then(m => m.GloryPage) },
  { path: 'catalog', loadComponent: () => import('./pages/home.page').then(m => m.HomePage) },
  { path: 'garden', data: { scene: 'garden' }, loadComponent: () => import('./pages/canvas-scene.page').then(m => m.CanvasScenePage) },
+ { path: 'bazaar', title: 'Базар', data: { scene: 'garden', screen: 'bazaar' }, loadComponent: () => import('./pages/canvas-scene.page').then(m => m.CanvasScenePage) },
  { path: 'duels/:id', loadComponent: () => import('./pages/canvas-scene.page').then(m => m.CanvasScenePage) },
  { path: 'figures', loadComponent: () => import('./pages/figures/app').then(m => m.App) },
  { path: 'fight', loadComponent: () => import('./pages/fight/fight.page').then(m => m.FightPage) },

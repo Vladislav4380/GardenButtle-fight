@@ -1,7 +1,6 @@
 <ion-content fullscreen class="route-page">
   <main class="route-shell">
     <header class="route-header">
-      <button type="button" aria-label="Назад к движению" (click)="goBack()">‹</button>
       <div>
         <span>Тренировочный полигон</span>
         <h1>Смена траектории</h1>
@@ -43,5 +42,6 @@
         {{ isWalking() ? 'ИДЁТ…' : 'ПОВТОРИТЬ МАРШРУТ' }}
       </button>
     </section>
-  </main>
+      <footer class="gb-footer gb-sticky-footer gb-page-footer"><button class="gb-back" type="button" (click)="goBack()">← Назад</button></footer>
+</main>
 </ion-content>

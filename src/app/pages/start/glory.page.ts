@@ -48,7 +48,7 @@ export const GARDEN: Row[] = [
         }
       </ol>
       <p class="note">Пока это пример: настоящие таблицы (друзья, твой чат) появятся с сервером.</p>
-      <button class="gb-btn wood" (click)="back()">← Назад</button>
+      <footer class="gb-footer"><button class="gb-back" type="button" (click)="back()">← Назад</button></footer>
     </div>
   </div>`,
   styles: [`.glory{background:radial-gradient(circle at 50% 0,#3a2a14,var(--wood-900) 70%)}
@@ -63,7 +63,7 @@ export const GARDEN: Row[] = [
     .note{margin:0 0 8px;text-align:center;font:600 12px system-ui;color:var(--muted)}
     /* Sideways: the title, the tabs, the player's place and the back button on the left, the table on the right. */
     @media (orientation:landscape) and (max-height:760px){.gb-body{display:grid;grid-template-columns:minmax(240px,40%) 1fr;grid-template-rows:auto auto auto auto 1fr auto;column-gap:14px;padding-top:calc(var(--safe-top,0px) + 10px)}
-      .gb-title,.gb-sub,.tabs,.mine,.note,.gb-btn{grid-column:1}.gb-title{font-size:24px;margin:0}.tabs{margin:8px 0 6px}
+      .gb-title,.gb-sub,.tabs,.mine,.note,.gb-footer{grid-column:1}.gb-title{font-size:24px;margin:0}.tabs{margin:8px 0 6px}
       .table{grid-column:2;grid-row:1/7;margin:0}.note{align-self:end}}`],
 })
 export class GloryPage {

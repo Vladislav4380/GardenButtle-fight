@@ -21,7 +21,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 /* After a battle: the result panel and, under it, the buttons across the whole screen. */
 .after{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px;padding:0 12px calc(max(12px,0px) + 60px)}.after[hidden],.bottom[hidden]{display:none}
 .after .actions{display:flex;width:100%;max-width:520px;flex-direction:column;gap:12px;animation:result-in .45s .35s cubic-bezier(.2,1.3,.4,1) both}
-.after .actions button{width:100%;height:62px;font-size:20px}.after #start{order:-1}.after #energy{display:none}
+.after .actions button{width:100%;height:62px;font-size:20px}.after #start{order:-1}.after #energy{display:none}.garden-link-label{display:none}.after .garden-link{display:flex;justify-content:center;align-items:center;width:100%;gap:8px;color:#fff0cf;font:800 18px system-ui}.after .garden-link-label{display:inline}
 .result{width:min(340px,100%);box-sizing:border-box;padding:18px 22px;border-radius:16px;background:#0b1710ee;border:1px solid #9bd96b;text-align:center}
 .result strong{display:block;font-size:28px}
 /* End of a round: the field dims slowly, then the result panel rises in and its title pops. */
@@ -157,7 +157,45 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .after .actions button{height:48px;font-size:16px;line-height:1.1;white-space:normal}
 }
 </style>
-<script>/* The height the browser really shows: Safari's tab bar and toolbars change it when the phone turns. */(function(){function f(){var v=window.visualViewport;document.documentElement.style.setProperty("--visible-h",Math.round(v?v.height:innerHeight)+"px")}f();addEventListener("resize",f);addEventListener("orientationchange",function(){setTimeout(f,300)});if(window.visualViewport)visualViewport.addEventListener("resize",f)})()</script></head>
+<script>/* The height the browser really shows: Safari's tab bar and toolbars change it when the phone turns. */(function(){function f(){var v=window.visualViewport;document.documentElement.style.setProperty("--visible-h",Math.round(v?v.height:innerHeight)+"px")}f();addEventListener("resize",f);addEventListener("orientationchange",function(){setTimeout(f,300)});if(window.visualViewport)visualViewport.addEventListener("resize",f)})()</script>
+<link rel="stylesheet" href="/assets/shared/game-interface.css">
+<style>
+  .picker {background:var(--gb-canvas)}
+  .pk-slot:not(.empty) {background:var(--gb-inset-fill)}
+  .pk-tile {
+    display:grid;
+    grid-template-rows:44px 90px auto auto minmax(0,auto);
+    justify-items:center;
+    align-items:center;
+    gap:2px;
+    padding:3px 6px 8px;
+    background:radial-gradient(ellipse at 50% 44%, #3b4d3f, #202c24 68%, #1a241d);
+    border-color:var(--gb-border);
+  }
+  .pk-tile.in {border-color:var(--gb-border-light);box-shadow:inset 0 0 0 1px #b3985d44}
+  .pk-tile img {width:100%;height:90px;object-fit:contain;filter:drop-shadow(0 4px 4px #0b110bb8)}
+  .pk-card-head {display:flex;align-items:center;justify-content:flex-end;gap:3px;width:100%;min-width:0}
+  .pk-tile .rb {
+    position:static;margin-right:auto;padding:3px 4px;min-width:0;border-radius:5px;
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;
+    font-size:10px;line-height:1.15;color:var(--gb-text);background:#161f18;
+  }
+  .pk-tile .rb.gain {color:#d7ecad}
+  .pk-tile .pk-i {position:static;flex:0 0 44px;min-height:44px;background:var(--gb-back-fill);border-color:var(--gb-border)}
+  .pk-tile .pk-stock {position:static;background:none;color:var(--gb-muted);font-size:11px}
+  .pk-tile b,.pk-tile small {max-width:100%;overflow-wrap:anywhere}
+  .pick-go #pickGo {max-width:360px}
+  .pick-go .gb-back {max-width:min(34%,145px)}
+  .pk-foot.gb-footer {margin:12px -16px -16px}
+  .info .gb-footer {margin:8px -12px -14px}
+  .actions .gb-back {pointer-events:auto}
+  .actions:has(.gb-back) {grid-template-columns:minmax(88px,auto) 1fr 1fr}
+  .after .actions .gb-back {width:100%}
+  @media (orientation:landscape) and (max-height:760px) {
+    .bottom .actions {grid-template-columns:1fr}
+  }
+</style>
+</head>
 <body><main class="app">
 <header class="top">
 <div class="team">Ваш отряд<div class="bar"><i id="hp0"></i></div></div>
@@ -166,13 +204,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 </header>
 <section class="field">
 <canvas id="cv" role="img" aria-label="Игровое поле: ваш отряд внизу, соперник вверху"></canvas>
-<div class="info" id="info" hidden></div>
-<div class="after" id="after" hidden><div class="result" id="result"><strong id="resultText"></strong><span id="resultDetail"></span></div></div>
+<div class="info gb-window" id="info" hidden></div>
+<div class="after" id="after" hidden><div class="result gb-window" id="result"><strong id="resultText"></strong><span id="resultDetail"></span></div></div>
 <div class="hint" id="hint">Тяните бойцов по клеткам своей половины · нажмите на героя — его умение</div>
 </section>
 <footer class="bottom">
-<a class="home" href="/main" target="_top">← Главная</a>
-<div class="actions"><span id="energy"></span><a class="garden-link" href="/garden" target="_top" aria-label="В огород">🌱</a><button class="ghost" id="team">Изменить отряд</button><button id="start">Начать бой</button></div>
+<div class="actions"><span id="energy"></span><a class="gb-back" href="/main" target="_top">← Назад</a><button class="ghost" id="team">Изменить отряд</button><button id="start">Начать бой</button></div>
 </footer>
 <section class="picker" id="picker" hidden></section>
 </main>
@@ -197,5 +234,5 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 </script>
 <script src="/assets/shared/runtime/battle-sfx.js"></script>
 <script src="/assets/shared/runtime/tft-hero-data.js?v=20261128"></script>
-<script src="/assets/shared/runtime/tft-battle.js?v=20261130-picker-layout"></script>
+<script src="/assets/shared/runtime/tft-battle.js?v=20261202-shared-ui"></script>
 </body></html>

@@ -3,8 +3,8 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const root=process.argv[2]||require('node:path').resolve(__dirname,'..');
 const runtime=root+'/src/assets/shared/runtime/';
 const code=fs.readFileSync(runtime+'tft-hero-data.js','utf8')+'\n'+fs.readFileSync(runtime+'tft-battle.js','utf8');
-function context(){
- const ctx=vm.createContext({console,Math,performance:{now:()=>0},characterProfiles:{},document:{querySelector:()=>null}});
+function context(globals = {}){
+ const ctx=vm.createContext({console,Math,performance:{now:()=>0},characterProfiles:{},document:{querySelector:()=>null},...globals});
  vm.runInContext(code,ctx);return code2=>vm.runInContext(code2,ctx);
 }
 // Only the listed units are alive, each on the given hex.
@@ -114,7 +114,59 @@ console.log('PASS: phone board 6 × 6 per side');
  assert.throws(() => run("selectRosterUnits(roster, active, ['pepper','pepper'])"),/unavailable/);
  run('eliminateFallen([{team:0,index:2,hp:0}], [active])');
  assert.equal(run('nextRosterRound(roster, active).length'),5);
- console.log('PASS: tournament casualties are per fighter, reserves fill vacancies, depleted squads stay short');
+ console.log('PASS: first fall eliminates one individual, reserves fill vacancies, depleted squads stay short');
+}
+{
+ const run = context();
+ run("lineup = ['tomato']; newBattle(false, ['carrot'], 'skirmish'); startBattle();");
+ run("elapsed = 19");
+ assert.equal(run("overtimeMultiplier()"), 1);
+ run("elapsed = 25");
+ assert.equal(run("overtimeMultiplier()"), 2);
+ run("elapsed = 35");
+ assert.equal(run("overtimeMultiplier()"), 4);
+ run("elapsed = BATTLE_TIME; F.forEach((fighter) => { fighter.stun = 10; }); step(1 / 60)");
+ assert.equal(run("result"), null);
+ assert.equal(run("running"), true);
+ run("F[1].hp = 0; step(1 / 60)");
+ assert.equal(run("result.outcome"), "win");
+ run("newBattle(false, ['carrot'], 'tournament'); startBattle(); elapsed = BATTLE_TIME; step(1 / 60)");
+ assert.ok(run("result"));
+ console.log("PASS: skirmish overtime raises damage and waits for elimination; tournament timer still ends the round");
+}
+{
+ const run = context();
+ run("globalThis.rosters = [rosterOf(['pepper']), rosterOf(['carrot'])]");
+ assert.equal(run("tournamentOver({ wins: [1,0], round: 1, rosters })"), false);
+ assert.equal(run("tournamentOver({ wins: [2,0], round: 2, rosters })"), true);
+ assert.equal(run("tournamentOver({ wins: [0,2], round: 2, rosters })"), true);
+ assert.equal(run("tournamentOver({ wins: [1,1], round: 2, rosters })"), false);
+ assert.equal(run("tournamentOver({ wins: [1,1], round: 3, rosters })"), true);
+ run('rosters[1][0].eliminated = true');
+ assert.equal(run("tournamentOver({ wins: [1,0], round: 1, rosters })"), true);
+ console.log('PASS: tournament ends at two wins, three rounds, or an exhausted roster');
+}
+{
+ const storage = new Map([
+  ['garden-barn', JSON.stringify({ pepper: 2, tomato: 10 })],
+  ['garden-test-v13', JSON.stringify({ barn: { pepper: 2, tomato: 10 }, gold: 3000 })],
+ ]);
+ const run = context({
+  location: { search: '?from=garden' },
+  localStorage: { getItem: (key) => storage.get(key), setItem: (key, value) => storage.set(key, value) },
+ });
+ for (let game = 0; game < 10; game++) assert.equal(run("gardenSettle(400, 30, true, 'skirmish')"), 400);
+ assert.equal(run("gardenSettle(400, 30, true, 'skirmish')"), 0);
+ assert.equal(run("gardenSettle(1000, 30, true, 'tournament')"), 1000);
+ const saved = JSON.parse(storage.get('garden-test-v13'));
+ assert.equal(saved.gold, 8000);
+ assert.equal(saved.barn.pepper, 2);
+ assert.equal(saved.lvlDone.battles, 12);
+ assert.equal(saved.lvlDone.wins, 12);
+ assert.deepEqual(saved.lastBattle, { gold: 1000, glory: 30 });
+ assert.equal(run("inBarn('pepper')"), 2);
+ assert.equal(JSON.parse(storage.get('garden-barn')).pepper, 2);
+ console.log('PASS: skirmish cap and tournament reward reach the garden save without changing its roster');
 }
 
 {
