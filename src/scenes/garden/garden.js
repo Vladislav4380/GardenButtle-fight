@@ -65,7 +65,7 @@
   // warriors, badge, the basket) goes with it.
   const BED_K = 0.67;
   // TEST: the test version — everything open (crops, seeds, gold, no level locks) and the test shelf. false for release.
-  const TEST = false;
+  const TEST = true;
   const KINDS = {
     // The bed's picture is turned at an angle now (03.12.2026): its soil is a slanted shape with empty corners, so a
     // box as big as the picture left wide paths between beds. The footprint is the soil's middle; neighbours' corners
@@ -354,7 +354,8 @@
   for (const kind of Object.keys(ABOUT)) {
     if (!KINDS[kind]) continue;
     const up = nextStep(kind);
-    if (UPGRADE_ONLY.has(up)) UPGRADE_SOURCE.set(up, kind);
+    // TEST: no upgrade-only buildings, every one can be set out straight away.
+    if (UPGRADE_ONLY.has(up) && !TEST) UPGRADE_SOURCE.set(up, kind);
   }
   const upgradeCost = (from, to) => Math.round((priceOf0(to) - priceOf0(from)) * 0.7);
   // All prices are in tens of gold (decided 14.11.2026: the economy ×10, so earnings show in hundreds and thousands).
@@ -5024,6 +5025,9 @@
   function buildBlock(kind) {
     const k = KINDS[kind];
     if (!TEST && k.level > state.level) return `с ${k.level} уровня`;
+    if (k.unique && state.objects.some((o) => o.kind === kind)) return "уже стоит";
+    // TEST: any building straight away — the upgrade-only ones, past the count limit, any house.
+    if (TEST) return null;
     if (UPGRADE_SOURCE.has(kind)) return "только улучшение";
     if (k.unique && state.objects.some((o) => o.kind === kind)) return "уже стоит";
     if (k.max && state.objects.filter((o) => o.kind === kind).length >= k.max) return `не больше ${k.max}`;
