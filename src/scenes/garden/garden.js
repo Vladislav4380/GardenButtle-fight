@@ -80,7 +80,6 @@
     // Studies new crops (their seeds then come to the bazaar); from garden level 3. The study itself is still to come.
     // The seed lab (sheet 10, third try 25.11.2026: a building with a glass dome and flasks): step 1 of 3 — breeding station and genetic lab follow.
     laboratory: { name: "Лаборатория", pic: "seed-lab-v2", sc: 0.643, foot: [149, 83], price: 500, unique: true, fixed: true, level: 3, opens: "lab" },
-    "trade-stall": { name: "Прилавок", pic: "trade-stall", sc: 1.129, foot: [105, 80], price: 120, fixed: true, level: 3 },
     palisade: { name: "Частокол", pic: "palisade", foot: [135, 30], price: 10 },
     "palisade-corner": { name: "Угол частокола", pic: "palisade-corner", foot: [65, 50], price: 10 },
     gate: { name: "Ворота", pic: "gate", foot: [115, 30], price: 30 },
@@ -109,26 +108,26 @@
     // hens (how many) come with them and roam the garden.
     // Redrawn 25.11.2026 with an open yard: yard — its floor [x0, y0, x1, y1], gate — the opening's middle at the
     // front [x, y], in the picture's own pixels. Half the hens stay in the yard; the rest go out through the gate.
-    "chicken-coop": { name: "Курятник", pic: "chicken-coop-v4", sc: 0.566, foot: [154, 104], price: 300, level: 2, fixed: true, hens: 2, yard: [50, 335, 340, 440], gate: [195, 566] },
-    "poultry-house": { name: "Птичник", pic: "poultry-house-v4", sc: 0.579, foot: [235, 105], price: 800, level: 6, fixed: true, hens: 3, yard: [55, 335, 545, 440], gate: [289, 572] },
-    "poultry-farm": { name: "Птицеферма", pic: "poultry-farm-v4", sc: 0.609, foot: [324, 106], price: 2000, level: 10, fixed: true, hens: 4, yard: [60, 350, 765, 450], gate: [392, 578] },
+    "chicken-coop": { name: "Курятник", pic: "chicken-coop-v4", sc: 0.566, foot: [154, 104], price: 300, level: 2, fixed: true, hens: 2, yard: [116, 382, 283, 420], gate: [229, 475] },
+    "poultry-house": { name: "Птичник", pic: "poultry-house-v4", sc: 0.579, foot: [235, 105], price: 800, level: 6, fixed: true, hens: 3, yard: [145, 378, 445, 400], gate: [340, 460] },
+    "poultry-farm": { name: "Птицеферма", pic: "poultry-farm-v4", sc: 0.609, foot: [324, 106], price: 2000, level: 10, fixed: true, hens: 4, yard: [313, 435, 560, 469], gate: [483, 535] },
     // Mole protection (pictures of 25.11.2026; not yet offered in the shop): dogs (how many) come with them, roam the
     // garden and dig for moles at sown beds.
     // Redrawn 25.11.2026 with an open yard (yard, gate as for the coops): some dogs stay in it, the rest go out.
-    "dog-kennel": { name: "Будка с собакой", pic: "dog-kennel-v3", sc: 0.621, foot: [146, 91], price: 300, level: 3, fixed: true, dogs: 1, yard: [50, 275, 310, 390], gate: [180, 492] },
-    "kennel-yard": { name: "Псарня", pic: "kennel-yard-v3", sc: 0.593, foot: [240, 97], price: 800, level: 7, fixed: true, dogs: 2, yard: [55, 290, 550, 410], gate: [302, 527] },
-    "dog-training": { name: "Кинологический центр", pic: "dog-training-v3", sc: 0.599, foot: [328, 108], price: 2000, level: 11, fixed: true, dogs: 3, yard: [65, 350, 750, 460], gate: [408, 587] },
+    "dog-kennel": { name: "Будка с собакой", pic: "dog-kennel-v3", sc: 0.621, foot: [146, 91], price: 300, level: 3, fixed: true, dogs: 1, yard: [110, 285, 264, 355], gate: [220, 435] },
+    "kennel-yard": { name: "Псарня", pic: "kennel-yard-v3", sc: 0.593, foot: [240, 97], price: 800, level: 7, fixed: true, dogs: 2, yard: [132, 322, 467, 383], gate: [347, 483] },
+    "dog-training": { name: "Кинологический центр", pic: "dog-training-v3", sc: 0.599, foot: [328, 108], price: 2000, level: 11, fixed: true, dogs: 3, yard: [223, 391, 602, 450], gate: [468, 550] },
     // Slug protection (pictures of 25.11.2026; not yet offered in the shop): ducks swim on the water (ducks: how many,
     // water: its middle and half-sizes as parts of the picture's width and height, from the bottom middle) and go out
     // to eat slugs on sown beds near by.
-    "duck-pond": { name: "Пруд с утками", pic: "duck-pond", sc: 0.872, foot: [150, 110], price: 300, level: 4, fixed: true, ducks: 2, water: [0, 0.22, 0.27, 0.09] },
-    "duck-farm": { name: "Утиная ферма", pic: "duck-farm", sc: 0.764, foot: [280, 140], price: 800, level: 8, fixed: true, ducks: 4, water: [-0.06, 0.29, 0.28, 0.08] },
+    "duck-pond": { name: "Пруд с утками", pic: "duck-pond", sc: 0.872, foot: [150, 110], price: 300, level: 4, fixed: true, ducks: 2, water: [0.027, 0.282, 0.225, 0.112] },
+    "duck-farm": { name: "Утиная ферма", pic: "duck-farm", sc: 0.764, foot: [280, 140], price: 800, level: 8, fixed: true, ducks: 4, water: [-0.025, 0.343, 0.168, 0.115] },
     // New buildings drawn 25.11.2026, set out to look at (no effect yet; their places in the levels are to come).
     "well-pump": { name: "Колодец с насосом", pic: "well-pump", sc: 0.836, pour: 650, foot: [124, 56], price: 300, level: 5, fixed: true },
     "water-tower": { name: "Водонапорная башня", pic: "water-tower", sc: 0.674, pour: 850, foot: [160, 101], price: 600, level: 8, fixed: true },
     "drip-irrigation": { name: "Капельный полив", pic: "drip-irrigation", sc: 0.677, pour: 1050, foot: [224, 101], price: 1000, level: 10, fixed: true },
-    "greenhouse-heated": { name: "Отапливаемая теплица", pic: "greenhouse-heated-v2", sc: 0.722, slots: 6, speed: 1.35, opens: "greenhouse", beds: [[132, 195, 85], [215, 195, 45], [397, 195, 90], [132, 250, 95], [215, 250, 45], [400, 250, 95]], foot: [230, 84], price: 1500, level: 7, fixed: true },
-    "orangery": { name: "Оранжерея", pic: "orangery-v2", sc: 0.745, slots: 8, speed: 1.6, opens: "greenhouse", beds: [[115, 165, 90], [257, 165, 100], [570, 165, 100], [715, 165, 100], [115, 198, 95], [257, 198, 105], [570, 198, 105], [715, 198, 105]], foot: [348, 65], price: 2500, level: 12, fixed: true },
+    "greenhouse-heated": { name: "Отапливаемая теплица", pic: "greenhouse-heated-v2", sc: 0.722, slots: 6, speed: 1.35, opens: "greenhouse", beds: [[135, 230, 76], [253, 221, 58], [409, 204, 74], [148, 298, 80], [259, 281, 66], [420, 262, 82]], foot: [230, 84], price: 1500, level: 7, fixed: true },
+    "orangery": { name: "Оранжерея", pic: "orangery-v2", sc: 0.745, slots: 8, speed: 1.6, opens: "greenhouse", beds: [[169, 236, 100], [307, 220, 100], [505, 201, 93], [665, 181, 99], [215, 331, 105], [333, 316, 103], [596, 293, 99], [710, 280, 101]], foot: [348, 65], price: 2500, level: 12, fixed: true },
     "compost-pit": { name: "Компостная яма", pic: "compost-pit-v2", sc: 0.458, foot: [215, 250], price: 80, level: 1, fixed: true },
     "compost-yard": { name: "Компостная площадка", pic: "compost-yard-v2", sc: 0.377, foot: [600, 300], price: 300, level: 6, fixed: true },
     "fertilizer-shop": { name: "Малый цех удобрений", pic: "fertilizer-shop", sc: 0.716, foot: [176, 92], price: 800, level: 8, fixed: true },
@@ -137,7 +136,7 @@
     "apiary": { name: "Пасека", pic: "apiary", sc: 0.631, foot: [154, 53], price: 500, level: 7, fixed: true },
     "apiary-large": { name: "Большая пасека", pic: "apiary-large", sc: 0.631, foot: [289, 110], price: 1200, level: 11, fixed: true },
     "wind-rattle": { name: "Ветряная трещотка", pic: "wind-rattle", sc: 0.6, foot: [62, 80], price: 250, level: 6, fixed: true },
-    "falcon-yard": { name: "Соколиный двор", pic: "falcon-yard", sc: 0.892, falcons: 2, perches: [[293, 128], [145, 168]], foot: [200, 80], price: 1200, level: 9, fixed: true },
+    "falcon-yard": { name: "Соколиный двор", pic: "falcon-yard", sc: 0.892, falcons: 2, perches: [[275, 113], [166, 184]], foot: [200, 80], price: 1200, level: 9, fixed: true },
     "fruit-nursery": { name: "Плодовый питомник", pic: "fruit-nursery-v2", sc: 0.459, foot: [360, 108], price: 400, level: 2, fixed: true },
     // The nursery's second step (27.11.2026): opens the bush and the vine. Drawn as the nursery till its own picture.
     "fruit-garden": { name: "Фруктовый сад", pic: "fruit-nursery-v2", sc: 0.5, foot: [360, 108], price: 900, level: 3, fixed: true },
@@ -182,7 +181,7 @@
     // Greenhouses hold their own beds (slots), sown in their window; under glass a crop grows `speed` times faster.
     greenhouse: { name: "Теплица", pic: "greenhouse-v2", sc: 0.759, foot: [156, 67], price: 800, fixed: true, max: 2, level: 4, slots: 4, speed: 1.2, opens: "greenhouse",
       // The beds drawn inside the picture, a slot each: [x of the middle, y of the front edge, width] in its pixels.
-      beds: [[142, 180, 70], [237, 180, 70], [140, 235, 75], [237, 235, 72]] },
+      beds: [[154, 204, 48], [243, 195, 82], [170, 263, 76], [263, 249, 78]] },
   };
   // sc: the picture drawn larger or smaller, so buildings keep one scale (25.11.2026); its footprint goes with it.
   for (const k of Object.values(KINDS)) if (k.sc) (k.foot0 = k.foot), (k.foot = k.foot.map((v) => Math.round(v * k.sc)));
@@ -228,7 +227,6 @@
     "genetic-lab": ["Мутации на всех грядках огорода случаются чаще всего. Нужна энергия.", true, "Семена", 3, 3],
     "fruit-nursery": ["Открывает деревья для посадки: персик, вишню, банан, орех. Здесь сами собой подрастают их саженцы.", true, "Плодовые", 1, 3],
     "fruit-garden": ["Вторая ступень питомника: открывает куст и лозу — ананас и виноград.", true, "Плодовые", 2, 3],
-    "trade-stall": ["К прилавку заходят покупатели и берут бойцов дороже, чем Скупщик на Базаре.", true, null, 0, 0],
     "tool-shed": ["Хранит инструменты: огородник и гномы работают быстрее.", true, "Инструменты и техника", 1, 3],
     "workshop": ["Чинит и улучшает инструменты: все работают ещё быстрее. Нужна энергия.", true, "Инструменты и техника", 2, 3],
     "machine-station": ["Трактор и машины: все работают быстрее всего. Нужна энергия.", true, "Инструменты и техника", 3, 3],
@@ -248,7 +246,6 @@
   //   gnomes      — the gnomes walk and work this many times faster (the best one counts);
   //   mutate      — the chance of a mutation (a fighter more) on beds within `reach` (5% without);
   //   energy      — power made; power — power used. More used than made: the powered buildings stand still.
-  //   buyers      — a buyer comes to the stall every `buyers` minutes (up to 3 waiting).
   const EFFECTS = {
     well: { water: 8 },
     "compost-pit": { fert: 8 },
@@ -286,7 +283,6 @@
     "drip-irrigation": { water: 45, power: 4 },
     "greenhouse-heated": { power: 3 },
     orangery: { power: 5 },
-    "trade-stall": { buyers: 30 },
   };
   // What a sown bed uses: water 1, fertility 1, pollination 1 (a tree 2); a sown place in a greenhouse the same.
   const USE = { water: 1, fert: 1, pollen: 1, treePollen: 2 };
@@ -446,6 +442,7 @@
   // objects are dropped, such beds are emptied, the barn gets the new crops, such tasks are let go. Without this one
   // unknown name would stop the game on its first frame.
   function mend() {
+    delete state.offers;
     // The pepper became a starting crop (27.11.2026): a garden below level 5 gets its seed once.
     if (!state.pepperGiven && (state.level || 1) < 5) (state.pepperGiven = true), (state.seeds ||= {}), (state.seeds.pepper = (state.seeds.pepper || 0) + 1);
     for (const o of state.objects || [])
@@ -460,7 +457,7 @@
     // No barn since 25.11.2026 (Vlad): the harvest goes straight into the Сборный пункт as fighters, one crop — one
     // fighter. An older save loses the barn building; what lay in it and in the baskets becomes fighters.
     state.objects = (state.objects || []).filter((o) => {
-      if (o.kind === "barn") return false;
+      if (o.kind === "barn" || o.kind === "trade-stall") return false;
       if (!KINDS[o.kind]) console.warn(`[garden] unknown building id ${o.kind}: left out`);
       return !!KINDS[o.kind];
     });
@@ -614,7 +611,7 @@
   }
 
   // ---------- Pictures ----------
-  const ASSET_V = "20261203-garden-well"; // raise when pictures are redrawn under the same names
+  const ASSET_V = "20261205-garden-building-views"; // raise when pictures are redrawn under the same names
   let groundPicturesVersion = 0;
   const groundPictures = new Set(["tile-dirt", "tile-grass", "tile-grass2", "tile-dirt-stones", "tile-path", "tree", "bush-round", "gate", "palisade"]);
   // Request an image only when the scene first needs it. Keep the Image so repeated frames share one request.
@@ -1983,7 +1980,7 @@
       ghost.y = ghost.back.y + (ghost.moving.y - ghost.back.y) * e;
       if (k >= 1) endPlacing();
     }
-    if (ghost && !ghost.awaitPosition) {
+    if (ghost) {
       let ok;
       if (ghost.catalog) ok = catalogPlacementFits();
       else ok = fits(ghost.moving || ghost, ghost.x, ghost.y) && (ghost.moving || state.gold >= priceOf(ghost.kind));
@@ -2884,26 +2881,18 @@
   }
   // Buildings that make something as the time goes (counted in game time, so the time away counts too).
   function stepMakers() {
-    state.offers ||= [];
     for (const o of state.objects) {
       const e = fx(o),
-        every = (e.saplings || e.buyers || 0) * MINUTE;
+        every = (e.saplings || 0) * MINUTE;
       if (!every) continue;
       if (o.madeAt == null || o.madeAt > state.time) o.madeAt = state.time;
       for (let n = 0; n < 50 && state.time - o.madeAt >= every; n++) {
         o.madeAt += every;
         if (!works(o)) continue;
-        if (e.saplings) {
-          const trees = Object.keys(CROPS).filter((id) => CROPS[id].tree && opened(id));
-          if (trees.length && trees.reduce((a, id) => a + (state.seeds[id] || 0), 0) < e.cap) {
-            const id = trees[Math.floor(Math.random() * trees.length)];
-            state.seeds[id] = (state.seeds[id] || 0) + 1;
-          }
-        }
-        if (e.buyers && state.offers.length < 3) {
-          const ids = Object.keys(CROPS).filter(opened),
-            id = ids[Math.floor(Math.random() * ids.length)];
-          state.offers.push({ crop: id, n: 2 + Math.floor(Math.random() * 3), price: Math.round(sellFighterPrice(id) * 1.3), id: Math.random().toString(36).slice(2) });
+        const trees = Object.keys(CROPS).filter((id) => CROPS[id].tree && opened(id));
+        if (trees.length && trees.reduce((a, id) => a + (state.seeds[id] || 0), 0) < e.cap) {
+          const id = trees[Math.floor(Math.random() * trees.length)];
+          state.seeds[id] = (state.seeds[id] || 0) + 1;
         }
       }
     }
@@ -3294,10 +3283,11 @@
         done ? `<div class="bbtns"><button class="buy" data-do="gget" data-arg="${i}">Собрать</button></div>` : ""
       }</div>`;
     };
-    show(
-      `<h3><img src="/assets/garden/obj/${k.pic}.png" alt="">${k.name}</h3><p>Грядок под стеклом: ${ss.length}. Здесь всё растёт в ${String(k.speed).replace(".", ",")} раза быстрее и не просит воды. Урожай — бойцы в Сборный пункт.</p>
-      ${anyRipe ? `<button class="tobazaar" data-do="gall">Собрать всё</button>` : ""}
-      ${ss.map(row).join("")}`,
+    let gatherAll = "";
+    if (anyRipe) gatherAll = '<button class="tobazaar" data-do="gall">Собрать всё</button>';
+    showObjectCard(k.name, objectPicture(k.pic), `Грядок под стеклом: ${ss.length}`,
+      `<p>Здесь всё растёт в ${String(k.speed).replace(".", ",")} раза быстрее и не просит воды. Урожай — бойцы в Сборный пункт.</p>
+      ${gatherAll}${ss.map(row).join("")}`,
     );
     // The progress and the time left go on while the window is open.
     clearTimeout(greenhouseCard.t);
@@ -3525,7 +3515,7 @@
     }
   }
 
-  // ---------- The menu by the finger: crops to sow, or the sickle ----------
+  // ---------- The menu by the finger for actions on a held object ----------
   const menu = $("#menu");
   let SAFE = { t: 0, r: 0, b: 0, l: 0 };
   // The building whose name is shown just now, and till when.
@@ -3555,65 +3545,22 @@
     menu.classList.remove("holdmenu");
     holdObj = null;
   }
-  function seedMenu(sx, sy) {
-    showMenu(
-      sx,
-      sy,
-      `<p>${menuBed?.pit ? "Нажмите на саженец — в лунке вырастет дерево (10 урожаев)" : "Нажмите на семя — оно посадится на эту грядку. Или ведите его пальцем по пустым грядкам, чтобы засадить сразу несколько"}</p><div class="seeds">${Object.keys(CROPS)
-        .filter((id) => opened(id) && !!CROPS[id].tree === !!menuBed?.pit)
-        .map(
-          (id) =>
-            `<button class="seed${state.seeds[id] > 0 ? "" : " none"}" data-crop="${id}">${faceImg(id)}<b>${state.seeds[id] || 0}</b><small>${clock(CROPS[id].grow * MINUTE)} → ${CROPS[id].yield}</small></button>`,
-        )
-        .join("")}</div>${menuBed && state.objects.includes(menuBed) ? `<button class="tobazaar" data-clear="1">Убрать ${menuBed.pit ? "лунку" : "грядку"}</button>` : ""}<button class="tobazaar" data-bazaar="1">Купить ${menuBed?.pit ? "саженцы" : "семена"} на Базаре</button>`,
-    );
-  }
-  function sickleMenu(sx, sy) {
-    showMenu(sx, sy, `<p>Нажмите на корзину — урожай с этой грядки станет бойцами в Сборном пункте. Или ведите её пальцем по готовым грядкам, чтобы собрать сразу несколько</p><div class="seeds"><button class="seed sickle" data-sickle="1"><img class="face" src="/assets/garden/icon-basket.png" alt=""></button></div>`);
-  }
-  function growingTip(sx, sy, b) {
-    const pest = pestOn(b);
-    const fertility = resources().fert;
-    let shortage = "";
-    if (fertilityPenalty(b, fertility)) shortage = '<p class="wet">♻️ Не хватает плодородия: −1 боец (минимум 1).</p>';
-    showMenu(
-      sx,
-      sy,
-      `<p class="tip">${faceImg(b.crop)}<span><b>${CROPS[b.crop].name}</b><br>${pest ? `<em class="stop">${PESTS[pest.kind].name} — рост стоит</em>` : `созреет через ${clock(left(b))}`}</span></p>` +
-        (b.wet ? `<p class="wet">💧 Полита: растёт быстрее</p>` : `<p class="wet">💧 Нажмите на капельку — полить</p>`) +
-        shortage +
-        (b.boost ? `<p class="wet">🧪 Удобрено: +${b.boost} к урожаю</p>` : "") +
-        (b.fast ? `<p class="wet">⚡ Ускорение роста ×${growthFactorOf(b)}</p>` : "") +
-        (b.boost && b.fast ? "" : `<p class="wet">Выберите предмет в закладках слева, затем нажмите на грядку</p>`),
-    );
-  }
-  // A finger put on a crop or the sickle in the menu takes it; sliding it over the map sows or gathers each bed it
-  // passes. A tap on it (no slide) does the bed the menu was opened for.
-  let menuBed = null;
   menu.addEventListener("click", (e) => {
     const hb = e.target.closest("[data-hold]");
     if (hb) return holdAct(hb.dataset.hold, hb);
-    if (e.target.closest("[data-bazaar]")) goToBazaar();
-    if (e.target.closest("[data-clear]") && menuBed && state.objects.includes(menuBed) && !menuBed.crop) {
-      state.objects.splice(state.objects.indexOf(menuBed), 1);
-      hideMenu(), (menuBed = null), save();
-      return say("Убрано, место свободно.");
-    }
-    if (e.target.closest("[data-water]") && menuBed && water(menuBed)) hideMenu(), say("Полито: грядка растёт быстрее."), save();
-
   });
-  menu.addEventListener("pointerdown", (e) => {
-    const b = e.target.closest("[data-crop],[data-sickle]");
-    if (!b) return;
+  // A seed or basket can be dragged out of the card to act on several beds.
+  let cardBed = null;
+  $("#sheet").addEventListener("pointerdown", (e) => {
+    const button = e.target.closest('[data-do="bed-sow"],[data-do="bed-gather"]');
+    if (!button || button.disabled || !cardBed || tool || e.button !== 0) return;
     e.preventDefault();
-    if (b.dataset.crop && !(state.seeds[b.dataset.crop] > 0)) return say(`Нет семян: ${CROPS[b.dataset.crop].name.toLowerCase()}. Купите на Базаре.`);
-    tool = b.dataset.crop ? { kind: "seed", crop: b.dataset.crop } : { kind: "sickle" };
-    tool.id = e.pointerId;
-    tool.done = 0;
-    hideMenu();
-    ({ x: tool.x, y: tool.y } = local(e));
-    tool.x0 = tool.x;
-    tool.y0 = tool.y;
+    const crop = button.dataset.arg;
+    let kind = "sickle";
+    if (crop) kind = "seed";
+    const { x, y } = local(e);
+    tool = { kind, crop, bed: cardBed, id: e.pointerId, done: 0, x, y, x0: x, y0: y };
+    close();
   });
   addEventListener("pointermove", (e) => {
     if (!tool || e.pointerId !== tool.id) return;
@@ -3629,16 +3576,17 @@
   });
   addEventListener("pointerup", (e) => {
     if (!tool || e.pointerId !== tool.id) return;
-    if (!tool.done && menuBed) tool.kind === "seed" ? sow(menuBed, tool.crop) : gather(menuBed);
+    if (!tool.done && state.objects.includes(tool.bed)) {
+      if (tool.kind === "seed") sow(tool.bed, tool.crop);
+      else gather(tool.bed);
+    }
     tool = null;
-    menuBed = null;
     save();
   });
   // Taken away by the system (a Telegram swipe, a call): the seed or basket is let go, the map answers again.
   addEventListener("pointercancel", (e) => {
     if (!tool || e.pointerId !== tool.id) return;
     tool = null;
-    menuBed = null;
     save();
   });
 
@@ -3673,13 +3621,14 @@
       cancelPress();
       return;
     }
-    if (ghost?.catalog) {
-      drag = { kind: "catalog" };
-      aimCatalogPlacement(p.x, p.y);
-      return;
-    }
     const [wx, wy] = toWorld(p.x, p.y);
-    if (ghost && !ghost.back) {
+    if (ghost?.catalog) {
+      const [left, top, width, height] = drawBox(ghost);
+      if (wx >= left && wx <= left + width && wy >= top && wy <= top + height) {
+        drag = { kind: "catalog", id: e.pointerId, dx: ghost.x - wx, dy: ghost.y - wy, edgeX: 0, edgeY: 0 };
+        return;
+      }
+    } else if (ghost && !ghost.back) {
       const [l, t, r, b] = footOf(ghost, 40);
       // A finger on the object being placed drags it; elsewhere it moves the map.
       if (wx > l && wx < r && wy > t - 120 && wy < b) return (drag = { kind: "ghost", dx: ghost.x - wx, dy: ghost.y - wy });
@@ -3701,6 +3650,7 @@
   canvas.addEventListener("pointermove", (e) => {
     const p = pointers.get(e.pointerId);
     if (!p) return;
+    const { x: previousX, y: previousY } = p;
     ({ x: p.x, y: p.y } = local(e));
     if (Math.hypot(p.x - p.x0, p.y - p.y0) > 10) cancelPress();
     if (pinch && pointers.size >= 2) {
@@ -3712,7 +3662,9 @@
       cam.y = drag.cy - (p.y - p.y0) / cam.zoom;
       clampCam();
     } else if (drag?.kind === "catalog") {
-      aimCatalogPlacement(p.x, p.y);
+      if (p.x !== previousX) drag.edgeX = Math.sign(p.x - previousX);
+      if (p.y !== previousY) drag.edgeY = Math.sign(p.y - previousY);
+      aimCatalogPlacement(p.x, p.y, drag.dx, drag.dy);
     } else if (drag?.kind === "ghost") {
       const [wx, wy] = toWorld(p.x, p.y);
       // Snapped to 10 px, so rows line up easily.
@@ -3728,11 +3680,11 @@
     if (!p) return;
     const tap = Math.hypot(p.x - p.x0, p.y - p.y0) < 10 && performance.now() - p.t0 < 500;
     if (ghost?.catalog && !pointers.size) {
-      if (!cancelled && drag?.kind === "catalog") {
+      if (!cancelled && (drag?.kind === "catalog" || (tap && drag?.kind === "pan"))) {
         const spot = local(e);
-        aimCatalogPlacement(spot.x, spot.y);
+        aimCatalogPlacement(spot.x, spot.y, drag.dx, drag.dy);
       }
-      if (!ghost.awaitPosition) showPlacementChecks();
+      showPlacementChecks();
     } else if (tap && !cancelled && drag?.kind !== "ghost" && !pointers.size) onTap(p.x, p.y);
     if (!pointers.size && drag?.kind === "ghost" && ghost?.hold && !ghost.back) dropMoved();
     if (!pointers.size) {
@@ -3780,11 +3732,10 @@
     // The bed itself, or its badge (which stands above its back corner, partly off the bed).
     const b = badgeUnder(sx, sy) || bedUnder(sx, sy);
     if (b) {
-      menuBed = b;
-      if (!b.crop) return seedMenu(sx, sy);
       if (withered(b)) return Object.assign(b, { crop: null, n: 0, wet: false, spent: true }), save(), say("Засохшее растение убрано. В лунку можно посадить новое — или нажмите на неё, чтобы убрать.");
-      if (ripe(b)) return sickleMenu(sx, sy);
-      return growingTip(sx, sy, b);
+      cardBed = b;
+      aboutKind = null;
+      return open(bedCard);
     }
     const o = objectAt(sx, sy),
       opens = o && KINDS[o.kind].opens;
@@ -3907,7 +3858,7 @@
     9: [{up: "falcon-yard"}, {build: "gnome-house"}, {build: "tool-shed"}, {sow: 60}, {harvest: 180}, {harvest: 30, crop: "potato"}, {beds: 15}, {battles: 6}, {wins: 3}, {orders: 4}, {sell: 6}, {buy: 4}],
     10: [{up: "poultry-farm"}, {build: "biogas"}, {up: "fertilizer-shop"}, {sow: 65}, {harvest: 200}, {harvest: 35, crop: "onion"}, {beds: 16}, {battles: 6}, {wins: 3}, {orders: 4}, {sell: 6}, {buy: 4}],
     11: [{up: "dog-training"}, {up: "greenhouse-heated"}, {build: "breeding-station"}, {sow: 75}, {harvest: 220}, {harvest: 40, crop: "corn"}, {beds: 17}, {battles: 6}, {wins: 3}, {orders: 4}, {sell: 7}, {buy: 4}],
-    12: [{up: "apiary-large"}, {up: "drip-irrigation"}, {build: "trade-stall"}, {sow: 80}, {harvest: 240}, {harvest: 40, crop: "pepper"}, {beds: 18}, {battles: 6}, {wins: 3}, {orders: 4}, {sell: 7}, {buy: 5}],
+    12: [{up: "apiary-large"}, {up: "drip-irrigation"}, {sow: 80}, {harvest: 240}, {harvest: 40, crop: "pepper"}, {beds: 18}, {battles: 6}, {wins: 3}, {orders: 4}, {sell: 7}, {buy: 5}],
     13: [{up: "orangery"}, {up: "agro-workshop"}, {build: "gnome-village"}, {sow: 90}, {harvest: 270}, {harvest: 45, crop: "tomato"}, {beds: 19}, {battles: 7}, {wins: 3}, {orders: 4}, {sell: 7}, {buy: 5}],
     14: [{up: "machine-station"}, {build: "genetic-lab"}, {sow: 100}, {harvest: 290}, {harvest: 50, crop: "carrot"}, {beds: 20}, {battles: 7}, {wins: 4}, {orders: 4}, {sell: 8}, {buy: 5}, {pests: 4}],
     15: [{build: "windmill", n: 2}, {sow: 110}, {harvest: 320}, {harvest: 55, crop: "potato"}, {beds: 21}, {battles: 7}, {wins: 4}, {orders: 5}, {sell: 8}, {buy: 5}, {pests: 4}, {fert: 4}],
@@ -4085,9 +4036,10 @@
     list.innerHTML = state.quests.map((q, i) => {
       let verb = "Собрать";
       if (q.what === "sow") verb = "Посадить";
-      let reward = `<small>+${q.gold}</small>`;
-      if (q.done) reward = `<button class="quest-claim" type="button" data-q="${i}">Забрать +${q.gold}</button>`;
-      return `<li>${faceImg(q.crop)}<span>${verb} ${CROPS[q.crop].name.toLowerCase()}: ${q.have}/${q.need}</span>${reward}</li>`;
+      let action = `<span class="bazaar-price" aria-label="Награда ${q.gold} золота">${goldTag(q.gold)}</span>`;
+      if (q.done) action += `<button class="buy bazaar-buy-button quest-claim" type="button" data-q="${i}">Забрать</button>`;
+      const name = `${verb} ${CROPS[q.crop].name.toLowerCase()}`;
+      return taskFeedCard(faceImg(q.crop), `<b>${name}</b><small>${q.have}/${q.need}</small>`, action);
     }).join("");
     list.querySelectorAll(".quest-claim").forEach((button) => {
       button.onclick = () => {
@@ -4142,10 +4094,12 @@
   // ---------- Panels ----------
   let panel = null;
   let openedAt = 0;
+  let bedStatusTimer;
   function open(fn) {
     openedAt = performance.now();
     const sheet = $("#sheet");
-    if (panel !== fn && sheet.firstElementChild) sheet.firstElementChild.scrollTop = 0;
+    const scroller = sheet.querySelector(".object-card-scroll") || sheet.firstElementChild;
+    if (panel !== fn && scroller) scroller.scrollTop = 0;
     panel = fn;
     sheet.hidden = false;
     selectFertilizer(null);
@@ -4153,10 +4107,13 @@
     setGardenPanel();
     hideMenu();
     fn();
+    sheet.querySelector("#gardenObjectTitle")?.focus({ preventScroll: true });
   }
   function close() {
+    clearTimeout(bedStatusTimer);
     panel = null;
     aboutKind = null;
+    cardBed = null;
     $("#sheet").hidden = true;
   }
   $("#sheet").addEventListener("click", (e) => {
@@ -4204,7 +4161,6 @@
     if (e.work) nums.push(`Огородник и гномы работают быстрее в ${String(e.work).replace(".", ",")} раза`);
     if (e.gnomes) nums.push(`Гномы работают быстрее в ${String(e.gnomes).replace(".", ",")} раза`);
     if (e.mutate) nums.push(`Мутация (боец сверху) ${Math.round(e.mutate * 100)}% вместо 5% ${reach(e.reach)}`);
-    if (e.buyers) nums.push(`Покупатель приходит раз в ${e.buyers} мин и платит на 30% больше Скупщика`);
     return nums;
   }
   function buildingStatus(o) {
@@ -4212,6 +4168,107 @@
     let status = "Начнёт работать по завершении.";
     if (o.upgradingFrom) status = `До завершения действует ступень «${KINDS[o.upgradingFrom].name}».`;
     return `<p><em>Идёт стройка: ещё ${clock(o.buildUntil - state.time)}. ${status}</em></p>`;
+  }
+  function showObjectCard(title, picture, status, body, variant = "") {
+    show(`<header class="object-card-header"><div class="object-card-art">${picture}</div>
+      <div><h3 id="gardenObjectTitle" tabindex="-1">${title}</h3><p class="object-card-status">${status}</p></div></header>
+      <div class="object-card-body">${body}</div>`, "gardenObjectTitle", variant);
+  }
+  function objectPicture(name) {
+    return `<img src="/assets/garden/obj/${name}.png?v=${ASSET_V}" alt="">`;
+  }
+  function bedGrowingStatus(bed) {
+    const pest = pestOn(bed);
+    if (pest) return `${PESTS[pest.kind].name} · рост остановлен`;
+    return `До урожая ${clock(left(bed))}`;
+  }
+  function updateBedStatus(bed, wet) {
+    if (panel !== bedCard || cardBed !== bed) return;
+    if (!state.objects.includes(bed)) return close();
+    if (!bed.crop || ripe(bed) || withered(bed) || bed.wet !== wet) return bedCard();
+    const timer = $("#sheet .object-card-timer");
+    const text = bedGrowingStatus(bed);
+    if (timer.textContent !== text) timer.textContent = text;
+    bedStatusTimer = setTimeout(() => updateBedStatus(bed, wet), 1000);
+  }
+  const BED_CARD_PLOTS = new Set(["carrot", "corn", "onion", "potato", "tomato"]);
+  function bedCardPicture(bed) {
+    if (!bed.crop) return objectPicture(picOf(bed));
+    if (bed.pit) return objectPicture(`t-${bed.crop}-${treeStage(bed)}`);
+    if (BED_CARD_PLOTS.has(bed.crop)) return `<img src="/assets/garden/plot-${bed.crop}.png" alt="">`;
+    return `<div class="object-card-bed-art">${objectPicture(picOf(bed))}${faceImg(bed.crop)}</div>`;
+  }
+  function bedCard() {
+    clearTimeout(bedStatusTimer);
+    const bed = cardBed;
+    if (!bed || !state.objects.includes(bed)) return close();
+    let title = "Грядка";
+    let emptyStatus = "Свободна";
+    let plant = "семена";
+    let remove = "грядку";
+    let sweep = "Проведите семенами по пустым грядкам, чтобы засеять сразу несколько.";
+    if (bed.pit) {
+      title = "Лунка";
+      emptyStatus = "Свободна для саженца";
+      plant = "саженцы";
+      remove = "лунку";
+      sweep = "Проведите саженцем по свободным лункам, чтобы посадить сразу несколько.";
+    }
+    const picture = bedCardPicture(bed);
+    if (!bed.crop) {
+      const seeds = Object.keys(CROPS).filter((id) => opened(id) && !!CROPS[id].tree === !!bed.pit).map((id) => {
+        const count = state.seeds[id] || 0;
+        let disabled = "";
+        if (!count) disabled = "disabled";
+        return `<button type="button" class="seed" data-do="bed-sow" data-arg="${id}" aria-label="${CROPS[id].name}, в запасе ${count}" ${disabled}>
+          ${faceImg(id)}<b>${count}</b><small>${clock(CROPS[id].grow * MINUTE)} → ${CROPS[id].yield}</small></button>`;
+      }).join("");
+      showObjectCard(title, picture, emptyStatus, `<p>Выберите ${plant}. ${sweep}</p>
+        <div class="seeds">${seeds}</div><div class="object-card-actions"><button class="gb-primary" data-do="bed-bazaar">Купить ${plant} на Базаре</button>
+        <button class="gb-back" data-do="bed-clear">Убрать ${remove}</button></div>`);
+      return;
+    }
+    const crop = CROPS[bed.crop].name;
+    if (withered(bed)) {
+      showObjectCard(title, picture, `${crop} · растение засохло`, '<div class="object-card-actions"><button class="gb-primary" data-do="bed-clear">Убрать растение</button></div>');
+      return;
+    }
+    if (ripe(bed)) {
+      showObjectCard(title, picture, `${crop} · урожай готов`, `<p>Урожай пополнит Сборный пункт. Проведите корзиной по готовым грядкам, чтобы собрать несколько сразу.</p>
+        <div class="object-card-actions"><button class="gb-primary bed-gather" data-do="bed-gather"><img src="/assets/garden/icon-basket.png" alt="">Собрать урожай</button></div>`);
+      return;
+    }
+    const stats = [];
+    if (bed.wet) stats.push("Грядка полита");
+    if (fertilityPenalty(bed, resources().fert)) stats.push("Мало плодородия: −1 боец, минимум 1");
+    if (bed.boost) stats.push(`Удобрено: +${bed.boost} к урожаю`);
+    if (bed.fast) stats.push(`Ускорение роста ×${growthFactorOf(bed)}`);
+    let details = `<p class="object-card-timer">${bedGrowingStatus(bed)}</p>`;
+    if (stats.length) details += `<ul class="object-card-facts">${stats.map((fact) => `<li>${fact}</li>`).join("")}</ul>`;
+    if (!bed.boost || !bed.fast) details += "<p><small>Удобрения и ускорители доступны в меню слева.</small></p>";
+    if (!bed.wet) details += '<div class="object-card-actions"><button class="gb-primary" data-do="bed-water">Полить</button></div>';
+    showObjectCard(title, picture, `${crop} · растёт`, details);
+    const wet = bed.wet;
+    bedStatusTimer = setTimeout(() => updateBedStatus(bed, wet), 1000);
+  }
+  function actOnBed(what, crop) {
+    const bed = cardBed;
+    if (!bed || !state.objects.includes(bed)) return close();
+    if (what === "bed-bazaar") return goToBazaar();
+    if (what === "bed-water") {
+      if (water(bed)) save();
+      return bedCard();
+    }
+    if (what === "bed-sow" && !sow(bed, crop)) return bedCard();
+    if (what === "bed-gather" && !gather(bed)) return bedCard();
+    if (what === "bed-clear") {
+      if (withered(bed)) Object.assign(bed, { crop: null, n: 0, wet: false, spent: true });
+      else if (!bed.crop) state.objects.splice(state.objects.indexOf(bed), 1);
+      else return bedCard();
+      say("Убрано, место свободно.");
+    }
+    save();
+    close();
   }
   function infoCard() {
     const o = infoObj;
@@ -4222,37 +4279,49 @@
     const nums = buildingDetails(o.kind, e);
     const resourceEffect = EFFECTS[o.kind] || {};
     const usesResources = ["energy", "water", "fert", "pollen", "power", "drink"].some((key) => resourceEffect[key]);
+    const build = buildingStatus(o);
+    const up = nextStep(o.kind);
+    let upgrade = "";
+    if (up && !build) {
+      const cost = upgradeCost(o.kind, up);
+      const power = EFFECTS[up]?.power;
+      let requirement = "";
+      if (power) requirement = ` · будет тратить ⚡${power}`;
+      let button;
+      if (!TEST && KINDS[up].level > state.level) button = `<button class="gb-primary" disabled>Улучшить — с ${KINDS[up].level} уровня</button>`;
+      else if (state.gold < cost) button = `<button class="gb-primary" disabled>Улучшить — не хватает золота: нужно ${cost}</button>`;
+      else button = '<button class="gb-primary" data-do="upgrade" aria-describedby="gardenUpgradeCost">Улучшить</button>';
+      upgrade = `<p>Следующая ступень: <b>${KINDS[up].name}</b>${requirement}</p><p class="object-card-cost" id="gardenUpgradeCost">${goldTag(cost)} · стройка ${buildMin(up)} мин</p><div class="object-card-actions">${button}</div>`;
+    } else if (!up && !build && UP_CHAINS.includes(chain)) {
+      upgrade = `<p><small>Это высшая ступень цепочки «${chain}».</small></p>`;
+    }
+    if (up && upMove === o) upgrade += `<p><em>Не хватает места для «${KINDS[up].name}». Уберите мешающее рядом или перенесите на свободное место.</em></p><div class="object-card-actions"><button class="gb-back" data-do="upmove">Перенести и улучшить</button></div>`;
     const en = energy();
-    const res = resources(),
-      up = nextStep(o.kind),
-      upCost = up && upgradeCost(o.kind, up),
-      upLocked = up && !TEST && KINDS[up].level > state.level,
-      build = buildingStatus(o),
-      // The upgrade button always says why it cannot be pressed (no silently grey button): the level, the gold.
-      upNeed = up && (EFFECTS[up] || {}).power,
-      noRoom = upMove === o && up ? `<p><em>Не хватает места для «${KINDS[up].name}». Уберите мешающее рядом или перенесите на свободное место.</em></p><button class="tobazaar" data-do="upmove">Перенести и улучшить</button>` : "",
-      upBtn =
-        up && !building(o)
-          ? `<p>Следующая ступень: <b>${KINDS[up].name}</b>${upNeed ? ` · будет тратить ⚡${upNeed}` : ""}</p>${
-              upLocked
-                ? `<button class="tobazaar" disabled>Улучшить — с ${KINDS[up].level} уровня</button>`
-                : state.gold < upCost
-                  ? `<button class="tobazaar" disabled>Улучшить — не хватает золота: нужно ${upCost}</button>`
-                  : `<button class="tobazaar" data-do="upgrade">Улучшить · ${goldTag(upCost)} · стройка ${buildMin(up)} мин</button>`
-            }`
-          : !up && UP_CHAINS.includes(ABOUT[o.kind]?.[2]) && !building(o)
-            ? `<p><small>Это высшая ступень цепочки «${ABOUT[o.kind][2]}».</small></p>`
-            : "",
-      bal = usesResources ? `<p><small>Огород: ⚡ ${res.energy.made}/${res.energy.used} · 💧 ${res.water.made}/${res.water.used} · ♻️ ${res.fert.made}/${res.fert.used} · 🐝 ${res.pollen.made}/${res.pollen.used} (даётся / нужно)</small></p>` : "";
-    const off = (EFFECTS[o.kind] || {}).power && !en.ok && !building(o) ? `<p><em>Не хватает энергии (${en.made} из ${en.used}): не работает. Поставьте ветряк, солнечную станцию или биогаз.</em></p>` : "";
+    let off = "";
+    if (resourceEffect.power && !en.ok && !build) off = `<p><em>Не хватает энергии (${en.made} из ${en.used}): не работает. Поставьте ветряк, солнечную станцию или биогаз.</em></p>`;
+    let balance = "";
+    if (usesResources) {
+      const res = resources();
+      balance = `<p><small>Огород: ⚡ ${res.energy.made}/${res.energy.used} · 💧 ${res.water.made}/${res.water.used} · ♻️ ${res.fert.made}/${res.fert.used} · 🐝 ${res.pollen.made}/${res.pollen.used} (даётся / нужно)</small></p>`;
+    }
     let headingPicture = "";
-    if (k.pic) headingPicture = `<img src="/assets/garden/obj/${k.pic}.png" alt="" style="object-fit:contain">`;
+    if (k.pic) headingPicture = objectPicture(k.pic);
     else if (k.emoji) headingPicture = `<span aria-hidden="true">${k.emoji} </span>`;
-    show(
-      `<h3>${headingPicture}${k.name}</h3>${steps ? `<p><small>${chain} · ступень ${step} из ${steps}</small></p>` : ""}
-      <p>${text}</p>${nums.length ? `<p><b>${nums.join(" · ")}</b></p>` : ""}${off}${build}${bal}${upBtn}${noRoom}${crowded(o) ? `<p><em>⚠ Стоит вплотную к соседям — передвиньте его или соседнее.</em></p>` : ""}${e.buyers ? stallOffers() : ""}
-      <p><small>${k.fixed ? "Подержите палец на здании, чтобы снести его." : "Подержите палец, чтобы передвинуть."}</small></p>`,
-    );
+    let status = "Работает";
+    if (build) status = "Идёт стройка";
+    else if (off) status = "Не хватает энергии";
+    let body = "";
+    if (steps) {
+      body += `<p><small>${chain} · ступень ${step} из ${steps}</small></p>`;
+    }
+    body += `<p>${text}</p>`;
+    if (nums.length) body += `<p><b>${nums.join(" · ")}</b></p>`;
+    body += off + build + balance;
+    if (crowded(o)) body += "<p><em>⚠ Стоит вплотную к соседям — передвиньте его или соседнее.</em></p>";
+    if (k.fixed) body += "<p><small>Подержите палец на здании, чтобы снести его.</small></p>";
+    else body += "<p><small>Подержите палец, чтобы передвинуть.</small></p>";
+    body += upgrade;
+    showObjectCard(k.name, headingPicture, status, body);
   }
   // «Выставить на продажу»: fighters put up at your price (taken from the Сборный пункт meanwhile). Till the server
   // comes the buyers are the game's: a lot priced up to 1.5 of the merchant's sells within LIST_MIN game minutes; a
@@ -4268,9 +4337,6 @@
     let sections = "";
     if (mine) sections += "<h4>Ваши заявки</h4>" + mine;
     sections += "<h4>Выставить на продажу</h4>" + (offer || '<p class="soon">В Сборном пункте нет бойцов.</p>');
-    if (state.objects.some((o) => o.kind === "trade-stall")) {
-      sections += "<h4>Покупатели у Прилавка</h4>" + stallOffers(bazaarStallOffer);
-    }
     return "<p>Выставьте бойцов на продажу — по цене выше, чем у Скупщика, но покупатель найдётся не сразу. Пока нет сервера, покупают жители; живые игроки появятся позже.</p>" + sections;
   }
   // The buyers take the lots in time.
@@ -4283,23 +4349,21 @@
         say(`Куплено с вашей заявки: ${CROPS[l.crop].name.toLowerCase()} ×${l.n} · +${l.n * l.price}`);
       }
   }
-  function stallOfferRow(offer) {
-    const have = state.barn[offer.crop] || 0;
-    let disabled = "";
-    if (have < offer.n) disabled = "disabled";
-    return `<div class="row">${faceImg(offer.crop)}<div class="what"><b>${CROPS[offer.crop].name} ×${offer.n}</b><small>по ${offer.price} за бойца · у вас ${have}</small></div>
-      <button class="buy" data-do="offer" data-arg="${offer.id}" ${disabled}>+${offer.price * offer.n}</button></div>`;
-  }
-  function stallOffers(renderOffer = stallOfferRow) {
-    if (!state.offers?.length) return `<p class="soon">Покупателей пока нет — заходят раз в ${EFFECTS["trade-stall"].buyers} мин.</p>`;
-    return state.offers.map(renderOffer).join("");
-  }
-  function show(html) {
-    if (aboutKind && ABOUT[aboutKind] && panel !== infoCard && !KINDS[aboutKind].slots) html = html.replace("</h3>", `</h3><p>${ABOUT[aboutKind][0]}</p>`);
-    const box = $("#sheet"),
-      scrolled = box.firstElementChild?.scrollTop || 0;
-    box.innerHTML = `<div class="card gb-window">${html}<footer class="foot gb-footer gb-sticky-footer"><button class="gb-back" type="button" data-do="close">← Назад</button></footer></div>`;
-    box.firstElementChild.scrollTop = scrolled;
+  function show(html, titleId, variant = "") {
+    if (!titleId && aboutKind && ABOUT[aboutKind] && panel !== infoCard && !KINDS[aboutKind].slots) html = html.replace("</h3>", `</h3><p>${ABOUT[aboutKind][0]}</p>`);
+    const box = $("#sheet");
+    const previousScroller = box.querySelector(".object-card-scroll") || box.firstElementChild;
+    const scrolled = previousScroller?.scrollTop || 0;
+    if (titleId) {
+      box.innerHTML = `<div class="card object-card ${variant}" role="dialog" aria-labelledby="${titleId}">
+        <button class="garden-key object-card-close" type="button" data-do="close" aria-label="Закрыть">
+          <img src="/assets/garden/garden-object-card-close.webp" alt=""></button>
+        <div class="object-card-scroll">${html}</div></div>`;
+    } else {
+      box.innerHTML = `<div class="card gb-window">${html}<footer class="foot gb-footer gb-sticky-footer"><button class="gb-back" type="button" data-do="close">← Назад</button></footer></div>`;
+    }
+    const scroller = box.querySelector(".object-card-scroll") || box.firstElementChild;
+    scroller.scrollTop = scrolled;
     box.querySelectorAll("[data-do]").forEach((b) => (b.onclick = () => act(b.dataset.do, b.dataset.arg)));
   }
   const goldTag = (n) => `<img src="/assets/garden/icon-gold.png" alt="">${n}`;
@@ -4313,7 +4377,7 @@
     show(
       `<h3><img src="/assets/garden/icon-seed.png" alt="">Лавка</h3><p>Купите и поставьте куда хотите. Любой объект можно передвинуть: подержите на нём палец.</p>
       <h4>Грядки</h4>${row("bed")}
-      <h4>Постройки</h4>${["well", "trade-stall"].map(row).join("")}
+      <h4>Постройки</h4>${row("well")}
       <h4>Лагерь</h4>${["palisade", "palisade-corner", "gate", "banner-stand", "banner", "spear-rack", "shield-rack"].map(row).join("")}
       <h4>Декор</h4>${["crates-barrels", "hay-sacks", "rocks-big", "rocks-small", "rock-moss", "bush", "bush-berries", "bush-white", "bush-yellow", "fern", "fern2", "stump", "logs"].map(row).join("")}`,
     );
@@ -4337,7 +4401,7 @@
         .filter((id) => opened(id) || state.barn[id] > 0)
         .map(row)
         .join("")}
-      <p><small>Лишних бойцов можно продать на Базаре: Скупщику сразу или покупателям на Прилавке.</small></p>
+      <p><small>Лишних бойцов можно продать на Базаре Скупщику или выставить заявку.</small></p>
       <button class="tobazaar" data-do="tosell">Продать на Базаре</button>`,
     );
   }
@@ -4460,13 +4524,6 @@
     const description = `В Сборном пункте ${have}<br>Скупщик даёт ${sellFighterPrice(id)} за бойца`;
     return bazaarOffer(faceImg(id), name, description,
       bazaarDeal("list", id, price, "Выставить " + count, `Выставить: ${name} ×${count}, по ${price} золота за бойца`));
-  }
-  function bazaarStallOffer(offer) {
-    const have = state.barn[offer.crop] || 0;
-    const name = CROPS[offer.crop].name + " ×" + offer.n;
-    const total = offer.price * offer.n;
-    return bazaarOffer(faceImg(offer.crop), name, `По ${offer.price} за бойца · у вас ${have}`,
-      bazaarDeal("offer", offer.id, total, "Продать", `Продать покупателю: ${name}, за ${total} золота`, have < offer.n));
   }
   function bazaarCard(tab) {
     if (tab && B_TABS.some(([id]) => id === tab) && tab !== bazaarTab) {
@@ -4639,44 +4696,65 @@
   }
   // Orders ask for harvest — since 25.11.2026 (no barn) that is fighters from the Сборный пункт.
   const canDo = (o) => Object.entries(o.items).every(([id, n]) => (state.barn[id] || 0) >= n);
+  function taskFeedCard(art, copy, action) {
+    return `<li class="bazaar-offer task-board-entry"><div class="task-board-art">${art}</div>
+      <div class="bazaar-copy">${copy}</div><div class="bazaar-buy">${action}</div></li>`;
+  }
+  function levelTaskArt(task, goal) {
+    const building = KINDS[task.kind];
+    if (building?.pic) return objectPicture(building.pic);
+    if (goal.crop) return faceImg(goal.crop);
+    if (goal.orders) return objectPicture("order-board");
+    if (goal.buy || goal.sell) return objectPicture("bazaar-stall");
+    let source = "/assets/garden/icon-plant.png";
+    if (goal.harvest) source = "/assets/garden/icon-basket.png";
+    else if (goal.battles) source = "/assets/ui/hud/hud-battle-swords.png";
+    else if (goal.wins) source = "/assets/ui/hud/hud-trophy.png";
+    else if (goal.fert) source = "/assets/garden/garden-tab-yield.webp";
+    else if (goal.pests) return objectPicture("scarecrow");
+    return `<img src="${source}" alt="">`;
+  }
   function ordersCard() {
-    const note = (o, i) => {
-      let actions = '<span class="stamp">Выполнено</span>';
-      let status = " done";
-      if (o.declined) actions = '<span class="stamp">Снят с доски</span>';
-      else if (!o.done) {
+    const orderRow = (order, index) => {
+      let actions = '<span class="task-board-progress task-board-progress--done">Выполнено</span>';
+      if (order.declined) actions = '<span class="task-board-progress">Снят с доски</span>';
+      else if (!order.done) {
         let disabled = "disabled";
-        if (canDo(o)) disabled = "";
-        status = "";
-        actions = `<button class="buy" data-do="order" data-arg="${i}" ${disabled}>Выполнить</button>
-          <button class="back" data-do="declineorder" data-arg="${i}" aria-label="Отказаться от заказа">Отказаться</button>`;
+        if (canDo(order)) disabled = "";
+        actions = `<button class="buy bazaar-buy-button" data-do="order" data-arg="${index}" ${disabled}>Выполнить</button>
+          <button class="bazaar-use" data-do="declineorder" data-arg="${index}" aria-label="Отказаться от заказа">Отказаться</button>`;
       }
-      return `<div class="note${status}" style="--tilt:${[-1.6, 1.2, -0.8, 1.8, -1.2][i % 5]}deg"><i class="pin"></i>${Object.entries(o.items)
-        .map(([id, n]) => `<div class="want"><b>${CROPS[id].name} ×${n}</b><small>в Сборном пункте ${state.barn[id] || 0}</small></div>`)
-        .join("")}<div class="pay">${goldTag(o.gold)}</div>${actions}</div>`;
+      const items = Object.entries(order.items);
+      const art = items.map(([id]) => faceImg(id)).join("");
+      const copy = items.map(([id, count]) => `<b>${CROPS[id].name} ×${count}</b><small>В Сборном пункте ${state.barn[id] || 0}</small>`).join("");
+      return taskFeedCard(art, copy, `<span class="bazaar-price" aria-label="Награда ${order.gold} золота">${goldTag(order.gold)}</span>${actions}`);
     };
-    show(
-      `<h3>📋 Доска задач</h3>
-      <h4>Задачи ${state.level} уровня</h4><p><small>Без них не перейти на ${state.level + 1} уровень${state.xp >= needFor(state.level) ? " — опыт уже набран" : ""}.</small></p>
-      ${levelTasks()
-        .map(
-            (t) => {
-              let icon = "🔑";
-              if (t.done) icon = "✅";
-              let progress = "";
-              if (t.have) progress = `<small>${t.have}</small>`;
-              let action = "";
-              if (!t.done && t.go) action = `<button class="buy" data-do="${t.go}">На Базар</button>`;
-              else if (!t.done && t.kind) action = `<button class="buy" data-do="where" data-arg="${t.kind}">${catalogWhereLabel(t.kind)}</button>`;
-              return `<div class="row"><i class="emo">${icon}</i><div class="what"><b>${t.text}</b>${progress}</div>${action}</div>`;
-            },
-        )
-        .join("")}
-      <h4>Задания за золото</h4><ul class="quests" id="quests"></ul>
-      <h4>Заказы жителей</h4><p><small>Отдайте бойцов из Сборного пункта — получите золото. Брать заказы не обязательно.</small></p>
-      <div class="board">${state.orders.map(note).join("")}</div>
-      <p class="otime">Новое объявление через <b id="otimer">${clock(Math.max(0, state.nextOrder - state.time))}</b></p>`,
-    );
+    const tasks = levelTasks();
+    const list = tasks.map((task, index) => {
+      let progress = task.have || "";
+      let progressStyle = "task-board-progress";
+      if (task.done) {
+        progressStyle += " task-board-progress--done";
+        progress = "Выполнено";
+      }
+      let progressLabel = "";
+      if (progress) progressLabel = `<span class="${progressStyle}">${progress}</span>`;
+      let action = "";
+      if (!task.done && task.go) action = `<button class="buy bazaar-buy-button" data-do="${task.go}">На Базар</button>`;
+      else if (!task.done && task.kind) action = `<button class="buy bazaar-buy-button" data-do="where" data-arg="${task.kind}">${catalogWhereLabel(task.kind)}</button>`;
+      return taskFeedCard(levelTaskArt(task, LEVEL_TASKS[state.level][index]), `<b>${task.text}</b>${progressLabel}`, action);
+    }).join("");
+    let unlock = `Для перехода на ${state.level + 1} уровень выполните эти задачи.`;
+    if (state.xp >= needFor(state.level)) unlock += " Опыт уже набран.";
+    const completed = tasks.filter((task) => task.done).length;
+    showObjectCard("Доска задач", objectPicture("order-board"), `Уровень ${state.level} · ${completed}/${tasks.length}`,
+      `<section class="task-board-section" aria-labelledby="levelTasksTitle"><h4 id="levelTasksTitle">Задачи уровня</h4><p>${unlock}</p>
+        <ul class="task-board-list">${list}</ul></section>
+      <section class="task-board-section" aria-labelledby="goldTasksTitle"><h4 id="goldTasksTitle">Задания за золото</h4><ul class="task-board-list" id="quests"></ul></section>
+      <section class="task-board-section" aria-labelledby="ordersTitle"><h4 id="ordersTitle">Заказы жителей</h4>
+        <p>Отдайте бойцов из Сборного пункта, чтобы получить золото. Заказы можно пропускать.</p>
+        <ul class="task-board-list">${state.orders.map(orderRow).join("")}</ul>
+        <p class="task-board-next">Новое объявление через <b id="otimer">${clock(Math.max(0, state.nextOrder - state.time))}</b></p></section>`, "task-board-card");
     renderQuests();
   }
 
@@ -4764,6 +4842,7 @@
   let fertilizerPurchasedAt = -Infinity;
   function act(what, arg) {
     if (what === "close") return close();
+    if (what.startsWith("bed-")) return actOnBed(what, arg);
     if (what === "where") {
       // The building shop, scrolled to the building (or to its chain's first step when that one is not open yet).
       close();
@@ -4900,18 +4979,6 @@
       say(`Стройка: ${KINDS[was].name.toLowerCase()} → ${KINDS[up].name.toLowerCase()}.`);
       return show_(infoCard);
     }
-    if (what === "offer") {
-      const f = (state.offers || []).find((q) => q.id === arg);
-      if (!f || !((state.barn[f.crop] || 0) >= f.n)) return;
-      state.barn[f.crop] -= f.n;
-      state.gold += f.price * f.n;
-      bump("sell", f.n);
-      state.offers.splice(state.offers.indexOf(f), 1);
-      say(`Продано покупателю: ${CROPS[f.crop].name.toLowerCase()} ×${f.n} · +${f.price * f.n}`);
-      save();
-      if (inBazaar) return bazaarCard();
-      return show_(panel || infoCard);
-    }
     if (what === "sellf") {
       if (!(state.barn[arg] > 0)) return;
       if (Object.values(state.barn).reduce((a, b) => a + b, 0) <= 6 && !confirmSellf) {
@@ -5007,10 +5074,12 @@
   const TEST_KINDS = ["well", "well-pump", "water-tower", "drip-irrigation", "greenhouse", "greenhouse-heated", "orangery", "compost-pit", "compost-yard", "fertilizer-shop", "agro-workshop", "beehive", "apiary", "apiary-large", "scarecrow", "wind-rattle", "falcon-yard", "chicken-coop", "poultry-house", "poultry-farm", "duck-pond", "duck-farm", "dog-kennel", "kennel-yard", "dog-training", "laboratory", "breeding-station", "genetic-lab", "fruit-nursery", "tool-shed", "workshop", "machine-station", "gardener-hut", "gnome-house", "gnome-village", "windmill", "solar-station", "biogas", "site-small", "site-medium", "site-large", "order-board"];
   const BUILD_CATALOG = [
     "home-1", "home-2", "home-3", "home-4", "home-5",
-    "laboratory", "trade-stall",
+    "laboratory",
     ...["Вода", "Теплицы", "Удобрения", "Опыление", "Защита от птиц", "Защита от жуков", "Защита от слизней", "Защита от кротов", "Семена", "Плодовые", "Инструменты и техника", "Помощники", "Энергия"].flatMap((chain) =>
       Object.keys(ABOUT).filter((kind) => ABOUT[kind][2] === chain && KINDS[kind] && kind !== "laboratory"),
     ),
+  ];
+  const DECOR_CATALOG = [
     "palisade", "palisade-corner", "gate", "banner-stand", "banner", "spear-rack", "shield-rack",
     "crates-barrels", "barrels", "hay-sacks", "rocks-big", "rocks-small", "rock-moss", "bush", "bush-berries", "bush-white", "bush-yellow", "fern", "fern2", "stump", "logs",
   ];
@@ -5219,18 +5288,18 @@
     if (!source || (!TEST && KINDS[kind].level > state.level)) return null;
     return state.objects.find((o) => o.kind === source && !building(o));
   }
-  function renderDrawer() {
-    const drawer = $("#drawer");
-    if (drawer.hidden) return;
-    const list = $("#drawerList");
+  function renderDrawer(position) {
+    if (catalog.hidden) return;
+    position ??= readCatalogPosition();
     if (drawerMode === "plant") {
       const all = Object.keys(CROPS);
       const ids = [...all.filter(opened), ...all.filter((id) => !opened(id))];
-      list.innerHTML = [
+      catalogList.innerHTML = [
         catalogGroup("Овощи", ids.filter((id) => !CROPS[id].tree).map(cropCard)),
         catalogGroup("Кусты и лозы", ids.filter((id) => BUSHES.includes(id)).map(cropCard)),
         catalogGroup("Деревья", ids.filter((id) => CROPS[id].tree && !BUSHES.includes(id)).map(cropCard)),
       ].join("");
+      restoreCatalogPosition(position);
       return;
     }
     const available = [];
@@ -5246,16 +5315,39 @@
       if (open.length) available.push(catalogGroup(`Уровень ${level}`, open.map(buildingCard)));
       if (closed.length) locked.push(catalogGroup(`Уровень ${level} · закрыто`, closed.map(buildingCard)));
     }
-    list.innerHTML = [...available, ...locked].join("");
+    catalogList.innerHTML = [...available, ...locked, catalogGroup("Декор", DECOR_CATALOG.map(buildingCard))].join("");
+    restoreCatalogPosition(position);
   }
   let drawerMode = "build";
   let catalogOpener = null;
-  let catalogScroll = 0;
   const catalog = $("#drawer");
   const catalogList = $("#drawerList");
   const catalogBackdrop = $("#catalogBackdrop");
   const catalogDetails = $("#catalogDetails");
   const catalogDetailsAction = $("#catalogDetailsAction");
+  function readCatalogPosition() {
+    const top = catalogList.scrollTop;
+    if (top <= 0) return { top: 0 };
+    const listTop = catalogList.getBoundingClientRect().top;
+    for (const card of catalogList.querySelectorAll(".item[data-kind]")) {
+      const rect = card.getBoundingClientRect();
+      if (rect.bottom > listTop) return { top, kind: card.dataset.kind, offset: rect.top - listTop };
+    }
+    return { top };
+  }
+  function restoreCatalogPosition(position) {
+    let top = 0;
+    if (Number.isFinite(position.top)) top = position.top;
+    if (typeof position.kind === "string" && Number.isFinite(position.offset)) {
+      const card = catalogList.querySelector(`.item[data-kind="${CSS.escape(position.kind)}"]`);
+      if (card) top = catalogList.scrollTop + card.getBoundingClientRect().top - catalogList.getBoundingClientRect().top - position.offset;
+    }
+    catalogList.scrollTop = top;
+  }
+  function rememberCatalogPosition() {
+    if (catalog.hidden) return;
+    state.catalogPositions = { ...state.catalogPositions, [drawerMode]: readCatalogPosition() };
+  }
   function catalogActionControl(card) {
     if (card.matches("[data-select-kind]")) return card;
     return card.querySelector(".catalog-handle");
@@ -5307,24 +5399,26 @@
     feedback.hidden = !message;
   }
   function toggleDrawer(open, mode = drawerMode, opener = null) {
-    const drawer = $("#drawer");
+    if (!catalog.hidden) {
+      rememberCatalogPosition();
+      save();
+    }
     drawerMode = mode;
-    drawer.dataset.mode = mode;
-    drawer.hidden = !open;
+    catalog.dataset.mode = mode;
+    catalog.hidden = !open;
     syncCatalogOverlay();
     $("#plantTab").setAttribute("aria-expanded", String(open && mode === "plant"));
     $("#drawerTab").setAttribute("aria-expanded", String(open && mode === "build"));
     if (open) {
       catalogOpener = opener;
-      catalogFeedback(drawer);
+      catalogFeedback(catalog);
       selectFertilizer(null);
       closeFertilizerPicker();
       setGardenPanel();
       hideMenu();
       $("#drawerTitle").textContent = "Постройки";
       if (mode === "plant") $("#drawerTitle").textContent = "Посадки";
-      renderDrawer();
-      $("#drawerList").scrollTop = 0;
+      renderDrawer(state.catalogPositions?.[mode] || { top: 0 });
       $("#drawerTitle").focus({ preventScroll: true });
     } else {
       clearCatalogDrag();
@@ -5347,16 +5441,16 @@
     else if (fertilizerDrag) stopFertilizerDrag();
     else if (!fertilizerPicker.hidden) closeFertilizerPicker(true);
     else if (selectedFertilizer) cancelFertilizerSelection();
+    else if (!$("#sheet").hidden) close();
     else if ($("#sheet").hidden && openGardenPanel) {
       gardenPanels[openGardenPanel].button.focus({ preventScroll: true });
       setGardenPanel();
     }
   });
-  function aimCatalogPlacement(sx, sy) {
+  function aimCatalogPlacement(sx, sy, dx = 0, dy = 0) {
     const [x, y] = toWorld(sx, sy);
-    ghost.awaitPosition = false;
-    ghost.x = Math.round(x / 10) * 10;
-    ghost.y = Math.round(y / 10) * 10;
+    ghost.x = Math.round((x + dx) / 10) * 10;
+    ghost.y = Math.round((y + dy) / 10) * 10;
     if (!ghost.crop) return;
     ghost.onBed = emptyBedAt(ghost.x, ghost.y);
     if (ghost.onBed) {
@@ -5377,7 +5471,6 @@
   function chooseFromCatalog(choice) {
     const placement = catalogPlacement(choice);
     if (!placement) return;
-    catalogScroll = catalogList.scrollTop;
     catalogOpener = null;
     tool = null;
     toggleDrawer(false);
@@ -5385,10 +5478,9 @@
     gardenDock.inert = true;
     $("#gardenSigns").inert = true;
     startCatalogPreview();
-    $("#placementChecks").hidden = true;
     $("#place").hidden = true;
     setGardenPanel();
-    if (!ghost.awaitPosition) showPlacementChecks();
+    showPlacementChecks();
   }
 
   function catalogMapPoint(event) {
@@ -5477,12 +5569,12 @@
     const towardEnd = Math.min(1, Math.max(0, (position - end + margin) / margin));
     return towardEnd - towardStart;
   }
-  function panMapAtEdge(position, elapsed) {
-    const { x, y } = local(position);
+  function panMapAtEdge(point, elapsed, edgePoint = point) {
+    const { x, y } = point;
     if (x < 0 || x >= W || y < 0 || y >= H) return;
     const margin = Math.min(72, Math.min(W, H) * 0.14);
-    const dx = edgePanAxis(x, SAFE.l, W - SAFE.r, margin);
-    const dy = edgePanAxis(y, SAFE.t, H - SAFE.b, margin);
+    const dx = edgePanAxis(edgePoint.x, SAFE.l, W - SAFE.r, margin);
+    const dy = edgePanAxis(edgePoint.y, SAFE.t, H - SAFE.b, margin);
     if (!dx && !dy) return;
     const speed = 620;
     const distance = speed * Math.min(elapsed, 50) / (1000 * cam.zoom);
@@ -5494,9 +5586,21 @@
     return cam.x !== previousX || cam.y !== previousY;
   }
   function panDuringItemDrag(elapsed) {
-    if (catalogDrag?.panelHidden && panMapAtEdge(catalogDrag.position, elapsed)) {
+    if (ghost?.catalog && drag?.kind === "catalog") {
+      const point = pointers.get(drag.id);
+      if (!point || Math.hypot(point.x - point.x0, point.y - point.y0) < 10) return;
+      const [left, top, width, height] = drawBox(ghost);
+      const [x0, y0] = toScreen(left, top);
+      const [x1, y1] = toScreen(left + width, top + height);
+      const edge = { x: point.x, y: point.y };
+      if (drag.edgeX < 0) edge.x = Math.min(edge.x, x0);
+      if (drag.edgeX > 0) edge.x = Math.max(edge.x, x1);
+      if (drag.edgeY < 0) edge.y = Math.min(edge.y, y0);
+      if (drag.edgeY > 0) edge.y = Math.max(edge.y, y1);
+      if (panMapAtEdge(point, elapsed, edge)) aimCatalogPlacement(point.x, point.y, drag.dx, drag.dy);
+    } else if (catalogDrag?.panelHidden && panMapAtEdge(local(catalogDrag.position), elapsed)) {
       updateCatalogDragPreview();
-    } else if (fertilizerDrag?.moving && panMapAtEdge(fertilizerDrag, elapsed)) {
+    } else if (fertilizerDrag?.moving && panMapAtEdge(local(fertilizerDrag), elapsed)) {
       updateFertilizerPreview();
     }
   }
@@ -5544,7 +5648,7 @@
       aimCatalogPlacement(xCenter + dx * W * 0.15, yCenter + dy * H * 0.14);
       if (catalogPlacementFits()) return;
     }
-    ghost.awaitPosition = true;
+    aimCatalogPlacement(xCenter, yCenter);
   }
   function cropPlacementIssue() {
     const { crop, kind, onBed } = ghost;
@@ -5581,6 +5685,10 @@
   function catalogPlacementFits() {
     return !catalogPlacementIssue();
   }
+  function catalogPlacementInView() {
+    const [x, y] = toScreen(ghost.x, ghost.y);
+    return x >= SAFE.l && x <= W - SAFE.r && y >= SAFE.t && y <= H - SAFE.b;
+  }
   function positionPlacementChecks(valid) {
     const [x, y] = toScreen(ghost.x, ghost.y);
     const leftEdge = SAFE.l + 28;
@@ -5594,7 +5702,7 @@
     cancel.style.left = Math.max(leftEdge, center - spread) + "px";
     okay.style.left = Math.min(rightEdge, center + spread) + "px";
     cancel.style.top = okay.style.top = top + "px";
-    okay.disabled = !valid;
+    okay.disabled = !valid || !catalogPlacementInView();
   }
   function showPlacementChecks() {
     positionPlacementChecks(catalogPlacementFits());
@@ -5606,11 +5714,10 @@
     if (ghost.crop) opener = $("#plantTab");
     endPlacing();
     toggleDrawer(true, drawerMode, opener);
-    $("#drawerList").scrollTop = catalogScroll;
   }
   $("#placementCancel").onclick = cancelCatalogPlacement;
   $("#placementOkay").onclick = () => {
-    if (ghost?.catalog && !ghost.awaitPosition && catalogPlacementFits()) placeAct("ok");
+    if (ghost?.catalog && catalogPlacementInView() && catalogPlacementFits()) placeAct("ok");
   };
   function placeCatalogCrop() {
     const crop = ghost.crop;
@@ -6103,7 +6210,6 @@
     refillQuests();
     for (const w of walkers) Object.assign(w, { x: w.home[0], y: w.home[1], jobs: [], doing: null, aim: null, path: [], rest: 0 });
     tool = null;
-    menuBed = null;
     save();
     close();
     endPlacing();
@@ -6227,24 +6333,24 @@
     if (t !== state.tut) (state.tut = t), save();
   }
   function hint() {
-    if (ghost?.catalog && ghost.crop && !ghost.awaitPosition) {
+    if (ghost?.catalog && ghost.crop) {
       const issue = cropPlacementIssue();
       if (issue) return issue;
     }
     if (performance.now() < sayUntil) return sayText;
     if (ghost?.catalog) {
-      if (ghost.awaitPosition) return "Коснитесь поля, чтобы выбрать место.";
       if (!$("#placementChecks").hidden) {
+        if (!catalogPlacementInView()) return "Коснитесь карты, чтобы выбрать новое место.";
         if (!$("#placementOkay").disabled) {
           if (ghost.crop && !ghost.onBed) {
             const price = priceOf(ghost.kind);
             if (price > 0) return `Новое место для посадки: ${price} золота. Подтвердите или передвиньте.`;
           }
-          return "Подтвердите место или передвиньте объект.";
+          return "Подтвердите место или передвиньте объект. Потяните за фон, чтобы сдвинуть карту.";
         }
         return catalogPlacementIssue();
       }
-      return "Передвиньте объект и отпустите палец.";
+      return "Перетащите объект или сдвиньте карту.";
     }
     if (ghost) return ghost.moving ? `Перетащите: ${KINDS[ghost.kind].name.toLowerCase()}` : `Поставьте: ${KINDS[ghost.kind].name.toLowerCase()} · ${priceOf(ghost.kind) || "даром"}`;
     if (gardenTour.open || !$("#drawer").hidden || !$("#sheet").hidden) return "";
@@ -6431,14 +6537,21 @@
   // The system's own long-press menus (Copy / Paste, the picture menu) would come up over the game's.
   document.addEventListener("contextmenu", (e) => e.preventDefault());
   document.addEventListener("selectstart", (e) => e.preventDefault());
-  addEventListener("pagehide", save);
+  addEventListener("pagehide", () => {
+    rememberCatalogPosition();
+    save();
+  });
   addEventListener("pageshow", (event) => {
     if (!event.persisted) return;
     canSave = false;
     location.reload();
   });
   // In Telegram on Android the page is often only hidden, never unloaded: save then too.
-  document.addEventListener("visibilitychange", () => document.hidden && save());
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) return;
+    rememberCatalogPosition();
+    save();
+  });
   // Restore the Сборный пункт and order board in older gardens.
   // Wide paths between beds both ways (26.11.2026, the beds' footprint grew with the new picture): in an older save
   // the beds are moved apart — one crowding a bed to its left in the same row goes right just enough, one crowding a

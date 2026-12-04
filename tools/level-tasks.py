@@ -35,7 +35,7 @@ BUILD = {
     9: [{'up': 'falcon-yard'}, {'build': 'gnome-house'}, {'build': 'tool-shed'}],
     10: [{'up': 'poultry-farm'}, {'build': 'biogas'}, {'up': 'fertilizer-shop'}],
     11: [{'up': 'dog-training'}, {'up': 'greenhouse-heated'}, {'build': 'breeding-station'}],
-    12: [{'up': 'apiary-large'}, {'up': 'drip-irrigation'}, {'build': 'trade-stall'}],
+    12: [{'up': 'apiary-large'}, {'up': 'drip-irrigation'}],
     13: [{'up': 'orangery'}, {'up': 'agro-workshop'}, {'build': 'gnome-village'}],
     14: [{'up': 'machine-station'}, {'build': 'genetic-lab'}],
 }
