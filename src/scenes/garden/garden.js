@@ -3265,33 +3265,59 @@
     return true;
   }
   let greenObj = null;
+  let greenhouseTimer;
   function greenhouseCard() {
+    clearTimeout(greenhouseTimer);
     const o = greenObj;
     if (!o || !state.objects.includes(o)) return close();
-    const k = KINDS[o.kind],
-      ss = slotsOf(o),
-      seeds = Object.keys(CROPS).filter((id) => opened(id) && !CROPS[id].tree && state.seeds[id] > 0),
-      anyRipe = ss.some((sl) => ripe(sl));
-    const row = (sl, i) => {
-      if (!sl.crop)
-        return `<div class="row brow"><i class="emo">🌱</i><div class="what"><b>Грядка ${i + 1}</b><small>пустая — нажмите на семя</small></div><div class="bbtns gseeds">${
-          seeds.map((id) => `<button class="buy" data-do="gsow" data-arg="${i}:${id}" title="${CROPS[id].name}">${faceImg(id)}<small>${state.seeds[id]}</small></button>`).join("") ||
-          `<button class="buy" data-do="gseeds">Семена на Базаре</button>`
-        }</div></div>`;
-      const done = ripe(sl);
-      return `<div class="row brow">${faceImg(sl.crop)}<div class="what"><b>${CROPS[sl.crop].name}</b><i class="basket"><i style="width:${Math.min(100, growth(sl) * 100)}%"></i><em>${done ? "созрело" : clock(left(sl))}</em></i></div>${
-        done ? `<div class="bbtns"><button class="buy" data-do="gget" data-arg="${i}">Собрать</button></div>` : ""
-      }</div>`;
-    };
+    if (building(o)) {
+      infoObj = o;
+      return open(infoCard);
+    }
+    const k = KINDS[o.kind];
+    const slots = slotsOf(o);
+    const seeds = Object.keys(CROPS).filter((id) => opened(id) && !CROPS[id].tree && state.seeds[id] > 0);
+    const plots = slots.map((slot, index) => {
+      if (!slot.crop) {
+        let choices = seeds.map((id) => `<button type="button" class="garden-key greenhouse-seed" data-do="gsow" data-arg="${index}:${id}"
+          aria-label="${CROPS[id].name}, семян в запасе ${state.seeds[id]}">
+          ${faceImg(id)}<b>${state.seeds[id]}</b></button>`).join("");
+        if (!choices) choices = '<button type="button" class="garden-key greenhouse-collect" data-do="gseeds">Семена на Базаре</button>';
+        return `<li class="greenhouse-plot">
+          <div class="greenhouse-plot-heading"><h4>Грядка ${index + 1}</h4><span>Свободна</span></div>
+          <div class="greenhouse-seeds">${choices}</div>
+        </li>`;
+      }
+      const crop = CROPS[slot.crop];
+      let progress = `<div class="greenhouse-growth" data-greenhouse-growing="${index}">
+        <progress max="1" value="${growth(slot)}" aria-label="Рост"></progress><span class="greenhouse-time">${clock(left(slot))}</span>
+      </div>`;
+      if (ripe(slot)) progress = `<button type="button" class="garden-key greenhouse-collect" data-do="gget" data-arg="${index}">Собрать</button>`;
+      return `<li class="greenhouse-plot greenhouse-plot-planted">
+        ${faceImg(slot.crop)}<div class="greenhouse-crop"><h4>${crop.name}</h4>${progress}</div>
+      </li>`;
+    }).join("");
     let gatherAll = "";
-    if (anyRipe) gatherAll = '<button class="tobazaar" data-do="gall">Собрать всё</button>';
-    showObjectCard(k.name, objectPicture(k.pic), `Грядок под стеклом: ${ss.length}`,
+    if (slots.some((slot) => ripe(slot))) {
+      gatherAll = '<div class="object-card-actions"><button class="gb-primary" type="button" data-do="gall">Собрать всё</button></div>';
+    }
+    showObjectCard(k.name, objectPicture(k.pic), `Грядок под стеклом: ${slots.length}`,
       `<p>Здесь всё растёт в ${String(k.speed).replace(".", ",")} раза быстрее и не просит воды. Урожай — бойцы в Сборный пункт.</p>
-      ${gatherAll}${ss.map(row).join("")}`,
+      ${gatherAll}<ul class="greenhouse-plots" aria-label="Грядки">${plots}</ul>`, "greenhouse-card",
     );
-    // The progress and the time left go on while the window is open.
-    clearTimeout(greenhouseCard.t);
-    greenhouseCard.t = setTimeout(() => panel === greenhouseCard && !$("#sheet").hidden && greenhouseCard(), 1000);
+    const growing = $("#sheet").querySelectorAll("[data-greenhouse-growing]");
+    if (!growing.length) return;
+    const updateTimes = () => {
+      if (panel !== greenhouseCard || o !== greenObj || $("#sheet").hidden) return;
+      for (const row of growing) {
+        const slot = slots[row.dataset.greenhouseGrowing];
+        if (ripe(slot)) return greenhouseCard();
+        row.querySelector("progress").value = growth(slot);
+        row.querySelector(".greenhouse-time").textContent = clock(left(slot));
+      }
+      greenhouseTimer = setTimeout(updateTimes, 1000);
+    };
+    greenhouseTimer = setTimeout(updateTimes, 1000);
   }
   // Inside a greenhouse: each slot's crop on its bed drawn in the picture (KINDS[…].beds), the warriors of its stage
   // at the picture's scale (the bed's width against an ordinary bed's soil), behind a light film of glass.
@@ -3551,9 +3577,12 @@
   });
   // A seed or basket can be dragged out of the card to act on several beds.
   let cardBed = null;
+  let sheetPressedButton = null;
   $("#sheet").addEventListener("pointerdown", (e) => {
-    const button = e.target.closest('[data-do="bed-sow"],[data-do="bed-gather"]');
-    if (!button || button.disabled || !cardBed || tool || e.button !== 0) return;
+    if (!e.isPrimary || e.button !== 0) return;
+    const button = e.target.closest("[data-do]");
+    sheetPressedButton = button;
+    if (!button?.matches('[data-do="bed-sow"],[data-do="bed-gather"]') || button.disabled || !cardBed || tool) return;
     e.preventDefault();
     const crop = button.dataset.arg;
     let kind = "sickle";
@@ -3755,7 +3784,10 @@
     if (opens === "bazaar") return goToBazaar();
     if (opens === "lab") return open(labCard);
     if (opens === "orders") return open(ordersCard);
-    if (opens === "greenhouse") return (greenObj = o), open(greenhouseCard);
+    if (opens === "greenhouse" && !building(o)) {
+      greenObj = o;
+      return open(greenhouseCard);
+    }
     // Any other building: its card — what it does, in plain words.
     if (o && ABOUT[o.kind]) return (infoObj = o), open(infoCard);
     if (o) say(`${KINDS[o.kind].name}. ${KINDS[o.kind].fixed ? "Подержите палец, чтобы снести." : "Подержите палец, чтобы передвинуть."}`);
@@ -4039,7 +4071,7 @@
       let action = `<span class="bazaar-price" aria-label="Награда ${q.gold} золота">${goldTag(q.gold)}</span>`;
       if (q.done) action += `<button class="buy bazaar-buy-button quest-claim" type="button" data-q="${i}">Забрать</button>`;
       const name = `${verb} ${CROPS[q.crop].name.toLowerCase()}`;
-      return taskFeedCard(faceImg(q.crop), `<b>${name}</b><small>${q.have}/${q.need}</small>`, action);
+      return gardenFeedCard(faceImg(q.crop), `<b>${name}</b><small>${q.have}/${q.need}</small>`, action);
     }).join("");
     list.querySelectorAll(".quest-claim").forEach((button) => {
       button.onclick = () => {
@@ -4097,27 +4129,38 @@
   let bedStatusTimer;
   function open(fn) {
     openedAt = performance.now();
+    sheetPressedButton = null;
     const sheet = $("#sheet");
     const scroller = sheet.querySelector(".object-card-scroll") || sheet.firstElementChild;
     if (panel !== fn && scroller) scroller.scrollTop = 0;
+    if (isBarracksPanel(fn) && !isBarracksPanel(panel)) {
+      barracksOpener = document.activeElement;
+      setBarracksBackgroundInert(true);
+    }
     panel = fn;
     sheet.hidden = false;
     selectFertilizer(null);
     closeFertilizerPicker();
-    setGardenPanel();
+    setResourcesOpen();
     hideMenu();
     fn();
     sheet.querySelector("#gardenObjectTitle")?.focus({ preventScroll: true });
   }
   function close() {
     clearTimeout(bedStatusTimer);
+    const wasBarracks = isBarracksPanel(panel);
     panel = null;
     aboutKind = null;
     cardBed = null;
     $("#sheet").hidden = true;
+    if (wasBarracks) {
+      setBarracksBackgroundInert(false);
+      barracksOpener?.focus({ preventScroll: true });
+      barracksOpener = null;
+    }
   }
   $("#sheet").addEventListener("click", (e) => {
-    if (e.target === $("#sheet") && performance.now() - openedAt > 400) close();
+    if (e.target === $("#sheet") && performance.now() - openedAt > 400) act("close");
   });
   const show_ = (card) => card();
   // The building a window was opened from (by a tap on it): its description goes under the window's title.
@@ -4364,7 +4407,14 @@
     }
     const scroller = box.querySelector(".object-card-scroll") || box.firstElementChild;
     scroller.scrollTop = scrolled;
-    box.querySelectorAll("[data-do]").forEach((b) => (b.onclick = () => act(b.dataset.do, b.dataset.arg)));
+    box.querySelectorAll("[data-do]").forEach((button) => {
+      button.onclick = (event) => {
+        // A touch ending on the canvas can generate a click on the card it just opened.
+        if (event.detail > 0 && sheetPressedButton !== button) return;
+        sheetPressedButton = null;
+        act(button.dataset.do, button.dataset.arg);
+      };
+    });
   }
   const goldTag = (n) => `<img src="/assets/garden/icon-gold.png" alt="">${n}`;
   // The shop: beds and everything else that can be put on the ground.
@@ -4385,25 +4435,57 @@
   // The Сборный пункт (25.11.2026, no barn): the harvest comes here as fighters, one crop — one fighter. They wait
   // for battle, as many as there are; any of them can be sold here at the merchant's price.
   const fighterCost = () => 1;
+  let barracksOpener = null;
+  function isBarracksPanel(card) {
+    return card === barracksCard || card === barracksFighterCard;
+  }
+  function setBarracksBackgroundInert(inert) {
+    $("#gardenPage > .stage").inert = inert;
+    $("#gardenPage > .dock").inert = inert;
+  }
+  let barracksFighter = "";
+  let barracksScroll = 0;
   function barracksCard() {
-    const army = Object.values(state.barn).reduce((a, b) => a + b, 0);
-    let fightDisabled = "disabled";
-    if (army >= 6) fightDisabled = "";
-    const row = (id) => {
-      const n = state.barn[id] || 0;
-      // Only the fighters here (Vlad, 27.11.2026): selling is at the Bazaar — the merchant, or the buyers.
-      return `<div class="row brow">${faceImg(id)}<div class="what"><b>${CROPS[id].name}</b><small>${CROPS[id].words}</small></div><b class="cnt">${n}</b></div>`;
-    };
-    show(
-      `<h3><img src="/assets/garden/obj/gathering-post.png" alt="">Сборный пункт</h3><p>Бойцов здесь сколько угодно, в бой берут шестерых. Сейчас: ${army}.</p>
-      <button class="tobazaar fight-entry" data-do="tofight" ${fightDisabled}>⚔ В бой</button>
-      ${Object.keys(CROPS)
-        .filter((id) => opened(id) || state.barn[id] > 0)
-        .map(row)
-        .join("")}
-      <p><small>Лишних бойцов можно продать на Базаре Скупщику или выставить заявку.</small></p>
-      <button class="tobazaar" data-do="tosell">Продать на Базаре</button>`,
-    );
+    const army = Object.values(state.barn).reduce((sum, count) => sum + count, 0);
+    let fightDisabled = "";
+    if (army < 6) fightDisabled = "disabled";
+    const fighters = Object.keys(CROPS)
+      .filter((id) => opened(id) || state.barn[id] > 0)
+      .map((id) => {
+        const crop = CROPS[id];
+        const count = state.barn[id] || 0;
+        return `<li><button class="bazaar-offer barracks-fighter" type="button" data-do="barracks-fighter" data-arg="${id}">
+          ${faceImg(id)}<span class="bazaar-copy"><b>${crop.name}</b><small>${crop.words}</small></span>
+          <span class="barracks-count" aria-label="Бойцов: ${count}">${count}</span><span class="garden-chevron" aria-hidden="true"></span>
+        </button></li>`;
+      }).join("");
+    show(`<header class="bazaar-layout barracks-header">
+      <div class="barracks-heading">
+        ${objectPicture("gathering-post")}<div><h2 id="gardenObjectTitle" tabindex="-1">Сборный пункт</h2>
+        <p class="barracks-total">Бойцов: ${army}</p></div>
+      </div>
+      <div class="barracks-actions">
+        <button class="bazaar-buy-button" type="button" data-do="tofight" ${fightDisabled}>В бой</button>
+        <button class="barracks-wood-button" type="button" data-do="tosell">Продать на Базаре</button>
+      </div>
+    </header>
+    <ul class="bazaar-layout barracks-roster" aria-label="Бойцы">${fighters}</ul>
+    <footer class="bazaar-layout barracks-footer"><button class="barracks-wood-button" type="button" data-do="close">
+      <span class="garden-chevron" aria-hidden="true"></span>Назад
+    </button></footer>`, "gardenObjectTitle", "barracks-screen");
+  }
+  function barracksFighterCard() {
+    const crop = CROPS[barracksFighter];
+    const count = state.barn[barracksFighter] || 0;
+    showObjectCard(crop.name, faceImg(barracksFighter), `В Сборном пункте: ${count}`,
+      `<p>${crop.words}</p>${cropBattleDetails(barracksFighter)}
+      <div class="object-card-actions"><button class="gb-back" type="button" data-do="barracks-back">В Сборный пункт</button></div>`,
+      "barracks-fighter-card");
+  }
+  function returnToBarracks() {
+    open(barracksCard);
+    $(".barracks-roster").scrollTop = barracksScroll;
+    $(`.barracks-fighter[data-arg="${barracksFighter}"]`)?.focus({ preventScroll: true });
   }
   // The bazaar: seeds of the starting crops, fertilizers and gnome helpers from the game; seeds of new crops and
   // fighters from other players (that needs the server: shown empty for now). One tab at a time, the tabs on top, so
@@ -4696,8 +4778,8 @@
   }
   // Orders ask for harvest — since 25.11.2026 (no barn) that is fighters from the Сборный пункт.
   const canDo = (o) => Object.entries(o.items).every(([id, n]) => (state.barn[id] || 0) >= n);
-  function taskFeedCard(art, copy, action) {
-    return `<li class="bazaar-offer task-board-entry"><div class="task-board-art">${art}</div>
+  function gardenFeedCard(art, copy, action) {
+    return `<li class="bazaar-offer garden-feed-entry"><div class="garden-feed-art">${art}</div>
       <div class="bazaar-copy">${copy}</div><div class="bazaar-buy">${action}</div></li>`;
   }
   function levelTaskArt(task, goal) {
@@ -4727,7 +4809,7 @@
       const items = Object.entries(order.items);
       const art = items.map(([id]) => faceImg(id)).join("");
       const copy = items.map(([id, count]) => `<b>${CROPS[id].name} ×${count}</b><small>В Сборном пункте ${state.barn[id] || 0}</small>`).join("");
-      return taskFeedCard(art, copy, `<span class="bazaar-price" aria-label="Награда ${order.gold} золота">${goldTag(order.gold)}</span>${actions}`);
+      return gardenFeedCard(art, copy, `<span class="bazaar-price" aria-label="Награда ${order.gold} золота">${goldTag(order.gold)}</span>${actions}`);
     };
     const tasks = levelTasks();
     const list = tasks.map((task, index) => {
@@ -4742,18 +4824,18 @@
       let action = "";
       if (!task.done && task.go) action = `<button class="buy bazaar-buy-button" data-do="${task.go}">На Базар</button>`;
       else if (!task.done && task.kind) action = `<button class="buy bazaar-buy-button" data-do="where" data-arg="${task.kind}">${catalogWhereLabel(task.kind)}</button>`;
-      return taskFeedCard(levelTaskArt(task, LEVEL_TASKS[state.level][index]), `<b>${task.text}</b>${progressLabel}`, action);
+      return gardenFeedCard(levelTaskArt(task, LEVEL_TASKS[state.level][index]), `<b>${task.text}</b>${progressLabel}`, action);
     }).join("");
     let unlock = `Для перехода на ${state.level + 1} уровень выполните эти задачи.`;
     if (state.xp >= needFor(state.level)) unlock += " Опыт уже набран.";
     const completed = tasks.filter((task) => task.done).length;
     showObjectCard("Доска задач", objectPicture("order-board"), `Уровень ${state.level} · ${completed}/${tasks.length}`,
       `<section class="task-board-section" aria-labelledby="levelTasksTitle"><h4 id="levelTasksTitle">Задачи уровня</h4><p>${unlock}</p>
-        <ul class="task-board-list">${list}</ul></section>
-      <section class="task-board-section" aria-labelledby="goldTasksTitle"><h4 id="goldTasksTitle">Задания за золото</h4><ul class="task-board-list" id="quests"></ul></section>
+        <ul class="garden-feed-list">${list}</ul></section>
+      <section class="task-board-section" aria-labelledby="goldTasksTitle"><h4 id="goldTasksTitle">Задания за золото</h4><ul class="garden-feed-list" id="quests"></ul></section>
       <section class="task-board-section" aria-labelledby="ordersTitle"><h4 id="ordersTitle">Заказы жителей</h4>
         <p>Отдайте бойцов из Сборного пункта, чтобы получить золото. Заказы можно пропускать.</p>
-        <ul class="task-board-list">${state.orders.map(orderRow).join("")}</ul>
+        <ul class="garden-feed-list">${state.orders.map(orderRow).join("")}</ul>
         <p class="task-board-next">Новое объявление через <b id="otimer">${clock(Math.max(0, state.nextOrder - state.time))}</b></p></section>`, "task-board-card");
     renderQuests();
   }
@@ -4841,7 +4923,11 @@
   let confirmSellf = false;
   let fertilizerPurchasedAt = -Infinity;
   function act(what, arg) {
-    if (what === "close") return close();
+    if (what === "close") {
+      if (panel === barracksFighterCard) return returnToBarracks();
+      if (panel === gardenResourceCard) return returnToGardenResources();
+      return close();
+    }
     if (what.startsWith("bed-")) return actOnBed(what, arg);
     if (what === "where") {
       // The building shop, scrolled to the building (or to its chain's first step when that one is not open yet).
@@ -4907,17 +4993,25 @@
     }
     if (what === "gseeds") return goToBazaar();
     if (what === "gsow" && greenObj) {
+      if (!state.objects.includes(greenObj) || building(greenObj)) return greenhouseCard();
       const [i, id] = arg.split(":");
       if (sowSlot(greenObj, slotsOf(greenObj)[+i], id)) save();
       return show_(greenhouseCard);
     }
     if ((what === "gget" || what === "gall") && greenObj) {
+      if (!state.objects.includes(greenObj) || building(greenObj)) return greenhouseCard();
       const ss = slotsOf(greenObj);
       let n = 0;
       for (const sl of what === "gall" ? ss : [ss[+arg]]) if (sl && gather(sl, false)) n++;
       if (n) save();
       return show_(greenhouseCard);
     }
+    if (what === "barracks-fighter" && panel === barracksCard && Object.hasOwn(CROPS, arg)) {
+      barracksFighter = arg;
+      barracksScroll = $(".barracks-roster").scrollTop;
+      return open(barracksFighterCard);
+    }
+    if (what === "barracks-back") return returnToBarracks();
     if (what === "tofight") return close(), $("#fight").click();
     if (what === "buyf") {
       const p = buyFighterPrice(arg);
@@ -5362,6 +5456,7 @@
     const card = event.target.closest(".garden-catalog .item");
     if (!card || (event.detail && performance.now() - catalogDragEndedAt < 150)) return;
     const title = $("#catalogDetailsTitle");
+    catalogDetails.classList.toggle("is-consumable", card.dataset.kind.startsWith("fertilizer:"));
     const handle = catalogActionControl(card);
     catalogDetailsAction.hidden = !handle;
     if (handle) {
@@ -5414,7 +5509,7 @@
       catalogFeedback(catalog);
       selectFertilizer(null);
       closeFertilizerPicker();
-      setGardenPanel();
+      setResourcesOpen();
       hideMenu();
       $("#drawerTitle").textContent = "Постройки";
       if (mode === "plant") $("#drawerTitle").textContent = "Посадки";
@@ -5441,10 +5536,12 @@
     else if (fertilizerDrag) stopFertilizerDrag();
     else if (!fertilizerPicker.hidden) closeFertilizerPicker(true);
     else if (selectedFertilizer) cancelFertilizerSelection();
+    else if (panel === barracksFighterCard) returnToBarracks();
+    else if (panel === gardenResourceCard) returnToGardenResources();
     else if (!$("#sheet").hidden) close();
-    else if ($("#sheet").hidden && openGardenPanel) {
-      gardenPanels[openGardenPanel].button.focus({ preventScroll: true });
-      setGardenPanel();
+    else if (!resourceDetails.hidden) {
+      resourceToggle.focus({ preventScroll: true });
+      setResourcesOpen();
     }
   });
   function aimCatalogPlacement(sx, sy, dx = 0, dy = 0) {
@@ -5479,7 +5576,7 @@
     $("#gardenSigns").inert = true;
     startCatalogPreview();
     $("#place").hidden = true;
-    setGardenPanel();
+    setResourcesOpen();
     showPlacementChecks();
   }
 
@@ -5806,7 +5903,7 @@
           : btn("done", "no", "Готово") + btn("more", "ok", `+ Ещё одну · ${priceOf(lastPlaced.kind) || "даром"}`);
     box.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => placeAct(b.dataset.p)));
     if (mode === "more") box.querySelector('[data-p="more"]').disabled = state.gold < priceOf(lastPlaced.kind);
-    setGardenPanel();
+    setResourcesOpen();
     $("#bottom").hidden = true;
     box.hidden = false;
   }
@@ -5958,7 +6055,7 @@
     closeFertilizerPicker();
     selectFertilizer(null);
     hideMenu();
-    setGardenPanel();
+    setResourcesOpen();
     fertilizerOpener = tab;
     $("#gardenFertTitle").textContent = tab.title;
     catalogFeedback(fertilizerPicker);
@@ -6144,25 +6241,14 @@
   }
 
   // ---------- Garden controls ----------
-  const gardenPanels = {
-    resources: { button: $("#dockToggle"), details: $("#dockDetails") },
-    progress: { button: $("#progressToggle"), details: $("#gardenProgress") },
-  };
-  let openGardenPanel = null;
-  function setGardenPanel(name = null) {
-    openGardenPanel = name;
-    for (const [id, { button, details }] of Object.entries(gardenPanels)) {
-      details.hidden = id !== name;
-      button.setAttribute("aria-expanded", String(!details.hidden));
-    }
-    if (name === "resources") updateGardenResources();
+  const resourceToggle = $("#dockToggle");
+  const resourceDetails = $("#dockDetails");
+  function setResourcesOpen(open = false) {
+    resourceDetails.hidden = !open;
+    resourceToggle.setAttribute("aria-expanded", String(open));
+    if (open) updateGardenResources();
   }
-  for (const [id, { button }] of Object.entries(gardenPanels)) {
-    button.onclick = () => {
-      if (openGardenPanel === id) setGardenPanel();
-      else setGardenPanel(id);
-    };
-  }
+  resourceToggle.onclick = () => setResourcesOpen(resourceDetails.hidden);
   // The phone's dead zones and Telegram's buttons, as the site's page measured them (it keeps no frame padding for
   // the garden): the controls stand inside them, the field goes under them.
   function safeZones() {
@@ -6190,8 +6276,6 @@
       new MutationObserver(safeZones).observe(window.parent.document.documentElement, { attributes: true, attributeFilter: ["style"] });
     } catch {}
   }
-  // The gardener's glory: its table on the app's «Слава» screen (the dwelling and hero card stay in gloryCard).
-  $("#gchip").onclick = () => (save(), (window.top.location.href = "/glory?tab=garden"));
   $("#gardenTestTools").hidden = !TEST;
   $("#speed").onclick = () => {
     tick();
@@ -6371,9 +6455,66 @@
     // How long a frame takes to draw (smoothed), for checking by hand.
     drawMs = 0;
   let lastFrame = performance.now();
-  // Text and widths of the top bar are written only when they change (a write each frame costs layout).
+  // HUD text is written only when it changes.
   const shown = {};
-  const RESOURCE_LABELS = { water: "💧 Вода", fert: "🌿 Плодородие", energy: "⚡ Энергия", pollen: "🐝 Опыление" };
+  const RESOURCE_INFO = {
+    water: {
+      name: "Вода",
+      icon: "💧",
+      effect: `Вода нужна для полива и для построек с животными. Полив ускоряет оставшийся рост в ${WET.toLocaleString("ru-RU")} раза.`,
+      shortage: "Если воды мало, часть грядок остаётся без полива и растёт с обычной скоростью.",
+    },
+    fert: {
+      name: "Плодородие",
+      icon: "🌿",
+      effect: "Плодородие расходуется на засеянные грядки и посадки в теплицах.",
+      shortage: "При нехватке урожай даёт на 1 бойца меньше. С каждой посадки всё равно можно собрать хотя бы одного бойца.",
+    },
+    energy: {
+      name: "Энергия",
+      icon: "⚡",
+      effect: "Энергия питает насосы, мастерские, отапливаемые теплицы и другие постройки.",
+      shortage: "При нехватке энергии все постройки, которые её потребляют, перестают работать.",
+    },
+    pollen: {
+      name: "Опыление",
+      icon: "🐝",
+      effect: "При полном опылении сбор урожая даёт одного дополнительного бойца.",
+      shortage: "Если опыления мало, бонус срабатывает лишь при части сборов. Без опыления бонуса нет.",
+    },
+  };
+  const resourceTotals = $("#resourceTotals");
+  resourceTotals.innerHTML = Object.entries(RESOURCE_INFO).map(([key, { name, icon }]) =>
+    `<li><button class="garden-key garden-resource-row" type="button" data-resource="${key}" aria-haspopup="dialog">
+      <span><span aria-hidden="true">${icon}</span> ${name}</span><b class="garden-resource-balance"></b>
+      <span class="garden-chevron" aria-hidden="true"></span>
+    </button></li>`
+  ).join("");
+  const resourceRows = resourceTotals.querySelectorAll("[data-resource]");
+  let selectedResource = "";
+  resourceTotals.addEventListener("click", (event) => {
+    const row = event.target.closest("[data-resource]");
+    if (!row) return;
+    selectedResource = row.dataset.resource;
+    open(gardenResourceCard);
+  });
+  function gardenResourceCard() {
+    const { name, effect, shortage } = RESOURCE_INFO[selectedResource];
+    const { made, used } = resources()[selectedResource];
+    const picture = objectPicture(KINDS[RES_FROM[selectedResource]].pic);
+    const sources = Object.entries(EFFECTS)
+      .filter(([, output]) => output[selectedResource] > 0)
+      .map(([kind, output]) => `<li>${KINDS[kind].name} · +${output[selectedResource]}</li>`)
+      .join("");
+    showObjectCard(name, picture, `Есть: ${made} · Нужно: ${used}`,
+      `<p>${effect}</p><p>${shortage}</p><p><b>Источники</b></p><ul class="object-card-facts">${sources}</ul>
+      <div class="object-card-actions"><button type="button" class="gb-back" data-do="close">К ресурсам</button></div>`, "garden-resource-card");
+  }
+  function returnToGardenResources() {
+    close();
+    setResourcesOpen(true);
+    resourceTotals.querySelector(`[data-resource="${selectedResource}"]`)?.focus({ preventScroll: true });
+  }
   function updateGardenResources() {
     const res = resources();
     const shortages = [];
@@ -6382,31 +6523,30 @@
     if (res.fert.made < res.fert.used) shortages.push("плодородия");
     if (res.pollen.made < res.pollen.used) shortages.push("опыления");
 
-    const { button, details } = gardenPanels.resources;
-    button.classList.toggle("is-short", shortages.length > 0);
+    resourceToggle.classList.toggle("is-short", shortages.length > 0);
     let label = "Ресурсы";
     if (shortages.length) label += `. Не хватает ${shortages.join(" и ")}`;
-    if (button.getAttribute("aria-label") !== label) button.setAttribute("aria-label", label);
-    if (details.hidden) return;
+    if (resourceToggle.getAttribute("aria-label") !== label) {
+      resourceToggle.setAttribute("aria-label", label);
+      resourceToggle.title = label;
+    }
+    if (resourceDetails.hidden) return;
 
-    const markup = Object.entries(RESOURCE_LABELS).map(([key, label]) => {
-      const { made, used } = res[key];
-      if ((key === "energy" || key === "pollen") && !made && !used) return "";
-      let shortage = "";
-      if (made < used) shortage = ' class="short"';
-      return `<div${shortage}><dt>${label}</dt><dd>${made}/${used}</dd></div>`;
-    }).join("");
-    const totals = $("#resourceTotals");
-    if (totals.innerHTML !== markup) totals.innerHTML = markup;
+    for (const row of resourceRows) {
+      const { made, used } = res[row.dataset.resource];
+      const balance = row.querySelector(".garden-resource-balance");
+      const text = `${made}/${used}`;
+      if (balance.textContent !== text) balance.textContent = text;
+      row.classList.toggle("short", made < used);
+    }
   }
   addEventListener("pointerdown", (event) => {
-    if (openGardenPanel && !event.target.closest("#gardenHudLeft")) setGardenPanel();
+    if (!resourceDetails.hidden && !resourceToggle.contains(event.target) && !resourceDetails.contains(event.target)) setResourcesOpen();
   });
-  function showTop(el, prop, value) {
-    const key = el + prop;
-    if (shown[key] === value) return;
-    shown[key] = value;
-    prop === "width" ? ($(el).style.width = value) : ($(el).textContent = value);
+  function showTop(el, value) {
+    if (shown[el] === value) return;
+    shown[el] = value;
+    $(el).textContent = value;
   }
   const gardenSignLayer = $("#gardenSigns");
   const gardenSigns = gardenSignLayer.querySelectorAll("[data-landmark]");
@@ -6476,27 +6616,30 @@
     lastFrame = now;
     if (now - saved > 5000) (saved = now), save();
     if (inBazaar) {
-      showTop("#bazaarGold", "text", state.gold.toLocaleString("ru"));
+      showTop("#bazaarGold", state.gold.toLocaleString("ru"));
       let status = "";
       if (now < sayUntil) status = sayText;
-      showTop("#bazaarStatus", "text", status);
+      showTop("#bazaarStatus", status);
       return;
     }
-    // Big sums are shortened (12 500 → 12,5к), so the gold stays clear of the arrow on the plank.
-    const g = state.gold;
-    showTop("#gold", "text", g < 10000 ? String(g) : g < 1e6 ? `${String(Math.floor(g / 100) / 10).replace(".", ",")}к` : `${String(Math.floor(g / 1e5) / 10).replace(".", ",")}м`);
-    showTop("#lvlN", "text", String(state.level));
-    showTop("#xpBar", "width", `${Math.round((1000 * state.xp) / needFor(state.level)) / 10}%`);
+    const gold = state.gold;
+    let goldText = String(gold);
+    if (gold >= 1e6) {
+      goldText = `${String(Math.floor(gold / 1e5) / 10).replace(".", ",")}м`;
+    } else if (gold >= 10000) {
+      goldText = `${String(Math.floor(gold / 100) / 10).replace(".", ",")}к`;
+    }
+    showTop("#gold", goldText);
     renderArmy();
-    showTop("#speed", "text", state.speed === 1 ? "×1" : "×60");
+    let speedText = "×1";
+    if (state.speed !== 1) speedText = "×60";
+    showTop("#speed", speedText);
     // The garden's four resources: given / needed (each shown once anything gives or needs it; red when short).
     if (now - (frame.resAt || 0) > 500) {
       frame.resAt = now;
-      showTop("#ripeHarvest", "text", String(readyHarvests()));
+      showTop("#ripeHarvest", String(readyHarvests()));
       updateGardenResources();
     }
-    showTop("#gardenGloryValue", "text", String(Math.floor(state.glory.total)));
-    showTop("#gardenGloryTitle", "text", titleOf(G_TITLES, state.glory.total));
     $("#speed").classList.toggle("on", state.speed !== 1);
     const h = hint();
     const hintBox = $("#hint");

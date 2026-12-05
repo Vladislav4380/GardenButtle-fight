@@ -9,6 +9,9 @@
 .app{position:relative;height:var(--visible-h,100dvh);overflow:hidden}
 /* A long press is the game's (move or raze an object): no text selection, no "Copy / Paste" bubble, no grey flash. */
 html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+:root {
+  --garden-building-card-bg:linear-gradient(90deg,#2d211575,#302216fa 56%),url('/assets/ui/avatars/bg-garden.webp') left center / cover #35271b;
+}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;background:#1c3a1e}
 /* The top: gold, the speed of time (for the test) and starting over. */
 .top{position:absolute;top:max(8px,0px);left:10px;right:10px;z-index:2;display:flex;align-items:center;gap:8px;pointer-events:none}
@@ -40,8 +43,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 .row .emo{width:44px;font-size:32px;font-style:normal;text-align:center}
 .seed:disabled{opacity:.4}.item .emo{font-size:46px;font-style:normal;line-height:62px}
 .row.soon{opacity:.5}
-.brow{flex-wrap:wrap}.brow .what{min-width:140px}.basket{position:relative;display:block;height:18px;margin-top:4px;border-radius:9px;background:#0b1710;box-shadow:inset 0 0 0 1px #8a6a2a88;overflow:hidden;font-style:normal}.basket>i{position:absolute;inset:0 auto 0 0;background:linear-gradient(#9bd96b,#4f9a2a)}.basket em{position:relative;display:block;text-align:center;font:800 12px/18px system-ui;font-style:normal;color:#fff}
-.bbtns{display:flex;flex-wrap:wrap;max-width:100%;gap:6px}.gseeds{flex-wrap:wrap}.gseeds .buy{min-width:44px;height:44px;padding:2px 4px;display:flex;align-items:center;gap:2px}.gseeds .buy .face{width:28px;height:28px}.gseeds .buy small{font:800 12px system-ui}.bbtns .buy{min-width:52px;height:40px}.back.mini{width:auto;min-width:40px;height:40px;padding:0 10px;margin:0}
+.back.mini{width:auto;min-width:40px;height:40px;padding:0 10px;margin:0}
 .army{cursor:pointer}
 .btabs{position:sticky;top:-16px;z-index:2;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 -16px 6px;padding:8px 16px;background:#132619}.btabs button{flex:1;min-width:0;height:38px;padding:0 4px;border-radius:12px;border:1px solid #8a6a2a;background:#3a2a10;color:#ffd56b;font:800 13px system-ui;white-space:nowrap}.btabs button.on{background:linear-gradient(#ffe794,#f0a531);color:#2a1a05;border-color:#b07a1a}
 .card h4{margin:14px 0 4px;font-size:15px;color:#ffd56b;text-transform:uppercase;letter-spacing:.04em}.del{color:#ffb0b0!important;border-color:#7a3a3a!important;background:#3a1717!important}
@@ -56,7 +58,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 .row img.face{width:60px;height:62px;object-fit:contain;flex:none}.row .what{flex:1;min-width:0}.row .what b{font-size:17px}.row .what small{display:block;color:#b5c8b9;font-size:13px}
 .row .n{font:900 22px system-ui;color:#ffd56b;min-width:36px;text-align:right}
 .buy{flex:none;min-width:86px;height:44px;padding:0 10px;border:0;border-radius:12px;font:800 15px system-ui;color:#2a1600;background:linear-gradient(#ffd56b,#f0a531)}.buy:disabled{opacity:.4}
-.buy img,.tobazaar img{width:20px;height:20px;vertical-align:-4px}.tobazaar.fight-entry{min-height:44px;margin-bottom:12px}
+.buy img,.tobazaar img{width:20px;height:20px;vertical-align:-4px}
 .garden-recovery-notice{position:fixed;z-index:200;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:calc(100% - 56px);margin:0;padding:10px 14px;border-radius:10px;background:#302719;color:#ffdf9b;font:700 14px system-ui}
 .hero{display:flex;gap:12px;align-items:center}.hero img{width:110px;height:116px;object-fit:contain}.hero h3{margin:0}.hero p{margin:2px 0;color:#c3d4c6}
 .big-n{font:900 30px system-ui;color:#ffd56b}
@@ -100,7 +102,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 .catalog-group h3{margin:12px 0 7px;color:#ffd56b;font:800 14px system-ui}
 .catalog-cards{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .item{display:grid;grid-template-columns:clamp(71px,24vw,112px) minmax(0,1fr);gap:8px 12px;align-items:start;min-width:0;padding:12px;border-radius:16px;background:#35271b;box-shadow:inset 0 0 0 1px #ac845d80,0 3px 8px #0006}
-.item:not(.crop-card){background:#35271b linear-gradient(90deg,#2d21155c,#302216f7 59%);background-image:linear-gradient(90deg,#2d211575,#302216fa 56%),url('/assets/ui/avatars/bg-garden.webp');background-size:cover;background-position:left center}
+.item:not(.crop-card){background:var(--garden-building-card-bg)}
 .item img,.item .emo{grid-column:1;grid-row:1;align-self:center;width:100%;height:clamp(76px,25vw,110px);object-fit:contain}
 .item .emo{font:normal 40px system-ui;text-align:center}
 .item-info{grid-column:2;min-width:0}.item-info h4{margin:0;color:#f5f5dd;font:850 17px/1.2 system-ui}
@@ -137,9 +139,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   --key-base:#141f1a;
   --garden-ink:#fff2cd;
 }
-.dock .bottom[hidden],.dock-details[hidden],.garden-progress[hidden],.garden-consumable-picker[hidden],.garden-fert-token[hidden],.garden-sign[hidden],.garden-resource-tools[hidden] {display:none}
+.dock .bottom[hidden],.dock-details[hidden],.garden-consumable-picker[hidden],.garden-fert-token[hidden],.garden-sign[hidden],.garden-resource-tools[hidden] {display:none}
 .garden-tools,.garden-hud-left,.garden-hud-right {position:absolute;display:flex;flex-direction:column;gap:6px}
-.garden-tools {right:-6px;top:calc(50% - 72px);gap:7px}
+.garden-tools {--garden-tool-size:49px;right:-6px;top:calc(50% - 72px);gap:7px}
 .garden-hud-left {left:0;bottom:0;width:min(196px,56%);align-items:flex-start;gap:0}
 .garden-hud-right {right:0;bottom:0;align-items:stretch;width:clamp(98px,34%,128px)}
 .garden-key {
@@ -167,11 +169,11 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 .garden-key img,.garden-metric img {flex:none;width:20px;height:20px;object-fit:contain;filter:drop-shadow(0 2px 1px #0009)}
 .garden-key:focus-visible,.dock .chip:focus-visible {outline:2px solid #fff0a6;outline-offset:2px}
 .garden-key:active {box-shadow:inset 0 2px 5px #0e0907,0 1px #160e08}
-.dock .garden-tool {position:relative;width:49px;height:49px;min-height:49px;padding:0;border:0;border-radius:12px;background:none;box-shadow:none;-webkit-tap-highlight-color:transparent}
+.dock .garden-tool {position:relative;width:var(--garden-tool-size);height:var(--garden-tool-size);min-height:var(--garden-tool-size);padding:0;border:0;border-radius:12px;background:none;box-shadow:none;-webkit-tap-highlight-color:transparent}
 .garden-tool:focus-visible {outline:2px solid #c98f45;outline-offset:1px}
 .garden-tools .garden-tool img {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 2px #1c100cc2);pointer-events:none}
 .garden-tools .garden-tool:active img {filter:brightness(.86)}
-.garden-consumables {left:-6px;right:auto}
+.garden-consumables {--resource-gap:16px;left:-6px;right:auto;top:calc(50% - 79px - var(--garden-tool-size) - var(--resource-gap));z-index:1}
 .garden-consumables .garden-tool[aria-expanded="true"],.garden-consumables .garden-tool.is-selected {outline:2px solid #b9eb76;outline-offset:-3px}
 .garden-fert-help {margin:0 0 9px;color:#ffe7b4;font:14px/1.35 var(--garden-serif)}
 .garden-fert-token {
@@ -208,7 +210,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 .garden-fight:active .garden-fight-art {filter:brightness(.78)}
 .garden-fight:focus-visible {outline:2px solid #fff0a6;outline-offset:2px}
 .garden-status {display:grid;gap:4px;width:100%;margin-bottom:5px;color:#fff0c5;font:800 15px/1.15 var(--garden-serif);font-variant-numeric:tabular-nums}
-.garden-status-line,.garden-menu-toggle,.garden-progress-toggle,.garden-hud-right .army,.garden-sign {
+.garden-status-line,.garden-home,.dock .garden-tool.garden-resource-toggle,.garden-hud-right .army,.garden-sign {
   box-sizing:border-box;
   border:6px solid transparent;
   border-image:url('/assets/garden/garden-wood-frame.webp') 14 30 14 30 / 6px 11px stretch;
@@ -220,9 +222,6 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 
 .garden-hud-right .army {border-image-slice:14 47 14 47;border-image-width:5px 16px;border-radius:999px;clip-path:inset(-3px -2px -5px round 19px)}
 .garden-hud-right .army:focus-visible {outline-offset:-2px}
-.garden-rating {display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:5px;width:100%;min-height:26px;padding:0 6px;color:#fff0c5;font:800 13px/1.1 var(--garden-serif);text-align:left;cursor:pointer;pointer-events:auto}
-.garden-rating span:last-child {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f1d395;font-weight:700}
-.garden-rating:focus-visible {outline:2px solid #e9b87d;outline-offset:1px}
 .garden-signs {position:absolute;inset:0;z-index:3;pointer-events:none;clip-path:inset(var(--st,0px) var(--sr,0px) var(--sb,0px) var(--sl,0px))}
 .garden-sign {
   --sign-anchor-y:50%;
@@ -238,37 +237,44 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 .garden-status-line .garden-metric + .garden-metric {padding-left:7px;border-left:1px solid #c29552}
 .garden-metric {display:flex;align-items:center;gap:3px;white-space:nowrap}
 .garden-metric img {width:19px;height:19px}
-.garden-level {font-size:17px;font-weight:900}
-.garden-level img {width:20px;height:20px}
-.garden-xp {width:42px;height:7px;margin-left:auto;flex:none;overflow:hidden;border:1px solid #bb864a;border-radius:7px;background:#20130b;box-shadow:inset 0 1px 2px #000a}
-.garden-xp i {display:block;height:100%;max-width:100%;background:linear-gradient(#e2f893,#9bc544 60%,#5f891d);border-radius:inherit}
-.garden-menu-toggle {width:100%;justify-content:flex-start;gap:6px;padding:0 7px;min-height:41px;font:800 17px/1 var(--garden-serif)}
-.garden-menu-toggle img {width:21px;height:21px;object-fit:contain}
-.garden-menu-toggle.is-short {box-shadow:inset 0 0 8px #673310,0 3px 6px #0009,0 0 0 2px #e58c3d}
+.garden-home {gap:6px;padding:0 7px;font:800 17px/1 var(--garden-serif)}
+.garden-resource-toggle {margin-bottom:var(--resource-gap)}
+.garden-tools .garden-resource-toggle img {box-sizing:border-box;padding:2px}
+.garden-resource-alert {
+  display:none;position:absolute;top:-5px;right:-7px;box-sizing:border-box;width:24px;height:24px;
+  place-items:center;border:2px solid #ffe8a6;border-radius:50%;
+  background:#a8251c;color:#fff5dc;font:900 16px/1 system-ui;box-shadow:0 1px 3px #000a;
+}
+.garden-resource-toggle.is-short .garden-resource-alert {display:grid}
+.dock .garden-tool.garden-resource-toggle.is-short {box-shadow:inset 0 0 8px #673310,0 3px 6px #0009,0 0 0 2px #e58c3d}
 @media (prefers-reduced-motion: no-preference) {
-  .garden-menu-toggle.is-short[aria-expanded="false"] {animation:garden-resource-pulse 3s ease-in-out infinite}
+  .dock .garden-tool.garden-resource-toggle.is-short[aria-expanded="false"] {animation:garden-resource-pulse 3s ease-in-out infinite}
   @keyframes garden-resource-pulse {
     0%,65%,100% {box-shadow:inset 0 0 8px #673310,0 3px 6px #0009,0 0 0 2px #d78037}
     33% {box-shadow:inset 0 0 10px #ed943f80,0 3px 6px #0009,0 0 0 2px #ffc86c,0 0 13px #ff9b48b0}
   }
 }
-.garden-hud-actions {display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:5px;width:100%}
-.garden-progress-toggle {min-width:44px;min-height:44px;padding:0}
-.garden-progress-toggle img {width:24px;height:24px;object-fit:contain}
-.garden-progress-toggle[aria-expanded="true"] {filter:brightness(1.23)}
-.garden-progress {position:absolute;bottom:calc(100% + 3px);left:0;z-index:1;margin-bottom:5px;pointer-events:auto}
-
-.garden-chevron {margin-left:auto;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(2px) rotate(225deg)}
-.garden-menu-toggle[aria-expanded="true"] .garden-chevron {transform:translateY(-2px) rotate(45deg)}
-.dock-details {position:absolute;bottom:calc(100% + 8px);left:0;box-sizing:border-box;width:100%;max-height:min(30dvh,240px);padding:3px 4px 5px;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;border:2px solid #9b6537;border-radius:12px;background:#402717 url('/assets/garden/garden-wood-grain.webp') center / 56px 24px repeat;box-shadow:0 3px 6px #0009;pointer-events:auto}
+.dock-details {position:absolute;top:0;left:calc(100% + 8px);box-sizing:border-box;width:min(196px,calc(100cqw - var(--garden-tool-size) - 8px));max-height:min(45dvh,240px);padding:3px 4px 5px;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;border:2px solid #9b6537;border-radius:12px;background:#402717 url('/assets/garden/garden-wood-grain.webp') center / 56px 24px repeat;box-shadow:0 3px 6px #0009;pointer-events:auto}
 .garden-resource-summary {padding:5px 7px;border:1px solid #c18a49;border-radius:8px;background:#efd394 url('/assets/garden/garden-parchment-grain.webp') repeat;color:#3b2614;font:800 14px/1.25 var(--garden-serif)}
 .garden-resource-summary p {margin:0;padding:0 0 4px;border-bottom:1px solid #a875374c;text-align:center;font:700 12px var(--garden-serif)}
 
-.garden-resource-summary dl {margin:0}
-.garden-resource-summary dl > div {display:flex;justify-content:space-between;align-items:center;gap:5px;padding:4px 0}
-.garden-resource-summary dl > div + div {border-top:1px solid #a875374c}
-.garden-resource-summary dd {margin:0;font:800 14px var(--garden-serif);font-variant-numeric:tabular-nums;color:#325316}
-.garden-resource-summary .short dd {color:#922a20}
+.garden-resource-summary ul {margin:0;padding:0;list-style:none}
+.garden-resource-summary li + li {border-top:1px solid #a875374c}
+.dock-details .garden-resource-row {
+  display:grid;grid-template-columns:minmax(0,1fr) auto 10px;align-items:center;gap:4px;
+  width:100%;min-height:30px;padding:3px 0;border:0;border-radius:4px;background:none;
+  color:inherit;box-shadow:none;text-align:left;text-shadow:none;font:inherit;
+}
+.dock-details .garden-resource-row:hover {background:#8d5b251e}
+.dock-details .garden-resource-row:focus-visible {outline:2px solid #754720;outline-offset:-2px}
+.garden-resource-row .garden-chevron {width:10px;height:12px;color:#754720}
+.garden-resource-balance {font-variant-numeric:tabular-nums;color:#325316}
+.garden-resource-row.short .garden-resource-balance {color:#922a20}
+#sheet .garden-resource-card .object-card-header {grid-template-columns:74px minmax(0,1fr)}
+.garden-resource-card .object-card-art {
+  height:78px;padding:4px;border:1px solid #ad8050;border-radius:8px;
+  background:var(--garden-building-card-bg);
+}
 .garden-resource-tools {display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .dock .chip {min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;gap:3px;padding:0 5px;border:1px solid #85603d;border-radius:8px;background:#39271b;color:#ffe9a8;font:700 12px system-ui;cursor:pointer}
 .dock .chip:focus-visible {outline:2px solid #fff0a6;outline-offset:2px}
@@ -284,20 +290,13 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 @container (max-width: 320px) {
   .garden-hud-left {width:63%}
   .garden-status {font-size:13px}
-  .garden-level,.garden-menu-toggle {font-size:15px}
-  .garden-xp {width:27px}
   .garden-status-line {gap:4px;padding-inline:2px}
-}
-@media (orientation:landscape) {
-  .dock .bottom {container-type:size}
-  .dock-details {max-height:max(0px,calc(100cqh - 100% - 16px))}
 }
 @media (orientation:landscape) and (max-height:440px) {
   .dock .bottom {bottom:calc(var(--sb,0px) + 7px)}
-  .garden-tools {top:auto;bottom:124px}
+  .garden-tools {--garden-tool-size:46px;top:auto;bottom:124px}
   .garden-fight {width:73px}
-  .garden-consumables {top:calc(15svh + 6px);bottom:auto}
-  .dock .garden-tool {width:46px;height:46px;min-height:46px}
+  .garden-consumables {top:max(0px,calc(15svh - 1px - var(--garden-tool-size) - var(--resource-gap)));bottom:auto}
 }
 .dock .place{position:absolute;left:calc(var(--sl,0px) + 8px);right:calc(var(--sr,0px) + 8px);bottom:calc(var(--sb,0px) + 8px);z-index:4;padding:8px;border-radius:16px;background:#1a130be6}
 .sheet .card{max-height:calc(100% - var(--st,0px) - 8px)}
@@ -389,6 +388,34 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   #sheet .object-card .object-card-actions .gb-primary:disabled {opacity:.55;cursor:not-allowed}
   #sheet .object-card-actions .gb-back {width:auto}
   .object-card-actions .bed-gather {touch-action:none}
+  .greenhouse-card .object-card-header {grid-template-columns:clamp(56px,19vw,88px) minmax(0,1fr)}
+  .greenhouse-card .object-card-art {height:clamp(64px,21vw,100px)}
+  .greenhouse-card .object-card-header h3 {font-size:clamp(19px,6vw,30px)}
+  .greenhouse-plots {list-style:none;margin:7px 0 0;padding:0}
+  .greenhouse-plot {border-top:1px solid #9b612b63;padding:9px 0}
+  .greenhouse-plot-heading {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:3px 8px;margin-bottom:6px}
+  .greenhouse-plot h4 {margin:0;color:#472307;font:800 17px/1.15 Georgia,serif;text-transform:none}
+  .greenhouse-plot-heading span {color:#644421;font:700 13px/1.2 Georgia,serif}
+  .greenhouse-plot-planted {display:grid;grid-template-columns:clamp(44px,14vw,62px) minmax(0,1fr);align-items:center;gap:9px}
+  .greenhouse-plot-planted > img {width:100%;height:58px;object-fit:contain}
+  .greenhouse-growth {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px;margin-top:6px}
+  .greenhouse-growth progress {
+    width:100%;height:9px;appearance:none;border:1px solid #966135;border-radius:999px;
+    background:#e9c58b;color:#558330;overflow:hidden;
+  }
+  .greenhouse-growth progress::-webkit-progress-bar {background:#e9c58b}
+  .greenhouse-growth progress::-webkit-progress-value {background:#69993d}
+  .greenhouse-growth progress::-moz-progress-bar {background:#69993d}
+  .greenhouse-time {color:#543315;font:800 13px/1 Georgia,serif;font-variant-numeric:tabular-nums}
+  .greenhouse-seeds {display:flex;flex-wrap:wrap;gap:4px}
+  #sheet .garden-key:is(.greenhouse-seed,.greenhouse-collect) {
+    padding:3px 6px;min-height:44px;border:1px solid #a97643;border-radius:6px;
+    background:#fae6b385;color:#472307;box-shadow:none;text-shadow:none;font:800 14px/1.1 Georgia,serif;
+  }
+  #sheet .greenhouse-seed {gap:3px;min-width:48px}
+  #sheet .greenhouse-seed img {width:26px;height:28px;filter:none}
+  #sheet .greenhouse-crop .greenhouse-collect {margin-top:5px}
+  #sheet .garden-key:is(.greenhouse-seed,.greenhouse-collect):focus-visible {outline:2px solid #713a16;outline-offset:1px}
   .object-card-actions button img {width:22px;height:22px;object-fit:contain}
   #sheet .task-board-card {width:min(600px,calc(100% - 20px))}
   .task-board-card .object-card-header {grid-template-columns:72px minmax(0,1fr)}
@@ -396,20 +423,20 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   .task-board-section + .task-board-section {margin-top:15px;padding-top:10px;border-top:1px solid #9b612b63}
   .task-board-section h4 {margin:0 0 5px;color:#472307;font:800 20px/1.2 Georgia,serif;text-transform:none}
   .task-board-section p {margin:4px 0 8px;font-size:13px}
-  .task-board-list {display:grid;gap:6px;margin:0;padding:0;list-style:none}
-  .task-board-entry {
+  .garden-feed-list {display:grid;gap:6px;margin:0;padding:0;list-style:none}
+  .garden-feed-entry {
     display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;min-width:0;padding:7px 9px;
     border:1px solid #b1784b80;border-radius:8px;background:#fff1cf80;font:700 14px/1.22 Georgia,serif;
   }
-  .task-board-entry > :is(b,span:not([class])) {flex:1 1 106px;min-width:0;overflow-wrap:anywhere}
-  .task-board-entry img {width:25px;height:25px;object-fit:contain}
+  .garden-feed-entry > :is(b,span:not([class])) {flex:1 1 106px;min-width:0;overflow-wrap:anywhere}
+  .garden-feed-entry img {width:25px;height:25px;object-fit:contain}
   .task-board-progress,.task-board-gold {display:inline-flex;align-items:center;gap:4px;font:700 12px/1.15 system-ui}
   .task-board-progress {padding:4px 7px;border-radius:9px;color:#492605;background:#e9c98b}
   .task-board-progress--done {color:#fdf3cf;background:#40500c}
   .task-board-gold {color:#693302}
-  .task-board-gold img,.task-board-entry .quest-claim img {width:17px;height:17px}
-  #sheet .task-board-entry :is(.gb-back,.quest-claim) {width:auto;min-height:44px;padding:5px 8px}
-  .task-board-entry .quest-claim {display:inline-flex;align-items:center;gap:4px}
+  .task-board-gold img,.garden-feed-entry .quest-claim img {width:17px;height:17px}
+  #sheet .garden-feed-entry :is(.gb-back,.quest-claim) {width:auto;min-height:44px;padding:5px 8px}
+  .garden-feed-entry .quest-claim {display:inline-flex;align-items:center;gap:4px}
   .task-board-order {align-items:start}
   .task-board-order-items {display:grid;gap:5px;flex:1;min-width:106px}
   .task-board-order-items > div {display:flex;align-items:center;gap:5px;overflow-wrap:anywhere}
@@ -491,6 +518,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
     border:1px solid #ad8050;border-radius:12px;
     background:linear-gradient(#26170d40,#26170db0),url('/assets/garden/garden-wood-grain.webp') center / 140px auto repeat #402717;
   }
+  #catalogDetails.is-consumable {background:var(--garden-building-card-bg)}
   #catalogDetails::backdrop {background:#130d09a6}
   #catalogDetails h2 {margin:0;padding:12px 14px;border-bottom:1px solid #ad805080;font:800 19px/1.2 system-ui}
   .catalog-detail-body {padding:10px 14px}
@@ -562,7 +590,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
     white-space:nowrap;
   }
   #bazaarPage .bazaar-tabs button img {width:clamp(16px,5.7vw,25px);height:25px;object-fit:contain;flex:none}
-  #bazaarPage :is(.bazaar-tabs button,.bazaar-trade button)[aria-pressed="true"],#bazaarPage .bazaar-buy-button {
+  #bazaarPage :is(.bazaar-tabs button,.bazaar-trade button)[aria-pressed="true"],#bazaarPage .bazaar-buy-button,#sheet .barracks-screen .bazaar-buy-button {
     background:linear-gradient(#ffdf75,#f3af21 55%,#d5870c);color:#261507;border:1px solid #d18a22;
     text-shadow:none;box-shadow:inset 0 0 0 1px #fff1b7c0,inset 0 -2px #ae610757,0 2px 4px #48250ea0;
   }
@@ -576,7 +604,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
     display:grid;grid-template-columns:clamp(55px,21vw,80px) minmax(0,1fr) clamp(77px,25vw,101px);
     align-items:center;gap:7px;min-height:96px;margin:0 0 6px;padding:5px;
   }
-  #bazaarPage .bazaar-offer,#drawer[data-mode="plant"] .crop-card {
+  #bazaarPage .bazaar-offer,#sheet .barracks-screen .bazaar-offer,#drawer[data-mode="plant"] .crop-card {
     border:2px solid #bf925d;border-radius:8px;
     background:linear-gradient(#fff4da61,#fff1d14d),url('/assets/garden/garden-parchment-grain.webp') center / 150px auto #f4dbad;
     color:#25180b;box-shadow:inset 0 0 0 1px #fff0c9,inset 0 0 6px #8d5b2561,0 2px 4px #2b110cb8;
@@ -591,27 +619,46 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
     grid-column:1;grid-row:1;height:44px;padding:0;background:none;
   }
   #drawer[data-mode="plant"] .plant-catalog-card .catalog-art .face {filter:drop-shadow(0 2px 2px #3d281480)}
+  #drawer[data-mode="plant"] .plant-catalog-card h4 {grid-column:2}
   #drawer[data-mode="plant"] .plant-catalog-card h4 {
-    grid-column:2;margin:0;color:#25180b;font:800 14px/1.12 Georgia,serif;overflow-wrap:anywhere;
+    margin:0;color:#25180b;font:800 14px/1.12 Georgia,serif;overflow-wrap:anywhere;
   }
+  #gardenFertPicker .catalog-cards {grid-template-columns:minmax(0,1fr)}
+  #gardenFertPicker .crop-card {background:var(--garden-building-card-bg)}
+  #gardenFertPicker .crop-card h4 {color:#fff2d4;font:800 14px/1.12 Georgia,serif}
+  #gardenFertPicker .crop-card .catalog-card-main {
+    grid-template-columns:24px clamp(32px,10vw,44px) minmax(0,1fr);gap:4px;
+  }
+  @media (max-width:420px) {
+    #gardenFertPicker .crop-card .catalog-card-main {grid-template-columns:16px 32px minmax(0,1fr);gap:3px}
+    #gardenFertPicker .crop-card h4 {font-size:clamp(12px,3.45vw,14px);overflow-wrap:normal}
+  }
+  #gardenFertPicker .crop-card .catalog-art {
+    height:44px;padding:0;background:none;filter:drop-shadow(0 2px 2px #3d281480);
+  }
+  #gardenFertPicker .crop-card .catalog-handle,
+  #gardenFertPicker .crop-card .catalog-details-button {color:#ffe2a5;text-shadow:none}
+  #gardenFertPicker .crop-card button:focus-visible {outline:2px solid #ffdc92;outline-offset:-2px}
+  #gardenFertPicker .crop-card .stock {width:fit-content;font:700 11px/1.1 Georgia,serif}
+  #gardenFertPicker .crop-card.poor .stock {background:#77341e}
   .plant-catalog-prices {grid-column:1 / -1;display:grid;gap:2px;font:700 11px/1.1 Georgia,serif}
   .plant-catalog-prices>span {display:flex;align-items:center;justify-content:space-between;gap:4px}
-  .plant-catalog-prices b {
+  .plant-catalog-prices b,#gardenFertPicker .crop-card .stock {
     display:flex;align-items:center;gap:3px;padding:2px 4px;
     color:#fff2d4;background:#432813;border:1px solid #b48447;border-radius:4px;white-space:nowrap;
   }
   #drawer[data-mode="plant"] .plant-catalog-prices img,.plant-catalog-prices img {display:block;width:12px;height:12px}
   .plant-catalog-availability {grid-column:1 / -1;color:#77341e;font:700 11px/1.15 Georgia,serif}
-  #bazaarPage .bazaar-copy {min-width:0;line-height:1.12;overflow-wrap:break-word}
-  #bazaarPage .bazaar-copy b {display:block;font:800 clamp(15px,4.8vw,19px)/1 Georgia,serif}
-  #bazaarPage .bazaar-copy small {display:block;margin-top:4px;color:#2b1b0a;font:700 clamp(11px,3.7vw,14px)/1.07 Georgia,serif}
+  :is(#bazaarPage,.barracks-screen) .bazaar-copy {min-width:0;line-height:1.12;overflow-wrap:break-word}
+  :is(#bazaarPage,.barracks-screen) .bazaar-copy b {display:block;font:800 clamp(15px,4.8vw,19px)/1 Georgia,serif}
+  :is(#bazaarPage,.barracks-screen) .bazaar-copy small {display:block;margin-top:4px;color:#2b1b0a;font:700 clamp(11px,3.7vw,14px)/1.07 Georgia,serif}
   #bazaarPage .bazaar-stock {font-size:10px;color:#644221}
   #bazaarPage .bazaar-offer>img {width:100%;height:72px;object-fit:contain}
   #bazaarPage .bazaar-sack {position:relative;display:block;width:100%;aspect-ratio:1}
   #bazaarPage .bazaar-sack img {position:absolute;display:block;width:100%;height:100%;object-fit:contain}
   #bazaarPage .bazaar-sack img.face {left:22%;top:26%;width:55%;height:61%;filter:drop-shadow(0 2px 1px #3d2814aa)}
   #bazaarPage .bazaar-buy {display:grid;gap:4px;min-width:0}
-  #bazaarPage .bazaar-price {
+  #bazaarPage .bazaar-price,.barracks-count {
     display:flex;align-items:center;justify-content:center;gap:5px;padding:2px 4px;
     border:1px solid #b48447;border-radius:5px;background:linear-gradient(#291708,#432813);color:#fff2d4;
     font:800 17px/1 Georgia,serif;box-shadow:inset 0 0 0 1px #110803;
@@ -630,6 +677,76 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   #bazaarPage .bazaar-status:empty {display:none}
   #bazaarPage .bazaar-trade {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
   #bazaarPage .gb-back {width:auto;min-width:116px;min-height:44px;padding:4px 8px;font:800 13px Georgia,serif}
+  #sheet:has(.barracks-screen) {padding:0}
+  #sheet .barracks-screen {
+    width:100%;height:100%;max-height:100%;border:0;border-radius:0;filter:none;
+    color:#fff0d2;background:#432816 url('/assets/garden/garden-wood-grain.webp') center / 240px auto repeat;
+    font:700 15px/1.2 Georgia,serif;
+  }
+  #sheet .barracks-screen > .object-card-close {display:none}
+  .barracks-screen .object-card-scroll {
+    display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+    flex:1;margin:0;padding:0;overflow:hidden;
+  }
+  .barracks-header {padding-block:max(40px,var(--st,0px)) 10px}
+  .barracks-heading {
+    display:grid;grid-template-columns:clamp(59px,20vw,82px) minmax(0,auto);align-items:center;
+    justify-content:center;gap:10px;padding:8px 0 16px;border-bottom:1px solid #d49a50;
+  }
+  .barracks-heading img {width:100%;max-height:76px;object-fit:contain}
+  .barracks-heading h2 {
+    margin:0;color:#fff0cd;font:800 clamp(22px,7.2vw,34px)/1.06 Georgia,serif;
+    text-shadow:0 2px 3px #1b0e09;
+  }
+  .barracks-heading h2:focus {outline:none}
+  .barracks-total {
+    width:fit-content;margin:6px 0 0;padding:4px 12px;border:1px solid #a7a450;border-radius:999px;
+    background:#40500c;color:#fff3cd;font:800 15px/1.15 Georgia,serif;
+  }
+  .barracks-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0 0}
+  #sheet .barracks-actions button,#sheet .barracks-wood-button {
+    min-width:0;min-height:48px;padding:4px 6px;border-radius:7px;
+    font:800 clamp(13px,4vw,19px)/1.1 Georgia,serif;cursor:pointer;
+  }
+  #sheet .barracks-screen .bazaar-buy-button:disabled {opacity:.58;cursor:default}
+  #sheet .barracks-screen .barracks-wood-button {
+    border:1px solid #ca8c43;border-top-color:#ffc477;
+    background:linear-gradient(#3d240d20,#26130472),#4a2a13 url('/assets/garden/garden-wood-grain.webp') center / 140px auto;
+    color:#ffeac5;box-shadow:inset 0 0 0 1px #f4c37954,0 2px 3px #210e07cc;
+  }
+  .barracks-roster {
+    display:grid;align-content:start;gap:6px;margin-block:0;padding-block:6px 10px;
+    list-style:none;overflow:auto;overscroll-behavior:contain;
+    scrollbar-width:thin;scrollbar-color:#9f7144 #372014;
+  }
+  #sheet .barracks-screen .barracks-fighter {
+    display:grid;grid-template-columns:clamp(52px,22vw,89px) minmax(0,1fr) minmax(42px,auto) 12px;
+    width:100%;min-height:99px;align-items:center;gap:6px;padding:5px 7px;
+    text-align:left;text-shadow:none;cursor:pointer;
+  }
+  .barracks-fighter > img {display:block;width:100%;height:clamp(60px,22vw,85px);object-fit:contain}
+  #sheet .barracks-screen .bazaar-copy b {font-size:clamp(17px,6vw,24px)}
+  #sheet .barracks-screen .bazaar-copy small {font-size:clamp(12px,4vw,16px)}
+  .barracks-count {min-height:30px;font-variant-numeric:tabular-nums}
+  .garden-chevron {
+    display:inline-block;width:12px;height:16px;background:currentColor;
+    mask:url('/assets/ui/hud/chevron-forward.svg') center / contain no-repeat;
+  }
+  .barracks-fighter .garden-chevron {color:#774421}
+  .barracks-footer {display:flex;justify-content:center;padding-block:8px max(12px,var(--sb,0px))}
+  #sheet .barracks-footer button {display:inline-flex;align-items:center;gap:6px;min-width:148px;justify-content:center}
+  .barracks-footer .garden-chevron {transform:rotate(180deg)}
+  #sheet .barracks-screen button:focus-visible {outline:2px solid #fff0a6;outline-offset:-4px}
+  #sheet .barracks-screen .barracks-fighter:focus-visible {outline-color:#63391c}
+  @media (orientation:landscape) and (max-height:520px) {
+    .barracks-header {padding-block:max(2px,var(--st,0px)) 5px}
+    .barracks-heading {grid-template-columns:44px minmax(0,auto);padding-block:0 4px}
+    .barracks-heading img {max-height:50px}
+    .barracks-heading h2 {font-size:24px}
+    .barracks-actions {margin-top:5px}
+    #sheet .barracks-actions button,#sheet .barracks-footer button {min-height:44px}
+    .barracks-roster {grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
   @media (orientation:portrait) and (max-width:600px) {
     #bazaarPage {--bazaar-status-space:52px}
   }
@@ -656,8 +773,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
       min-height:88px;margin:0;
     }
     #bazaarPage .bazaar-offer>img {height:64px}
-    #bazaarPage .bazaar-copy b {font-size:17px}
-    #bazaarPage .bazaar-copy small {font-size:13px}
+    :is(#bazaarPage,.barracks-screen) .bazaar-copy b {font-size:17px}
+    :is(#bazaarPage,.barracks-screen) .bazaar-copy small {font-size:13px}
   }
   @media (orientation:landscape) and (min-width:760px) {
     #bazaarPage .bazaar-header .bazaar-layout {
@@ -705,7 +822,18 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   </section>
   <footer class="dock">
     <div class="bottom" id="bottom">
-      <nav class="garden-tools garden-consumables" id="ferts" aria-label="Расходники огорода">
+      <nav class="garden-tools garden-consumables" id="ferts" aria-label="Ресурсы и расходники огорода">
+        <button class="garden-key garden-tool garden-resource-toggle" id="dockToggle" title="Ресурсы" aria-label="Ресурсы" aria-controls="dockDetails" aria-expanded="false" type="button"><img src="/assets/garden/obj/crates-barrels.png" alt=""><span class="garden-resource-alert" aria-hidden="true">!</span></button>
+        <div class="dock-details gb-window" id="dockDetails" hidden>
+          <div class="garden-resource-summary">
+            <p>Есть / нужно</p>
+            <ul id="resourceTotals" aria-label="Ресурсы огорода"></ul>
+          </div>
+          <div class="garden-resource-tools" id="gardenTestTools" hidden>
+            <button class="chip" id="speed" type="button" title="Тестовое ускорение времени">×1</button>
+            <button class="chip" id="reset" type="button" title="Начать огород заново">↺</button>
+          </div>
+        </div>
         <button class="garden-key garden-tool" data-category="yield" title="Удобрения" aria-label="Удобрения" aria-controls="gardenFertPicker" aria-expanded="false" type="button"><img src="/assets/garden/garden-tab-yield.webp" alt=""></button>
         <button class="garden-key garden-tool" data-category="grow" title="Ускорители роста" aria-label="Ускорители роста" aria-controls="gardenFertPicker" aria-expanded="false" type="button"><img src="/assets/garden/garden-tab-grow.webp" alt=""></button>
       </nav>
@@ -717,32 +845,14 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
           <img src="/assets/garden/garden-tab-build.webp" alt="">
         </button>
       </nav>
-      <div class="garden-hud-left" id="gardenHudLeft">
+      <div class="garden-hud-left">
         <div class="garden-status" aria-label="Показатели огорода" role="group">
           <div class="garden-status-line">
             <span class="garden-metric" title="Золото"><img src="/assets/garden/icon-gold.png" alt="Золото"><b id="gold">0</b></span>
             <span class="garden-metric" title="Созревшие грядки, посадки в теплицах и плодовые деревья"><img src="/assets/ui/hud/hud-harvest-basket.png" alt="">К сбору <b id="ripeHarvest">0</b></span>
           </div>
         </div>
-        <div class="garden-hud-actions">
-          <button class="garden-key garden-menu-toggle" id="dockToggle" type="button" aria-expanded="false" aria-controls="dockDetails"><img src="/assets/garden/garden-resource-leaf.webp" alt="">Ресурсы <span class="garden-chevron" aria-hidden="true"></span></button>
-          <button class="garden-key garden-progress-toggle" id="progressToggle" type="button" aria-label="Уровень и рейтинг" aria-expanded="false" aria-controls="gardenProgress" title="Уровень и рейтинг"><img src="/assets/ui/hud/hud-trophy.png" alt=""></button>
-        </div>
-        <div class="garden-progress garden-status gb-window" id="gardenProgress" role="group" aria-label="Уровень и рейтинг" hidden>
-          <div class="garden-status-line garden-metric garden-level" title="Уровень и опыт"><img src="/assets/ui/hud/hud-level-star.png" alt="">Уровень <b id="lvlN">1</b><span class="garden-xp" aria-hidden="true"><i id="xpBar"></i></span></div>
-          <button class="garden-rating garden-status-line" id="gchip" type="button" title="Открыть славу садовника"><span>Рейтинг</span><b id="gardenGloryValue">0</b><span id="gardenGloryTitle"></span></button>
-        </div>
-        <div class="dock-details gb-window" id="dockDetails" hidden>
-          <div class="garden-resource-summary">
-            <p>Есть / нужно</p>
-            <dl id="resourceTotals"></dl>
-          </div>
-          <div class="garden-resource-tools" id="gardenTestTools" hidden>
-            <button class="chip" id="speed" type="button" title="Тестовое ускорение времени">×1</button>
-            <button class="chip" id="reset" type="button" title="Начать огород заново">↺</button>
-          </div>
-        </div>
-        <a class="garden-key garden-menu-toggle garden-home" href="/main" target="_top" aria-label="На главную"><img src="/assets/ui/hud/hud-nav-home.png" alt="">Главная</a>
+        <a class="garden-key garden-home" href="/main" target="_top" aria-label="На главную"><img src="/assets/ui/hud/hud-nav-home.png" alt="">Главная</a>
       </div>
       <div class="garden-hud-right">
         <button class="garden-key army" type="button" title="Сборный пункт" aria-label="Сборный пункт, бойцов: 0"><img src="/assets/garden/garden-army-helmet.webp" alt="">Бойцы <b id="army">0</b></button>

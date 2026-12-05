@@ -125,6 +125,7 @@ export interface Glory {
 }
 export interface Summary {
   hasGarden: boolean;
+  gardenLevel: number;
   gold: number;
   army: number;
   ripe: number;
@@ -154,7 +155,7 @@ export function summary(): Summary {
   if (!g) {
     // A new player's barracks is empty: the first fighters come from the first harvest.
     const barn = {};
-    return { hasGarden: false, gold: 3000, army: 0, ripe: 0, growing: 0, dry: 0, pests: 0, orders: 0, ordersReady: 0, nextRipeMin: null, beds: [], barn, orderGold: [], garden: glory(G_TITLES, 0), battle: glory(B_TITLES, battlePoints) };
+    return { hasGarden: false, gardenLevel: 1, gold: 3000, army: 0, ripe: 0, growing: 0, dry: 0, pests: 0, orders: 0, ordersReady: 0, nextRipeMin: null, beds: [], barn, orderGold: [], garden: glory(G_TITLES, 0), battle: glory(B_TITLES, battlePoints) };
   }
   // The garden's clock runs on while it is closed: its time now.
   const now = (g.time || 0) + Math.max(0, Date.now() - (g.real || Date.now())) * (g.speed || 1);
@@ -167,6 +168,7 @@ export function summary(): Summary {
   const canDo = (o: any) => Object.entries(o.items || {}).every(([id, n]) => (barn[id] || 0) >= (n as number));
   return {
     hasGarden: true,
+    gardenLevel: g.level || 1,
     gold: g.gold || 0,
     army: Object.values(barn).reduce((a, b) => a + b, 0),
     ripe: beds.length - growingBeds.length,

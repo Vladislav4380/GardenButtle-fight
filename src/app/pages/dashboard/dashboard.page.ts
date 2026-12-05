@@ -90,7 +90,7 @@ export class DashboardPage implements OnInit, OnDestroy {
     // places invite to plant.
     while (plots.length < 4) plots.push({ id: 'free' + plots.length, slot: plots.length + 1, state: 'empty', statusText: 'Посадить 🌱' });
     this.gardenCard = {
-      title: 'ОГОРОД',
+      title: `ОГОРОД · Уровень ${s.gardenLevel}`,
       iconSrc: 'assets/ui/hud/hud-nav-garden.png',
       summaryText: s.beds.length ? `Созрело ${s.ripe} из ${s.beds.length}` : 'Посадите через 🌱 в огороде',
       plots,
