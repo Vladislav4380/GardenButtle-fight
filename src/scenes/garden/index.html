@@ -10,6 +10,8 @@
 /* A long press is the game's (move or raze an object): no text selection, no "Copy / Paste" bubble, no grey flash. */
 html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 :root {
+  --garden-serif:Georgia,"Noto Serif",serif;
+  --garden-surface-wood:linear-gradient(#26170d47,#26170db8),#402717 url('/assets/garden/garden-wood-grain.webp') center / 126px auto repeat;
   --garden-building-card-bg:linear-gradient(90deg,#2d211575,#302216fa 56%),url('/assets/ui/avatars/bg-garden.webp') left center / cover #35271b;
 }
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;background:#1c3a1e}
@@ -36,24 +38,20 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 .seed{position:relative;display:flex;flex-direction:column;align-items:center;width:62px;padding:4px 2px;border:1px solid #395e45;border-radius:14px;background:#16301f;color:#edf7ec;touch-action:none}
 .seed .face{width:46px;height:48px;object-fit:contain;pointer-events:none}.seed b{position:absolute;top:2px;right:4px;font:900 14px system-ui;color:#ffd56b}.seed small{font:600 11px system-ui;color:#b5c8b9}
 .tobazaar{display:block;margin:8px auto 0;padding:7px 14px;border:1px solid #8a6a2a;border-radius:12px;background:#3a2a10;color:#ffd56b;font:800 13px system-ui}.soon{color:#9fb3a3;font-size:13px}
-.glory{font-size:15px}.hero-card{display:flex;gap:12px;align-items:center;padding:10px;border-radius:14px;background:#0000004d;box-shadow:inset 0 0 0 1px #8a6a2a66;font-size:14px;line-height:1.45}.hc-home{font-size:56px}
 /* A glory: its mark, the points and the title, drawn the same in the garden and in the battle (.pk-glory there). */
 .gchip{pointer-events:auto;display:inline-flex;align-items:center;height:30px;box-sizing:border-box;padding:0 10px;border-radius:12px;border:1px solid #8a6a2a;background:#2b2013;color:#ffd56b;font:800 13px system-ui;white-space:nowrap}
-.away{margin:6px 0;padding-left:20px;color:#e4f0dc;font-size:14px;line-height:1.5}
 .row .emo{width:44px;font-size:32px;font-style:normal;text-align:center}
 .seed:disabled{opacity:.4}.item .emo{font-size:46px;font-style:normal;line-height:62px}
 .row.soon{opacity:.5}
 .back.mini{width:auto;min-width:40px;height:40px;padding:0 10px;margin:0}
 .army{cursor:pointer}
 .btabs{position:sticky;top:-16px;z-index:2;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 -16px 6px;padding:8px 16px;background:#132619}.btabs button{flex:1;min-width:0;height:38px;padding:0 4px;border-radius:12px;border:1px solid #8a6a2a;background:#3a2a10;color:#ffd56b;font:800 13px system-ui;white-space:nowrap}.btabs button.on{background:linear-gradient(#ffe794,#f0a531);color:#2a1a05;border-color:#b07a1a}
-.card h4{margin:14px 0 4px;font-size:15px;color:#ffd56b;text-transform:uppercase;letter-spacing:.04em}.del{color:#ffb0b0!important;border-color:#7a3a3a!important;background:#3a1717!important}
+.del{color:#ffb0b0!important;border-color:#7a3a3a!important;background:#3a1717!important}
 /* Placing a bed: confirm or cancel. */
 .place{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;gap:10px;padding:10px 12px max(12px,0px);background:#0b1710e6}.place[hidden]{display:none}
 .place button{flex:1;height:54px;border:0;border-radius:14px;font:800 15px system-ui;line-height:1.15;padding:0 8px}.place .ok{flex:1.4}.ok{color:#2a1600;background:linear-gradient(#ffd56b,#f0a531)}.ok:disabled{opacity:.45}.no{color:#edf7ec;background:#1d3a26;border:1px solid #5a7a62!important}
 /* A panel from the bottom: the shop, the barn, a bed. */
 .sheet{position:absolute;inset:0;z-index:5;display:flex;align-items:flex-end;justify-content:center;background:#000a}.sheet[hidden]{display:none}
-.card{width:min(560px,100%);max-height:88%;overflow-y:auto;overscroll-behavior:contain;padding:16px 16px 0;border-radius:20px 20px 0 0;background:#132619;font-size:16px;line-height:1.4}
-.card h3{margin:0 0 4px;font-size:23px;display:flex;align-items:center;gap:8px}.card h3 img{width:44px;height:44px}.card>p{margin:4px 0 10px;color:#c3d4c6}
 .row{display:flex;align-items:center;gap:10px;padding:8px;margin:6px 0;border-radius:14px;background:#1a3322}
 .row img.face{width:60px;height:62px;object-fit:contain;flex:none}.row .what{flex:1;min-width:0}.row .what b{font-size:17px}.row .what small{display:block;color:#b5c8b9;font-size:13px}
 .row .n{font:900 22px system-ui;color:#ffd56b;min-width:36px;text-align:right}
@@ -62,8 +60,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 .garden-recovery-notice{position:fixed;z-index:200;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:calc(100% - 56px);margin:0;padding:10px 14px;border-radius:10px;background:#302719;color:#ffdf9b;font:700 14px system-ui}
 .hero{display:flex;gap:12px;align-items:center}.hero img{width:110px;height:116px;object-fit:contain}.hero h3{margin:0}.hero p{margin:2px 0;color:#c3d4c6}
 .big-n{font:900 30px system-ui;color:#ffd56b}
-.foot{position:sticky;bottom:0;display:flex;flex-direction:column;gap:8px;margin:12px -16px 0;padding:10px 16px max(14px,0px);background:linear-gradient(#13261900,#132619 22%)}
-.foot button{height:50px;border-radius:13px;font:800 17px system-ui}.act{border:0;color:#2a1600;background:linear-gradient(#ffd56b,#f0a531)}.act:disabled{opacity:.45}
+.act{border:0;color:#2a1600;background:linear-gradient(#ffd56b,#f0a531)}.act:disabled{opacity:.45}
 .back{border:1px solid #5a7a62;background:#1d3a26;color:#edf7ec}.del{border:1px solid #7a3a3a;background:#3a1717;color:#ffb0b0}
 .empty{color:#9fb3a3;text-align:center;padding:14px 0}
 /* The garden's level: a number in a ring and the experience bar to the next one. */
@@ -133,7 +130,6 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   pointer-events:none;
   container-type:inline-size;
   --garden-bronze:#ad8652;
-  --garden-serif:Georgia,"Noto Serif",serif;
   --key-top:#3e5848;
   --key-mid:#25392e;
   --key-base:#141f1a;
@@ -285,7 +281,6 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   .drawer[data-mode="plant"] .crop-card{padding:8px;gap:8px}
   .drawer[data-mode="plant"] .crop-card .crop-art{height:clamp(72px,24vw,130px);padding:4px}
   .drawer[data-mode="build"] .item{grid-template-columns:56px minmax(0,1fr);padding:8px;gap:4px 8px}
-  .drawer[data-mode="build"] .item img,.drawer[data-mode="build"] .item .emo{height:58px}
 }
 @container (max-width: 320px) {
   .garden-hud-left {width:63%}
@@ -299,25 +294,34 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   .garden-consumables {top:max(0px,calc(15svh - 1px - var(--garden-tool-size) - var(--resource-gap)));bottom:auto}
 }
 .dock .place{position:absolute;left:calc(var(--sl,0px) + 8px);right:calc(var(--sr,0px) + 8px);bottom:calc(var(--sb,0px) + 8px);z-index:4;padding:8px;border-radius:16px;background:#1a130be6}
-.sheet .card{max-height:calc(100% - var(--st,0px) - 8px)}
 .sheet{padding:0 var(--sr,0px) 0 var(--sl,0px)}
-@media (orientation:landscape){.sheet{align-items:center}.sheet .card{width:min(640px,92%);border-radius:20px;max-height:calc(100% - var(--st,0px) - var(--sb,0px) - 16px)}}
 </style>
 <script>/* The height the browser really shows. */(function(){function f(){var v=window.visualViewport;document.documentElement.style.setProperty("--visible-h",Math.round(v?v.height:innerHeight)+"px")}f();addEventListener("resize",f);if(window.visualViewport)visualViewport.addEventListener("resize",f)})()</script>
 <link rel="stylesheet" href="/assets/shared/game-interface.css">
 <style>
   .drawer.gb-window {border-radius:0}
-  .dock-details.gb-window {min-height:0}
+  #dockDetails.gb-window,#menu.gb-window,#hint {
+    background:var(--garden-surface-wood);border:1px solid #9b6537;color:#fff2cd;font-family:var(--garden-serif);
+  }
+  #dockDetails.gb-window {min-height:0;border-radius:12px}
+  #menu.gb-window,#hint {border-radius:8px}
+  #menu .hold {flex-wrap:wrap}
+  #menu .hold button {
+    min-height:44px;border:1px solid #ad8050;border-radius:6px;background:var(--garden-surface-wood);
+    color:#fff2cd;font:800 15px/1.1 var(--garden-serif);
+  }
+  #menu .hold :is([data-hold="sell"],[data-hold="raze"]) {
+    border-color:#bc7051;background:linear-gradient(#6b2418a8,#42150dcf),#61251a url('/assets/garden/garden-wood-grain.webp') center / 126px auto;
+  }
+  #menu .hold button.sure {border-color:#ff9a6d;color:#fff6dd}
   .menu.gb-window[hidden] {display:none}
   .drawer.gb-window .drawer-header {border-bottom:1px solid var(--gb-border); background:var(--gb-panel-bottom)}
   .drawer .gb-footer {padding-bottom:max(8px,var(--sb,0px))}
-  .drawer .gb-back,.sheet .gb-back {width:min(100%,320px);align-self:center}
-  .sheet .gb-window {border-radius:var(--gb-radius) var(--gb-radius) 0 0}
-  .sheet .gb-footer {padding-bottom:max(10px,var(--sb,0px))}
+  .drawer .gb-back {width:min(100%,320px);align-self:center}
   #sheet:has(.object-card) {align-items:center;padding-block:calc(var(--st,0px) + 12px) calc(var(--sb,0px) + 12px)}
   :is(#sheet .object-card,#catalogDetails) {
     position:relative;display:flex;flex-direction:column;width:min(460px,calc(100% - 20px));max-height:100%;padding:0;
-    color:#381b08;background:none;overflow:visible;border:1px solid transparent;
+    color:#381b08;background:none;overflow:visible;border:1px solid transparent;font-size:16px;line-height:1.4;
     border-image:url('/assets/garden/garden-object-card-frame.webp') 80 fill / 38px stretch;
     filter:drop-shadow(0 7px 9px #1d100b8c);
   }
@@ -355,12 +359,19 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   .object-card-facts {margin:0 0 8px;padding-inline-start:20px}
   .object-card-actions {display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:10px}
   .object-card-actions button {display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:6px 12px;font-weight:700}
-  :is(#sheet .object-card,#catalogDetails) .object-card-actions .gb-primary {
+  :is(#sheet .object-card,#catalogDetails) .object-card-actions .gb-primary,#sheet .garden-feed-action.gb-primary {
     width:min(100%,350px);min-height:54px;padding:8px 16px;border:0;border-radius:12px;
     background:#35460c url('/assets/garden/garden-object-card-action.webp') center / 100% 100% no-repeat;
     color:#fff1c7;box-shadow:none;text-shadow:0 1px 2px #1a2305;font:800 clamp(16px,4vw,21px)/1.15 Georgia,serif;
   }
-  :is(#sheet .object-card,#catalogDetails) .object-card-actions .gb-primary:disabled {opacity:.55;cursor:not-allowed}
+  :is(#sheet .object-card,#catalogDetails) .object-card-actions .gb-primary:disabled,#sheet .garden-feed-action:disabled {opacity:.55;cursor:not-allowed}
+  #sheet .garden-feed-action.gb-primary,#sheet .garden-feed-secondary {
+    width:100%;min-width:0;min-height:44px;padding:4px 3px;border-radius:7px;
+    font:800 clamp(12px,3.5vw,14px)/1.1 var(--garden-serif);white-space:normal;
+  }
+  #sheet .garden-feed-secondary {
+    border:1px solid #a56b36;background:var(--garden-surface-wood);color:#fff2cd;
+  }
   #sheet .object-card-actions .gb-back {width:auto}
   .object-card-actions .bed-gather {touch-action:none}
   #sheet:has(.level-up-card) {
@@ -477,18 +488,26 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   .task-board-section h4 {margin:0 0 5px;color:#472307;font:800 20px/1.2 Georgia,serif;text-transform:none}
   .task-board-section p {margin:4px 0 8px;font-size:13px}
   .garden-feed-list {display:grid;gap:6px;margin:0;padding:0;list-style:none}
-  .task-board-card .garden-feed-entry {
-    display:grid;grid-template-columns:clamp(42px,15vw,64px) minmax(0,1fr) clamp(57px,22vw,91px);
+  :is(.task-board-card,.lab-screen) .garden-feed-entry {
+    display:grid;grid-template-columns:clamp(42px,15vw,64px) minmax(0,1fr) clamp(88px,26vw,106px);
     align-items:center;gap:6px;min-width:0;min-height:72px;padding:5px;
   }
-  .task-board-card .garden-feed-art {display:grid;gap:2px}
-  .task-board-card .garden-feed-art img {display:block;width:100%;height:52px;object-fit:contain}
+  :is(.task-board-card,.lab-screen) .garden-feed-art {display:grid;gap:2px}
+  :is(.task-board-card,.lab-screen) .garden-feed-art img {display:block;width:100%;height:52px;object-fit:contain}
   .task-board-progress {display:inline-block;margin-top:4px;padding:4px 6px;border-radius:6px;color:#492605;background:#e9c98b;font:700 11px/1.15 system-ui}
   .task-board-progress--done {color:#fdf3cf;background:#40500c}
-  .task-board-card .bazaar-buy:empty {display:none}
-  .task-board-card .garden-feed-entry:has(.bazaar-buy:empty) .bazaar-copy {grid-column:2 / -1}
+  :is(.task-board-card,.lab-screen) .bazaar-buy:empty {display:none}
+  :is(.task-board-card,.lab-screen) .garden-feed-entry:has(.bazaar-buy:empty) .bazaar-copy {grid-column:2 / -1}
   .task-board-card .bazaar-copy small + b {margin-top:7px}
   .task-board-next {text-align:center}
+  .lab-scroll {padding-block:10px 16px;min-height:0;overflow:auto;overscroll-behavior:contain}
+  .lab-scroll section + section {margin-top:14px}
+  .lab-scroll h3 {margin:0 0 5px;font:800 19px/1.15 var(--garden-serif)}
+  .lab-scroll p {margin:0 0 8px}
+  .lab-screen .bazaar-buy {display:grid;gap:4px;min-width:0}
+  .lab-screen .garden-feed-entry {grid-template-columns:clamp(42px,15vw,64px) minmax(0,1fr) clamp(75px,24vw,105px)}
+  #sheet .away-card .object-card-header {grid-template-columns:72px minmax(0,1fr)}
+  .away-card .object-card-art {height:72px}
   @media (max-width:360px) {
     .object-card-scroll {margin-inline:8px}
     .object-card-header {padding-right:19px;gap:7px}
@@ -519,7 +538,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   @keyframes catalog-slide-in {from {transform:translateX(var(--catalog-start))}}
   @media (prefers-reduced-motion:reduce) {.stage .garden-catalog {animation:none}}
   .stage .garden-catalog .drawer-header {padding:8px 7px;border-bottom:1px solid #ad805080;background:#23180f78}
-  .garden-catalog .drawer-header h2 {font:800 16px/1.15 system-ui}
+  .garden-catalog .drawer-header h2 {font:800 16px/1.15 var(--garden-serif)}
   .garden-catalog .drawer-list {padding:3px 4px 6px;scrollbar-width:thin;overflow-x:hidden}
   .garden-catalog .catalog-feedback {margin:0;padding:5px 7px;color:#ffd6a4;font:700 11px/1.2 system-ui;flex:none}
   #gardenFertPicker .garden-fert-help {font:12px/1.25 system-ui}
@@ -532,7 +551,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   :is(#drawer,#gardenFertPicker) .catalog-art :is(img,.emo) {height:100%;width:100%;display:block;object-fit:contain}
   :is(#drawer,#gardenFertPicker) .catalog-art .emo {font-size:18px;display:grid;place-items:center}
   :is(#drawer,#gardenFertPicker) .item-info {grid-column:3;grid-row:1;align-self:center}
-  :is(#drawer,#gardenFertPicker) .item-info h4 {font:800 12px/1.15 system-ui;overflow-wrap:anywhere}
+  :is(#drawer,#gardenFertPicker) .item-info h4 {font:800 12px/1.15 var(--garden-serif);overflow-wrap:anywhere}
   .stage:has(.garden-catalog:not([hidden],.is-dragged-out)) .hint {visibility:hidden}
   :is(#drawer,#gardenFertPicker) .stock {margin-top:2px;font:700 10px/1.2 system-ui;overflow-wrap:anywhere}
   :is(#drawer,#gardenFertPicker) .catalog-handle {
@@ -543,8 +562,11 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   :is(#drawer,#gardenFertPicker) .catalog-handle:active {cursor:grabbing}
   .garden-catalog .item {cursor:pointer}
   /* A vertical swipe on a card is the browser's own scroll (with its fling); a sideways one carries the card onto the map. */
-  .garden-catalog .item:has(.catalog-handle:enabled) {cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+  .garden-catalog .item:has(.catalog-handle:enabled),#drawer[data-mode="build"] .item[data-select-kind]:not([data-catalog-locked]) {cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+  #drawer[data-mode="build"] .catalog-handle {pointer-events:none}
+  #drawer[data-mode="build"] .item:focus-visible {outline:2px solid #713a16;outline-offset:-2px}
   .garden-catalog .item.catalog-unaffordable {cursor:not-allowed}
+  #drawer[data-mode="build"] .item.catalog-unaffordable {cursor:pointer}
   .garden-catalog .item.catalog-unaffordable .catalog-art {opacity:.55}
   .garden-catalog .catalog-details-button {
     display:flex;width:fit-content;max-width:100%;min-height:32px;margin-inline-start:auto;padding:2px 5px;
@@ -600,7 +622,6 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   #gardenTourSkip {min-height:44px;padding:5px 13px;font:700 15px/1.12 Georgia,serif;border:0;color:#60330d;background:transparent;box-shadow:none;text-shadow:none;text-decoration:underline}
   #gardenPage:has(#gardenTour:not([hidden])[data-step="plant"]) #plantTab,
   #gardenPage:has(#gardenTour:not([hidden])[data-step="battle"]) #fight {filter:drop-shadow(0 0 9px #ffd769)}
-  @media (orientation:landscape) {.sheet .gb-window {border-radius:var(--gb-radius)}}
   #gardenPage[hidden], #bazaarPage[hidden] {display:none}
   #bazaarPage {
     height:var(--visible-h,100dvh);display:grid;grid-template-rows:auto minmax(0,1fr) auto;
@@ -648,18 +669,18 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   }
   #bazaarPage .bazaar-shelf h4 {font-size:15px;margin:12px 0 6px;color:#ffd88e}
   #bazaarPage .bazaar-shelf>p {color:#fff1d1;margin:4px 2px 8px}
-  #bazaarPage .bazaar-offer {
+  :is(#bazaarPage,.barracks-screen) .bazaar-offer {
     --bazaar-offer-art-width:clamp(55px,21vw,80px);
     display:grid;grid-template-columns:var(--bazaar-offer-art-width) minmax(0,1fr) clamp(77px,25vw,101px);
     align-items:center;gap:7px;min-height:96px;margin:0 0 6px;padding:5px;
   }
-  #bazaarPage .bazaar-offer,#sheet :is(.barracks-screen,.task-board-card) .bazaar-offer,#drawer[data-mode="plant"] .crop-card {
+  :is(#bazaarPage,.barracks-screen) .bazaar-offer,#sheet .task-board-card .garden-feed-entry,#drawer .item,#gardenFertPicker .item {
     border:2px solid #bf925d;border-radius:8px;
-    background:linear-gradient(#fff4da61,#fff1d14d),url('/assets/garden/garden-parchment-grain.webp') center / 150px auto #f4dbad;
+    background:#f4dbad url('/assets/garden/garden-parchment-grain.webp') center / cover no-repeat;
     color:#25180b;box-shadow:inset 0 0 0 1px #fff0c9,inset 0 0 6px #8d5b2561,0 2px 4px #2b110cb8;
   }
   #drawer[data-mode="plant"] .plant-catalog-card {
-    display:grid;grid-template-columns:clamp(35px,12vw,50px) minmax(0,1fr);
+    display:grid;grid-template-columns:clamp(34px,10vw,48px) minmax(0,1fr);
     align-items:center;gap:3px 5px;padding:4px;
   }
   #drawer[data-mode="plant"] .plant-catalog-card:not([data-catalog-locked]) {cursor:grab;touch-action:pan-y}
@@ -673,8 +694,15 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
     margin:0;color:#25180b;font:800 14px/1.12 Georgia,serif;overflow-wrap:anywhere;
   }
   #gardenFertPicker .catalog-cards {grid-template-columns:minmax(0,1fr)}
-  #gardenFertPicker .crop-card {background:var(--garden-building-card-bg)}
-  #gardenFertPicker .crop-card h4 {color:#fff2d4;font:800 14px/1.12 Georgia,serif}
+  #gardenFertPicker .crop-card h4 {font:800 14px/1.12 var(--garden-serif)}
+  :is(#drawer[data-mode="build"],#gardenFertPicker) .item-info :is(h4,.stock) {color:#472307}
+  :is(#drawer[data-mode="build"],#gardenFertPicker) .item.poor .stock {color:#77341e}
+  #drawer[data-mode="build"] .stock:empty,#catalogDetails .object-card-status:empty {display:none}
+  :is(#drawer[data-mode="build"],#gardenFertPicker) .item :is(.catalog-handle,.catalog-details-button) {
+    color:#63391c;font-family:var(--garden-serif);text-shadow:none;
+  }
+  :is(#drawer[data-mode="build"],#gardenFertPicker) .item button:focus-visible {outline:2px solid #713a16;outline-offset:-2px}
+  :is(#drawer[data-mode="build"],#gardenFertPicker) .item .catalog-details-button:active {background:#a36b3425}
   #gardenFertPicker .crop-card .catalog-card-main {
     grid-template-columns:24px clamp(32px,10vw,44px) minmax(0,1fr);gap:4px;
   }
@@ -685,18 +713,24 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   #gardenFertPicker .crop-card .catalog-art {
     height:44px;padding:0;background:none;filter:drop-shadow(0 2px 2px #3d281480);
   }
-  #gardenFertPicker .crop-card .catalog-handle,
-  #gardenFertPicker .crop-card .catalog-details-button {color:#ffe2a5;text-shadow:none}
-  #gardenFertPicker .crop-card button:focus-visible {outline:2px solid #ffdc92;outline-offset:-2px}
-  #gardenFertPicker .crop-card .stock {width:fit-content;font:700 11px/1.1 Georgia,serif}
-  #gardenFertPicker .crop-card.poor .stock {background:#77341e}
-  .plant-catalog-prices {grid-column:1 / -1;display:grid;gap:2px;font:700 11px/1.1 Georgia,serif}
-  .plant-catalog-prices>span {display:flex;align-items:center;justify-content:space-between;gap:4px}
-  .plant-catalog-prices b,#gardenFertPicker .crop-card .stock {
-    display:flex;align-items:center;gap:3px;padding:2px 4px;
-    color:#fff2d4;background:#432813;border:1px solid #b48447;border-radius:4px;white-space:nowrap;
+  #gardenFertPicker .crop-card .stock {width:fit-content;font:700 11px/1.1 var(--garden-serif)}
+  .catalog-prices {grid-column:1 / -1;margin:0 4px 1px;font:700 12px/1.15 var(--garden-serif)}
+  .catalog-price-row {display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:26px}
+  .plant-catalog-card .catalog-prices {margin-inline:2px;font-size:11px}
+  .catalog-price-row + .catalog-price-row,.catalog-price-row:only-child {border-top:1px solid #9e622c75}
+  .garden-inline-value {
+    display:inline-flex;flex:none;flex-direction:row-reverse;align-items:center;gap:5px;white-space:nowrap;
+    font:800 14px/1 var(--garden-serif);font-variant-numeric:lining-nums tabular-nums;
   }
-  #drawer[data-mode="plant"] .plant-catalog-prices img,.plant-catalog-prices img {display:block;width:12px;height:12px}
+  .garden-inline-value img {width:28px;height:28px;margin:-3px;object-fit:contain}
+  #catalogDetails .catalog-prices {margin-block:8px;font-size:15px}
+  #catalogDetails .garden-inline-value {font-size:17px}
+  .garden-price {
+    display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:26px;padding:2px 5px;
+    color:#482608;background:#ffedbf;border:1px solid #a77739;border-radius:6px;white-space:nowrap;
+    font:800 13px/1 var(--garden-serif);font-variant-numeric:lining-nums tabular-nums;
+  }
+  .garden-price img {display:block;width:26px;height:26px;margin:-3px;object-fit:contain}
   .plant-catalog-availability {grid-column:1 / -1;color:#77341e;font:700 11px/1.15 Georgia,serif}
   :is(#bazaarPage,.barracks-screen,.task-board-card) .bazaar-copy {min-width:0;line-height:1.12;overflow-wrap:break-word}
   :is(#bazaarPage,.barracks-screen,.task-board-card) .bazaar-copy b {display:block;font:800 clamp(15px,4.8vw,19px)/1 Georgia,serif}
@@ -708,17 +742,21 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
     color:inherit;text-align:left;text-shadow:none;
   }
   #bazaarPage .bazaar-fighter-link:focus-visible {outline:2px solid #754720;outline-offset:1px}
-  #bazaarPage :is(.bazaar-offer,.bazaar-fighter-link)>img {width:100%;height:72px;object-fit:contain;filter:none}
+  :is(#bazaarPage,.barracks-screen) :is(.bazaar-offer,.bazaar-fighter-link)>img {width:100%;height:72px;object-fit:contain;filter:none}
   #bazaarPage .bazaar-sack {position:relative;display:block;width:100%;aspect-ratio:1}
   #bazaarPage .bazaar-sack img {position:absolute;display:block;width:100%;height:100%;object-fit:contain}
   #bazaarPage .bazaar-sack img.face {left:22%;top:26%;width:55%;height:61%;filter:drop-shadow(0 2px 1px #3d2814aa)}
-  :is(#bazaarPage,.task-board-card) .bazaar-buy {display:grid;gap:4px;min-width:0}
-  :is(#bazaarPage,.task-board-card) .bazaar-price,.barracks-count {
+  :is(#bazaarPage,.barracks-screen,.task-board-card) .bazaar-buy {display:grid;gap:4px;min-width:0}
+  :is(#bazaarPage,.barracks-screen) .bazaar-offer .garden-inline-value {
+    justify-content:flex-start;padding:2px 4px 4px;border-bottom:1px solid #9e622c75;
+    color:#482608;font-size:clamp(16px,4.5vw,21px);
+  }
+  #bazaarPage .bazaar-price {
     display:flex;align-items:center;justify-content:center;gap:5px;padding:2px 4px;
     border:1px solid #b48447;border-radius:5px;background:linear-gradient(#291708,#432813);color:#fff2d4;
     font:800 17px/1 Georgia,serif;box-shadow:inset 0 0 0 1px #110803;
   }
-  :is(#bazaarPage,.task-board-card) .bazaar-price img {width:21px;height:21px;object-fit:contain}
+  #bazaarPage .bazaar-price img {width:21px;height:21px;object-fit:contain}
   :is(#bazaarPage,.task-board-card) .bazaar-buy-button {width:100%;min-width:0;min-height:44px;height:auto;padding:3px;font:800 clamp(12px,4vw,16px)/1 Georgia,serif}
   :is(#bazaarPage,.task-board-card) .bazaar-use {margin-top:3px;width:100%;min-height:34px;padding:2px;color:#421f0c;background:#e3c294;border-color:#9b6837;font:700 12px Georgia,serif}
   #bazaarPage .bazaar-locked {text-align:center;font-size:12px;color:#684427}
@@ -731,7 +769,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   #bazaarPage .bazaar-status {margin:0 0 5px;color:#fff0d2;font-size:13px}
   #bazaarPage .bazaar-status:empty {display:none}
   #bazaarPage .bazaar-trade {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
-  #bazaarPage .gb-back {width:auto;min-width:116px;min-height:44px;padding:4px 8px;font:800 13px Georgia,serif}
+  #bazaarPage .gb-back {width:auto;min-width:116px;min-height:44px;gap:5px;padding:4px 8px;font:800 13px var(--garden-serif)}
   #sheet:has(.barracks-screen) {padding:0}
   #sheet .barracks-screen {
     width:100%;height:100%;max-height:100%;border:0;border-radius:0;filter:none;
@@ -770,27 +808,22 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
     color:#ffeac5;box-shadow:inset 0 0 0 1px #f4c37954,0 2px 3px #210e07cc;
   }
   .barracks-roster {
-    display:grid;align-content:start;gap:6px;margin-block:0;padding-block:6px 10px;
+    display:grid;align-content:start;margin-block:0;padding-block:10px 12px;
     list-style:none;overflow:auto;overscroll-behavior:contain;
     scrollbar-width:thin;scrollbar-color:#9f7144 #372014;
   }
   #sheet .barracks-screen .barracks-fighter {
-    display:grid;grid-template-columns:clamp(52px,22vw,89px) minmax(0,1fr) minmax(42px,auto) 12px;
-    width:100%;min-height:99px;align-items:center;gap:6px;padding:5px 7px;
-    text-align:left;text-shadow:none;cursor:pointer;
+    width:100%;text-align:left;text-shadow:none;cursor:pointer;
   }
-  .barracks-fighter > img {display:block;width:100%;height:clamp(60px,22vw,85px);object-fit:contain}
-  #sheet .barracks-screen .bazaar-copy b {font-size:clamp(17px,6vw,24px)}
-  #sheet .barracks-screen .bazaar-copy small {font-size:clamp(12px,4vw,16px)}
-  .barracks-count {min-height:30px;font-variant-numeric:tabular-nums}
+  .barracks-fighter .garden-inline-value img {box-sizing:border-box;padding:5px}
   .garden-chevron {
     display:inline-block;width:12px;height:16px;background:currentColor;
     mask:url('/assets/ui/hud/chevron-forward.svg') center / contain no-repeat;
   }
-  .barracks-fighter .garden-chevron {color:#774421}
+  .barracks-fighter .garden-chevron {justify-self:end;margin-inline-end:4px;color:#774421}
   .barracks-footer {display:flex;justify-content:center;padding-block:8px max(12px,var(--sb,0px))}
   #sheet .barracks-footer button {display:inline-flex;align-items:center;gap:6px;min-width:148px;justify-content:center}
-  .barracks-footer .garden-chevron {transform:rotate(180deg)}
+  :is(.barracks-footer,.bazaar-footer) .garden-chevron {transform:rotate(180deg)}
   #sheet .barracks-screen button:focus-visible {outline:2px solid #fff0a6;outline-offset:-4px}
   #sheet .barracks-screen .barracks-fighter:focus-visible {outline-color:#63391c}
   @media (orientation:landscape) and (max-height:520px) {
@@ -818,17 +851,17 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
     #bazaarPage .bazaar-navigation {grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
     #bazaarPage .bazaar-header h1 {font-size:25px}
     #bazaarPage .bazaar-header h1 img {width:34px;height:34px}
-    #bazaarPage .bazaar-shelf {
+    #bazaarPage .bazaar-shelf,.barracks-roster {
       display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
       align-content:start;gap:8px;
     }
     #bazaarPage .bazaar-shelf > :not(.bazaar-offer) {grid-column:1 / -1}
-    #bazaarPage .bazaar-offer {
+    :is(#bazaarPage,.barracks-screen) .bazaar-offer {
       --bazaar-offer-art-width:clamp(56px,9vw,76px);
       grid-template-columns:var(--bazaar-offer-art-width) minmax(0,1fr) clamp(74px,12vw,100px);
       min-height:88px;margin:0;
     }
-    #bazaarPage :is(.bazaar-offer,.bazaar-fighter-link)>img {height:64px}
+    :is(#bazaarPage,.barracks-screen) :is(.bazaar-offer,.bazaar-fighter-link)>img {height:64px}
     :is(#bazaarPage,.barracks-screen) .bazaar-copy b {font-size:17px}
     :is(#bazaarPage,.barracks-screen) .bazaar-copy small {font-size:13px}
   }
@@ -952,7 +985,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   <footer class="bazaar-footer">
     <div class="bazaar-layout">
       <p class="bazaar-status" id="bazaarStatus" role="status"></p>
-      <button class="gb-back" type="button" data-do="backgarden">← Назад</button>
+      <button class="gb-back" type="button" data-do="backgarden"><span class="garden-chevron" aria-hidden="true"></span>Назад</button>
     </div>
   </footer>
 </main>

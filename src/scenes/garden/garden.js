@@ -3769,7 +3769,6 @@
     if (b) {
       if (withered(b)) return Object.assign(b, { crop: null, n: 0, wet: false, spent: true }), save(), say("Засохшее растение убрано. В лунку можно посадить новое — или нажмите на неё, чтобы убрать.");
       cardBed = b;
-      aboutKind = null;
       return open(bedCard);
     }
     const opens = o && KINDS[o.kind].opens;
@@ -3783,7 +3782,6 @@
     }
     if (o && KINDS[o.kind].tree) return tapTree(o);
     // A building's own window shows what it does on top (see show()).
-    aboutKind = o?.kind || null;
     if (opens === "shop") return toggleDrawer(true, "build");
     if (opens === "barracks") return open(barracksCard);
     if (opens === "bazaar") return goToBazaar();
@@ -4096,8 +4094,8 @@
     list.innerHTML = state.quests.map((q, i) => {
       let verb = "Собрать";
       if (q.what === "sow") verb = "Посадить";
-      let action = `<span class="bazaar-price" aria-label="Награда ${q.gold} золота">${goldTag(q.gold)}</span>`;
-      if (q.done) action += `<button class="buy bazaar-buy-button quest-claim" type="button" data-q="${i}">Забрать</button>`;
+      let action = priceTag(q.gold, `Награда ${q.gold} золота`);
+      if (q.done) action += `<button class="gb-primary garden-feed-action quest-claim" type="button" data-q="${i}">Забрать</button>`;
       const name = `${verb} ${CROPS[q.crop].name.toLowerCase()}`;
       return gardenFeedCard(faceImg(q.crop), `<b>${name}</b><small>${q.have}/${q.need}</small>`, action);
     }).join("");
@@ -4164,11 +4162,11 @@
     openedAt = performance.now();
     sheetPressedButton = null;
     const sheet = $("#sheet");
-    const scroller = sheet.querySelector(".object-card-scroll") || sheet.firstElementChild;
+    const scroller = sheet.querySelector(".lab-scroll") || sheet.querySelector(".object-card-scroll");
     if (panel !== fn && scroller) scroller.scrollTop = 0;
-    if (isBarracksPanel(fn) && !isBarracksPanel(panel)) {
-      barracksOpener = document.activeElement;
-      setBarracksBackgroundInert(true);
+    if (usesInertGarden(fn) && !usesInertGarden(panel)) {
+      fullScreenOpener = document.activeElement;
+      setGardenBackgroundInert(true);
     }
     panel = fn;
     sheet.hidden = false;
@@ -4181,24 +4179,21 @@
   }
   function close() {
     clearTimeout(bedStatusTimer);
-    const wasBarracks = isBarracksPanel(panel);
+    const hadInertGarden = usesInertGarden(panel);
     panel = null;
-    aboutKind = null;
     cardBed = null;
     $("#sheet").hidden = true;
-    if (wasBarracks) {
-      setBarracksBackgroundInert(false);
-      barracksOpener?.focus({ preventScroll: true });
-      barracksOpener = null;
+    if (hadInertGarden) {
+      setGardenBackgroundInert(false);
+      fullScreenOpener?.focus({ preventScroll: true });
+      fullScreenOpener = null;
     }
   }
   $("#sheet").addEventListener("click", (e) => {
     if (e.target === $("#sheet") && performance.now() - openedAt > 400) act("close");
   });
   const show_ = (card) => card();
-  // The building a window was opened from (by a tap on it): its description goes under the window's title.
-  let aboutKind = null,
-    infoObj = null;
+  let infoObj = null;
   let upMove = null; // the building whose upgrade found no room (its card offers to carry it)
   // Does it stand over a neighbour (footprints overlap, the path between left out) — an older save's upgrade.
   const crowded = (o) =>
@@ -4370,7 +4365,7 @@
       if (!TEST && KINDS[up].level > state.level) button = `<button class="gb-primary" disabled>Улучшить — с ${KINDS[up].level} уровня</button>`;
       else if (state.gold < cost) button = `<button class="gb-primary" disabled>Улучшить — не хватает золота: нужно ${cost}</button>`;
       else button = '<button class="gb-primary" data-do="upgrade" aria-describedby="gardenUpgradeCost">Улучшить</button>';
-      upgrade = `<p>Следующая ступень: <b>${KINDS[up].name}</b>${requirement}</p><p class="object-card-cost" id="gardenUpgradeCost">${goldTag(cost)} · стройка ${buildMin(up)} мин</p><div class="object-card-actions">${button}</div>`;
+      upgrade = `<p>Следующая ступень: <b>${KINDS[up].name}</b>${requirement}</p><p class="object-card-cost" id="gardenUpgradeCost">${priceTag(cost)} · стройка ${buildMin(up)} мин</p><div class="object-card-actions">${button}</div>`;
     } else if (!up && !build && UP_CHAINS.includes(chain)) {
       upgrade = `<p><small>Это высшая ступень цепочки «${chain}».</small></p>`;
     }
@@ -4429,19 +4424,14 @@
       }
   }
   function show(html, titleId, variant = "", decoration = "") {
-    if (!titleId && aboutKind && ABOUT[aboutKind] && panel !== infoCard && !KINDS[aboutKind].slots) html = html.replace("</h3>", `</h3><p>${ABOUT[aboutKind][0]}</p>`);
     const box = $("#sheet");
-    const previousScroller = box.querySelector(".object-card-scroll") || box.firstElementChild;
+    const previousScroller = box.querySelector(".lab-scroll") || box.querySelector(".object-card-scroll");
     const scrolled = previousScroller?.scrollTop || 0;
-    if (titleId) {
-      box.innerHTML = `<div class="card object-card ${variant}" role="dialog" aria-labelledby="${titleId}">
-        <button class="garden-key object-card-close" type="button" data-do="close" aria-label="Закрыть">
-          <img src="/assets/garden/garden-object-card-close.webp" alt=""></button>
-        ${decoration}<div class="object-card-scroll">${html}</div></div>`;
-    } else {
-      box.innerHTML = `<div class="card gb-window">${html}<footer class="foot gb-footer gb-sticky-footer"><button class="gb-back" type="button" data-do="close">← Назад</button></footer></div>`;
-    }
-    const scroller = box.querySelector(".object-card-scroll") || box.firstElementChild;
+    box.innerHTML = `<div class="object-card ${variant}" role="dialog" aria-labelledby="${titleId}">
+      <button class="garden-key object-card-close" type="button" data-do="close" aria-label="Закрыть">
+        <img src="/assets/garden/garden-object-card-close.webp" alt=""></button>
+      ${decoration}<div class="object-card-scroll">${html}</div></div>`;
+    const scroller = box.querySelector(".lab-scroll") || box.querySelector(".object-card-scroll");
     scroller.scrollTop = scrolled;
     box.querySelectorAll("[data-do]").forEach((button) => {
       button.onclick = (event) => {
@@ -4452,30 +4442,18 @@
       };
     });
   }
-  const goldTag = (n) => `<img src="/assets/garden/icon-gold.png" alt="">${n}`;
-  // The shop: beds and everything else that can be put on the ground.
-  function shopCard() {
-    const row = (kind) => {
-      const k = KINDS[kind];
-      return `<div class="row"><img class="face" src="/assets/garden/obj/${k.pic}.png" alt=""><div class="what"><b>${k.name}</b>${kind === "bed" ? "<small>Сажать — проведите семенем по пустой грядке.</small>" : ""}</div>
-        <button class="buy" data-do="buy" data-arg="${kind}" ${state.gold < k.price ? "disabled" : ""}>${goldTag(k.price)}</button></div>`;
-    };
-    show(
-      `<h3><img src="/assets/garden/icon-seed.png" alt="">Лавка</h3><p>Купите и поставьте куда хотите. Любой объект можно передвинуть: подержите на нём палец.</p>
-      <h4>Грядки</h4>${row("bed")}
-      <h4>Постройки</h4>${row("well")}
-      <h4>Лагерь</h4>${["palisade", "palisade-corner", "gate", "banner-stand", "banner", "spear-rack", "shield-rack"].map(row).join("")}
-      <h4>Декор</h4>${["crates-barrels", "hay-sacks", "rocks-big", "rocks-small", "rock-moss", "bush", "bush-berries", "bush-white", "bush-yellow", "fern", "fern2", "stump", "logs"].map(row).join("")}`,
-    );
-  }
+  const goldTag = (n) => `<img src="/assets/ui/hud/hud-coin.png" alt="">${n}`;
+  const priceTag = (n, label = `${n} золота`) => `<span class="garden-price" aria-label="${label}">${goldTag(n)}</span>`;
+  const inlineValue = (content, label) => `<strong class="garden-inline-value" aria-label="${label}">${content}</strong>`;
+  const inlinePrice = (amount) => inlineValue(goldTag(amount), `${amount} золота`);
   // The Сборный пункт (25.11.2026, no barn): the harvest comes here as fighters, one crop — one fighter. They wait
   // for battle, as many as there are; any of them can be sold here at the merchant's price.
   const fighterCost = () => 1;
-  let barracksOpener = null;
-  function isBarracksPanel(card) {
-    return card === barracksCard || card === barracksFighterCard;
+  let fullScreenOpener = null;
+  function usesInertGarden(card) {
+    return card === barracksCard || card === barracksFighterCard || card === labCard;
   }
-  function setBarracksBackgroundInert(inert) {
+  function setGardenBackgroundInert(inert) {
     $("#gardenPage > .stage").inert = inert;
     $("#gardenPage > .dock").inert = inert;
   }
@@ -4490,9 +4468,10 @@
       .map((id) => {
         const crop = CROPS[id];
         const count = state.barn[id] || 0;
+        const ready = inlineValue(`<img src="/assets/garden/garden-army-helmet.webp" alt="">${count}`, `Бойцов: ${count}`);
         return `<li><button class="bazaar-offer barracks-fighter" type="button" data-do="barracks-fighter" data-arg="${id}">
           ${faceImg(id)}<span class="bazaar-copy"><b>${crop.name}</b><small>${crop.words}</small></span>
-          <span class="barracks-count" aria-label="Бойцов: ${count}">${count}</span><span class="garden-chevron" aria-hidden="true"></span>
+          <span class="bazaar-buy">${ready}<span class="garden-chevron" aria-hidden="true"></span></span>
         </button></li>`;
       }).join("");
     show(`<header class="bazaar-layout barracks-header">
@@ -4514,9 +4493,7 @@
     const crop = CROPS[barracksFighter];
     const count = state.barn[barracksFighter] || 0;
     showObjectCard(crop.name, faceImg(barracksFighter), `В Сборном пункте: ${count}`,
-      `${fighterCardDetails(barracksFighter)}
-      <div class="object-card-actions"><button class="gb-back" type="button" data-do="barracks-back">В Сборный пункт</button></div>`,
-      "barracks-fighter-card");
+      fighterCardDetails(barracksFighter), "barracks-fighter-card");
   }
   function returnToBarracks() {
     open(barracksCard);
@@ -4578,7 +4555,7 @@
   function bazaarDeal(action, id, price, label, accessibleLabel, unavailable = false) {
     let disabled = "";
     if (unavailable) disabled = "disabled";
-    return `<div class="bazaar-buy"><span class="bazaar-price" aria-label="${price} золота">${goldTag(price)}</span>
+    return `<div class="bazaar-buy">${inlinePrice(price)}
       <button type="button" class="buy bazaar-buy-button" data-do="${action}" data-arg="${id}" aria-label="${accessibleLabel}" ${disabled}>${label}</button></div>`;
   }
   function bazaarBuy(action, id, price, name) {
@@ -4704,14 +4681,6 @@
     [5000, "Агроном"],
     [6500, "Мастер урожая"],
   ];
-  const B_TITLES = [
-    [0, "Новобранец"],
-    [300, "Боец"],
-    [1500, "Ветеран"],
-    [5000, "Полководец"],
-  ];
-  const titleOf = (list, n) => list.filter(([at]) => n >= at).pop()[1];
-  const nextOf = (list, n) => list.find(([at]) => at > n);
   const DAY = 86400000;
   {
     const gl = (state.glory ||= { total: 0, day: 0, today: 0, streak: 0, week: 0, crops: [] }),
@@ -4739,33 +4708,6 @@
   // Dwellings: the one the glory allows (1..5 by the titles from «Грядочник»), the one standing (0: a meadow).
   const homeAllowed = () => Math.min(5, G_TITLES.filter(([at]) => state.glory.total >= at).length - 1);
   const homeStanding = () => Math.max(0, ...state.objects.map((o) => KINDS[o.kind].dwelling || 0));
-  // The battle's glory is kept by the battle page (localStorage "glory-battle").
-  const battleGlory = () => {
-    try {
-      return +localStorage.getItem("glory-battle") || 0;
-    } catch {
-      return 0;
-    }
-  };
-  function gloryCard() {
-    const n = Math.floor(state.glory.total),
-      nx = nextOf(G_TITLES, n),
-      b = battleGlory(),
-      bt = titleOf(B_TITLES, b),
-      home = homeStanding(),
-      homeName = home ? Object.values(KINDS).find((k) => k.dwelling === home).name : "Луг",
-      homeEmoji = home ? Object.values(KINDS).find((k) => k.dwelling === home).emoji : "🌾";
-    show(
-      `<h3>🌾 Слава огородника</h3>
-      <p class="glory"><b>${n}</b> очков урожая · звание <b>${titleOf(G_TITLES, n)}</b>${nx ? ` · до «${nx[1]}» ещё ${nx[0] - n}` : ""}</p>
-      <p>Очки дают: сбор урожая (долгие культуры весят больше), новая за неделю культура +20, заказ +30, серия дней подряд — до ×1,15 (сейчас дней: ${state.glory.streak}). Сверх 300 в день засчитывается пятая часть. Декор очков не даёт.</p>
-      <p>Слава улучшает жилище: луг → палатка → шалаш → бревенчатый дом → каменный дом → замок. Новое жилище ставится из «Стройки», старое исчезает.${homeAllowed() > home ? ` <b>Доступно новое жилище!</b>` : ""}</p>
-      <h4>Карточка героя</h4>
-      <div class="hero-card"><div class="hc-home">${homeEmoji}</div><div><b>${homeName}</b><br>Огородник: ${titleOf(G_TITLES, n)} · ${n}<br>Боец: ${bt} · ${b} боевой славы<br><small>Облик воина: «${bt}» (боевая слава открывает облики целиком)</small></div></div>
-      <p class="soon">Таблицы лидеров по сезонам (4 недели) появятся, когда заработает сервер.</p>`,
-    );
-  }
-
   // ---------- The order board ----------
   // Up to five notices pinned to a wooden board: some fighters of the garden's crops for gold (80 a fighter and 50
   // more). A fulfilled one stays pinned, stamped «Выполнено», till a new notice comes in its place; a new one comes
@@ -4844,13 +4786,13 @@
       else if (!order.done) {
         let disabled = "disabled";
         if (canDo(order)) disabled = "";
-        actions = `<button class="buy bazaar-buy-button" data-do="order" data-arg="${index}" ${disabled}>Выполнить</button>
-          <button class="bazaar-use" data-do="declineorder" data-arg="${index}" aria-label="Отказаться от заказа">Отказаться</button>`;
+        actions = `<button class="gb-primary garden-feed-action" type="button" data-do="order" data-arg="${index}" ${disabled}>Выполнить</button>
+          <button class="garden-key garden-feed-secondary" type="button" data-do="declineorder" data-arg="${index}" aria-label="Отказаться от заказа">Отказаться</button>`;
       }
       const items = Object.entries(order.items);
       const art = items.map(([id]) => faceImg(id)).join("");
       const copy = items.map(([id, count]) => `<b>${CROPS[id].name} ×${count}</b><small>В Сборном пункте ${state.barn[id] || 0}</small>`).join("");
-      return gardenFeedCard(art, copy, `<span class="bazaar-price" aria-label="Награда ${order.gold} золота">${goldTag(order.gold)}</span>${actions}`);
+      return gardenFeedCard(art, copy, `${priceTag(order.gold, `Награда ${order.gold} золота`)}${actions}`);
     };
     const tasks = levelTasks();
     const list = tasks.map((task, index) => {
@@ -4863,8 +4805,8 @@
       let progressLabel = "";
       if (progress) progressLabel = `<span class="${progressStyle}">${progress}</span>`;
       let action = "";
-      if (!task.done && task.go) action = `<button class="buy bazaar-buy-button" data-do="${task.go}">На Базар</button>`;
-      else if (!task.done && task.kind) action = `<button class="buy bazaar-buy-button" data-do="where" data-arg="${task.kind}">${catalogWhereLabel(task.kind)}</button>`;
+      if (!task.done && task.go) action = `<button class="gb-primary garden-feed-action" type="button" data-do="${task.go}">На Базар</button>`;
+      else if (!task.done && task.kind) action = `<button class="gb-primary garden-feed-action" type="button" data-do="where" data-arg="${task.kind}">${catalogWhereLabel(task.kind)}</button>`;
       return gardenFeedCard(levelTaskArt(task, LEVEL_TASKS[state.level][index]), `<b>${task.text}</b>${progressLabel}`, action);
     }).join("");
     let unlock = `Для перехода на ${state.level + 1} уровень выполните эти задачи.`;
@@ -4928,38 +4870,51 @@
     }
   }
   function labCard() {
-    const L = state.lab,
-      // Trees are studied only once trees are open (TREE_LEVEL); the peach opens by itself then.
-      locked = [], // all 19 open by level now; new crops to study come later
-      mine = L.opened;
-    show(
-      `<h3>🧪 Лаборатория</h3><p>Изучите новую культуру — после этого её семена можно делать здесь. Новые культуры не сильнее старых, зато дают новые бонусы групп и тактики.</p>
-      <h4>Исследование</h4>${
-        L.research
-          ? `<div class="row">${faceImg(L.research.id)}<div class="what"><b>${CROPS[L.research.id].name}</b><small>изучается · осталось ${clock(L.research.until - state.time)}</small></div></div>`
-          : locked
-              .map(
-                (id) =>
-                  `<div class="row">${faceImg(id)}<div class="what"><b>${CROPS[id].emoji} ${CROPS[id].name}</b><small>${CROPS[id].words} · изучать ${clock(studyTime())}</small></div>${state.gold < studyCost() ? `<button class="buy" disabled>Нужно ${studyCost()}</button>` : `<button class="buy" data-do="study" data-arg="${id}">${goldTag(studyCost())}</button>`}</div>`,
-              )
-              .join("") || "<p>Все 19 культур открываются уровнями огорода. Новые культуры для изучения появятся здесь позже.</p>"
-      }${(() => {
-        const later = Object.keys(CROPS).filter((id) => !opened(id) && !locked.includes(id) && state.lab.research?.id !== id);
-        return later.length ? `<h4>Позже</h4>` + later.map((id) => `<div class="row" style="opacity:.6">${faceImg(id)}<div class="what"><b>🔒 ${CROPS[id].name}</b><small>${cropWay(id).text}</small></div></div>`).join("") : "";
-      })()}
-      <h4>Свои семена</h4>${
-        !mine.length
-          ? `<p class="soon">Пока нечего делать: сначала изучите культуру.</p>`
-          : L.make
-            ? `<div class="row">${faceImg(L.make.id)}<div class="what"><b>${CROPS[L.make.id].name}: ${L.make.n} семени</b><small>делается · осталось ${clock(L.make.until - state.time)}</small></div></div>`
-            : mine
-                .map(
-                  (id) =>
-                    `<div class="row">${faceImg(id)}<div class="what"><b>${CROPS[id].name}: ${MAKE_N} семени</b><small>${clock(MAKE_TIME)} · у вас ${state.seeds[id] || 0}</small></div><button class="buy" data-do="make" data-arg="${id}" ${state.gold < makeCost(id) ? "disabled" : ""}>${goldTag(makeCost(id))}</button></div>`,
-                )
-                .join("")
-      }`,
-    );
+    const L = state.lab;
+    let research = "<p>Все 19 культур открываются уровнями огорода. Новые культуры для изучения появятся здесь позже.</p>";
+    if (L.research) {
+      const { id, until } = L.research;
+      const row = gardenFeedCard(faceImg(id), `<b>${CROPS[id].name}</b><small>изучается · осталось ${clock(until - state.time)}</small>`, "");
+      research = `<ul class="garden-feed-list">${row}</ul>`;
+    }
+    const later = Object.keys(CROPS).filter((id) => !opened(id) && L.research?.id !== id);
+    let future = "";
+    if (later.length) {
+      const rows = later.map((id) => gardenFeedCard(faceImg(id),
+        `<b>${CROPS[id].name}</b><small>${cropWay(id).text}</small>`, "")).join("");
+      future = `<section><h3>Позже</h3><ul class="garden-feed-list">${rows}</ul></section>`;
+    }
+    let seeds = '<p>Пока нечего делать: сначала изучите культуру.</p>';
+    if (L.opened.length) {
+      let rows;
+      if (L.make) {
+        const { id, n, until } = L.make;
+        rows = gardenFeedCard(faceImg(id),
+          `<b>${CROPS[id].name}: ${n} семени</b><small>делается · осталось ${clock(until - state.time)}</small>`, "");
+      } else {
+        rows = L.opened.map((id) => {
+          const cost = makeCost(id);
+          let disabled = "";
+          if (state.gold < cost) disabled = "disabled";
+          return gardenFeedCard(faceImg(id),
+            `<b>${CROPS[id].name}: ${MAKE_N} семени</b><small>${clock(MAKE_TIME)} · у вас ${state.seeds[id] || 0}</small>`,
+            `${priceTag(cost)}<button class="gb-primary garden-feed-action" type="button" data-do="make" data-arg="${id}" ${disabled}>Сделать</button>`);
+        }).join("");
+      }
+      seeds = `<ul class="garden-feed-list">${rows}</ul>`;
+    }
+    show(`<header class="bazaar-layout barracks-header">
+      <div class="barracks-heading">${objectPicture(KINDS.laboratory.pic)}<h2 id="gardenObjectTitle" tabindex="-1">Лаборатория</h2></div>
+      </header>
+      <div class="bazaar-layout lab-scroll">
+        <p>Изучите новую культуру — после этого её семена можно делать здесь. Новые культуры не сильнее старых, зато дают новые бонусы групп и тактики.</p>
+        <section><h3>Исследование</h3>${research}</section>
+        <section><h3>Свои семена</h3>${seeds}</section>
+        ${future}
+      </div>
+      <footer class="bazaar-layout barracks-footer"><button class="barracks-wood-button" type="button" data-do="close">
+        <span class="garden-chevron" aria-hidden="true"></span>Назад
+      </button></footer>`, "gardenObjectTitle", "barracks-screen lab-screen");
   }
   let confirmSellf = false;
   let fertilizerPurchasedAt = -Infinity;
@@ -5052,7 +5007,6 @@
       barracksScroll = $(".barracks-roster").scrollTop;
       return open(barracksFighterCard);
     }
-    if (what === "barracks-back") return returnToBarracks();
     if (what === "tofight") return close(), $("#fight").click();
     if (what === "buyf") {
       const p = buyFighterPrice(arg);
@@ -5304,6 +5258,9 @@
     }
     return { newPlot, existingPlot, minimum };
   }
+  function catalogPriceRow(label, amount) {
+    return `<div class="catalog-price-row"><span>${label}</span>${inlinePrice(amount)}</div>`;
+  }
   function cropCard(id) {
     const crop = CROPS[id];
     const cropOpen = opened(id);
@@ -5311,7 +5268,7 @@
     const duration = catalogMinutes(crop.grow);
     let detail = `Рост ${duration} · урожай ${crop.yield} · с удобрением +${crop.boost}`;
     if (crop.tree) detail = `Плоды каждые ${duration} · 1–4 бойца за сбор · живёт ${catalogMinutes(crop.grow * 10)}`;
-    let status = `🪙 ${crop.seed}`;
+    let status = priceTag(crop.seed);
     if (have > 0) status = `У вас ${seedsWord(have, crop.tree)}`;
     const prices = cropCatalogPrices(id);
     let existingLabel = "На грядку";
@@ -5320,9 +5277,9 @@
       existingLabel = "В лунку";
       newLabel = "С лункой";
     }
-    const priceRows = `<div class="plant-catalog-prices">
-      <span>${existingLabel} <b>${goldTag(prices.existingPlot)}</b></span>
-      <span>${newLabel} <b>${goldTag(prices.newPlot)}</b></span>
+    const priceRows = `<div class="catalog-prices">
+      ${catalogPriceRow(existingLabel, prices.existingPlot)}
+      ${catalogPriceRow(newLabel, prices.newPlot)}
     </div>`;
     let availability = "";
     let panelAction = "";
@@ -5341,7 +5298,7 @@
     }
     if (!cropOpen || state.gold < prices.minimum) locked = "data-catalog-locked";
     const portrait = faceImg(id);
-    const details = `<p class="card-role">${crop.words}</p><p>${detail}</p>${cropBattleDetails(id)}`;
+    const details = `${fighterCardDetails(id)}<p>${detail}</p>`;
     return `<article class="item crop-card plant-catalog-card" tabindex="0" role="button" aria-haspopup="dialog"
       aria-label="${crop.name}: ${existingLabel.toLowerCase()} ${prices.existingPlot}, ${newLabel.toLowerCase()} ${prices.newPlot}" data-kind="crop:${id}" data-select-kind="crop:${id}" data-action-label="Посадить" ${locked}>
       <div class="catalog-art">${portrait}</div>
@@ -5350,7 +5307,7 @@
       <template>
         <div data-detail-art>${portrait}</div>
         <div data-detail-status>${status}</div>
-        <div data-detail-body>${priceRows}${details}${panelAction}</div>
+        <div data-detail-body>${details}${priceRows}${panelAction}</div>
       </template>
     </article>`;
   }
@@ -5371,14 +5328,18 @@
     if (building.unique) facts.push("Одна на огород");
     const next = nextStep(kind);
     if (next) facts.push(`Дальше можно улучшить до «${KINDS[next].name}»`);
-    let status;
+    let status = "";
+    let priceLabel = "Постройка";
+    let price;
     let style = "";
     let handle = "";
     let action = "";
+    let cardControl = 'tabindex="0" role="button" aria-haspopup="dialog"';
     if (source) {
-      const cost = upgradeCost(source, kind);
+      priceLabel = "Улучшение";
+      price = upgradeCost(source, kind);
       const ready = readyUpgradeSource(kind);
-      status = `Улучшите «${KINDS[source].name}» · 🪙 ${cost}`;
+      status = `Улучшите «${KINDS[source].name}»`;
       let disabled = "";
       if (!ready) {
         style = " poor";
@@ -5386,36 +5347,39 @@
       }
       action = `<div class="object-card-actions"><button class="gb-primary" type="button" data-upgrade-kind="${kind}" ${disabled}>К улучшению</button></div>`;
     } else {
-      const price = priceOf(kind);
+      price = priceOf(kind);
       const why = buildBlock(kind);
-      status = "Даром";
-      if (price) status = `🪙 ${price}`;
       const unaffordable = state.gold < price;
       if (why) {
         style = " poor";
         status = why;
       } else if (unaffordable) {
         style = " poor catalog-unaffordable";
-        status = `Не хватает золота · нужно ${price}`;
+        status = "Не хватает золота";
       }
-      handle = catalogButton(kind, "Построить", !!why || unaffordable);
+      cardControl += ` data-select-kind="${kind}" data-action-label="Построить"`;
+      if (why || unaffordable) cardControl += " data-catalog-locked";
+      else handle = '<span class="catalog-handle" aria-hidden="true">⠿</span>';
     }
     const details = `<p>${detail}</p><p>${facts.join(" · ")}</p>`;
-    return catalogCard(kind, building.name, picture, status, details, handle, action, style);
+    const prices = `<div class="catalog-prices">${catalogPriceRow(priceLabel, price)}</div>`;
+    return catalogCard(kind, building.name, picture, status, details, handle, action, style, { cardControl, prices });
   }
-  function catalogCard(kind, name, picture, status, details, handle, action, style) {
+  function catalogCard(kind, name, picture, status, details, handle, action, style, { cardControl = "", prices = "" } = {}) {
     let artClass = "catalog-art";
     if (kind.startsWith("crop:") || kind.startsWith("fertilizer:")) artClass += " crop-art";
-    return `<article class="item${style}" data-kind="${kind}">
+    let detailsButton = "";
+    if (!cardControl) detailsButton = `<button class="garden-key catalog-details-button" type="button" data-catalog-details aria-haspopup="dialog" aria-label="Подробнее: ${name}">Подробнее ›</button>`;
+    return `<article class="item${style}" data-kind="${kind}" ${cardControl}>
       <div class="catalog-card-main">
         ${handle}<div class="${artClass}">${picture}</div>
         <div class="item-info"><h4>${name}</h4><b class="stock">${status}</b></div>
       </div>
-      <button class="garden-key catalog-details-button" type="button" data-catalog-details aria-haspopup="dialog" aria-label="Подробнее: ${name}">Подробнее ›</button>
+      ${prices}${detailsButton}
       <template>
         <div data-detail-art>${picture}</div>
         <div data-detail-status>${status}</div>
-        <div data-detail-body>${details}${action}</div>
+        <div data-detail-body>${details}${prices}${action}</div>
       </template>
     </article>`;
   }
@@ -5505,7 +5469,7 @@
     return card.querySelector(".catalog-handle");
   }
   catalogList.addEventListener("keydown", (event) => {
-    if (!event.target.matches(".plant-catalog-card")) return;
+    if (!event.target.matches(".item[role=button]")) return;
     if (event.key !== "Enter" && event.key !== " ") return;
     event.preventDefault();
     if (!event.repeat) event.target.click();
@@ -5513,8 +5477,10 @@
   catalog.parentElement.addEventListener("click", (event) => {
     const card = event.target.closest(".garden-catalog .item");
     if (!card || (event.detail && performance.now() - catalogDragEndedAt < 150)) return;
+    const template = card.querySelector("template").content;
     const handle = catalogActionControl(card);
-    catalogDetailsAction.parentElement.hidden = !handle;
+    const alternative = template.querySelector("[data-towhere], [data-tolab]");
+    catalogDetailsAction.parentElement.hidden = !handle || Boolean(alternative);
     if (handle) {
       const { actionLabel, selectKind, fertilizer } = handle.dataset;
       catalogDetailsAction.disabled = handle.matches(":disabled,[data-catalog-locked]");
@@ -5526,7 +5492,6 @@
         else chooseFromCatalog(selectKind);
       };
     }
-    const template = card.querySelector("template").content;
     const opener = event.target.closest("button") || card.querySelector("[data-catalog-details]") || card;
     showDetails(card.querySelector("h4").textContent, template.querySelector("[data-detail-art]").innerHTML,
       template.querySelector("[data-detail-status]").innerHTML, template.querySelector("[data-detail-body]").innerHTML, opener);
@@ -5911,6 +5876,11 @@
     say(`Посажено: ${CROPS[crop].name.toLowerCase()}.`);
   }
   catalogDetails.addEventListener("click", (event) => {
+    if (event.target === catalogDetails) {
+      const { left, right, top, bottom } = catalogDetails.getBoundingClientRect();
+      if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) catalogDetails.close();
+      return;
+    }
     const upgrade = event.target.closest("[data-upgrade-kind]:enabled");
     if (upgrade) {
       const source = readyUpgradeSource(upgrade.dataset.upgradeKind);
@@ -5918,7 +5888,6 @@
       catalogDetails.close();
       toggleDrawer(false);
       infoObj = source;
-      aboutKind = source.kind;
       return open(infoCard);
     }
     const where = event.target.closest("[data-towhere]")?.dataset.towhere;
@@ -5929,7 +5898,6 @@
     if (event.target.closest("[data-tolab]")) {
       catalogDetails.close();
       toggleDrawer(false);
-      aboutKind = null;
       open(labCard);
     }
   });
@@ -6121,12 +6089,12 @@
       const count = state.items[kind] || 0;
       const picture = `<img src="/assets/garden/garden-item-${item.category}.webp" alt="">`;
       const details = `<p>${fertilizerEffect(item)}</p>`;
-      let status = `🪙 ${item.price}`;
+      let status = priceTag(item.price);
       let style = " crop-card";
       const affordable = canSpendFertilizer(kind);
       if (count > 0) status = `У вас ${count}`;
       else if (!affordable) {
-        status = `Нужно 🪙 ${item.price}`;
+        status = `Нужно ${priceTag(item.price)}`;
         style += " poor";
       }
       const handle = catalogButton(kind, `Применить: ${item.name}`, !affordable, "data-fertilizer");
@@ -6593,8 +6561,7 @@
       .map(([kind, output]) => `<li>${KINDS[kind].name} · +${output[selectedResource]}</li>`)
       .join("");
     showObjectCard(name, picture, `Есть: ${made} · Нужно: ${used}`,
-      `<p>${effect}</p><p>${shortage}</p><p><b>Источники</b></p><ul class="object-card-facts">${sources}</ul>
-      <div class="object-card-actions"><button type="button" class="gb-back" data-do="close">К ресурсам</button></div>`, "garden-resource-card");
+      `<p>${effect}</p><p>${shortage}</p><p><b>Источники</b></p><ul class="object-card-facts">${sources}</ul>`, "garden-resource-card");
   }
   function returnToGardenResources() {
     close();
@@ -6646,7 +6613,6 @@
   for (const sign of gardenSigns) {
     sign.onclick = () => {
       const kind = sign.dataset.landmark;
-      aboutKind = kind;
       if (kind === "armory") open(barracksCard);
       else if (kind === "order-board") open(ordersCard);
       else goToBazaar();
@@ -6858,14 +6824,12 @@
     const a = awaySummary,
       hours = a.away >= 60 ? `${Math.floor(a.away / 60)} ч ${Math.round(a.away % 60)} мин` : `${Math.round(a.away)} мин`,
       line = (n, text) => (n ? `<li>${text}</li>` : "");
-    open(() =>
-      show(
-        `<h3>Пока тебя не было…</h3><p>Прошло ${hours}.</p><ul class="away">${line(a.water, `Водонос полил грядок: ${a.water}`)}${line(a.pest, `Сторож прогнал вредителей: ${a.pest}`)}${line(
-          a.pestsLeft,
-          `На грядках вредители: ${a.pestsLeft} — прогоните (или поставьте чучело, курятник, будку, пруд)`,
-        )}${line(a.gold, `Зачислено золота: ${a.gold}`)}</ul>`,
-      ),
-    );
+    open(() => showObjectCard("Пока вас не было", '<img src="/assets/garden/icon-basket.png" alt="">', `Прошло ${hours}`,
+      `<ul class="object-card-facts">${line(a.water, `Водонос полил грядок: ${a.water}`)}${line(a.pest, `Сторож прогнал вредителей: ${a.pest}`)}${line(
+        a.pestsLeft,
+        `На грядках вредители: ${a.pestsLeft} — прогоните (или поставьте чучело, курятник, будку, пруд)`,
+      )}${line(a.gold, `Зачислено золота: ${a.gold}`)}</ul>
+      <div class="object-card-actions"><button class="gb-primary" type="button" data-do="close">Продолжить</button></div>`, "away-card"));
   }
   nextFrame(frame);
 })();
