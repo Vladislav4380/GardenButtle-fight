@@ -42,6 +42,7 @@
   // The starting crops are vegetables (Vlad, 26.11.2026: no tree for a newcomer — a tree is slow); the trees open from
   // TREE_LEVEL on (with the fruit nursery), the peach first, the others in the laboratory.
   const TREE_LEVEL = 2;
+  const TREE_YIELD = [1, 2, 3, 4, 4, 3, 2, 2, 1, 1];
   // Crops open by level (Vlad, 27.11.2026): ten vegetables from level 1, the rest — three vegetables and everything grown
   // in a pit (trees, bushes, vines) — from level 2; all 19 by level, no study. The laboratory is kept for crops to come.
   const CROP_L2 = ["zucchini", "parsley", "dill"];
@@ -3155,7 +3156,6 @@
     return true;
   }
   // ---------- Fruit trees ----------
-  const TREE_YIELD = [1, 2, 3, 4, 4, 3, 2, 2, 1, 1];
   function treeCrop(o) {
     return o.crop || KINDS[o.kind]?.tree;
   }
@@ -4006,14 +4006,20 @@
     state.gold += gold;
     state.freeBeds += beds;
     const gifts = [
-      { art: '<img src="/assets/ui/hud/hud-coin.png" alt="">', text: `+${gold} золота` },
-      { art: objectPicture("bed-dry-v3"), text: `+${beds} бесплатные грядки` },
+      { art: '<img src="/assets/garden/garden-reward-gold.png" alt="">', text: `+${gold} золота` },
+      { art: '<img src="/assets/garden/garden-reward-beds.png" alt="">', text: `+${beds} бесплатные грядки` },
     ];
     const crops = Object.keys(CROPS).filter((id) => opened(id) && !CROPS[id].tree);
     const [seed] = crops.sort((a, b) => (state.seeds[a] || 0) - (state.seeds[b] || 0));
     if (seed) {
       state.seeds[seed] = (state.seeds[seed] || 0) + seeds;
-      gifts.push({ art: '<img src="/assets/garden/bazaar-seed-sack.webp" alt="">', text: `+${seeds} семени (${CROPS[seed].name.toLowerCase()})` });
+      let seedArt = "bazaar-seed-sack.webp";
+      let seedLabel = `(${CROPS[seed].name.toLowerCase()})`;
+      if (seed === "beet") {
+        seedArt = "garden-reward-beet.png";
+        seedLabel = "свёклы";
+      }
+      gifts.push({ art: `<img class="level-up-seed-art" src="/assets/garden/${seedArt}" alt="">`, text: `+${seeds} семени ${seedLabel}` });
     }
     const unlocked = Object.values(KINDS).filter((kind) => kind.level === level);
     if (level >= 2) placeOrderBoard();
@@ -4031,13 +4037,12 @@
         if (kind.pic) art = objectPicture(kind.pic);
         return `<li>${art}<b>${kind.name}</b></li>`;
       }).join("");
+      let scrollFocus = "";
+      if (unlocked.length > 2) scrollFocus = ' tabindex="0"';
       buildings = `<section class="level-up-unlocks" aria-labelledby="levelUpUnlocks">
         <h4 id="levelUpUnlocks" class="level-up-section-title"><span>Открыто</span></h4>
-        <div class="level-up-carousel">
-          <ul id="levelUpBuildings" class="level-up-buildings" tabindex="0" aria-labelledby="levelUpUnlocks">${items}</ul>
-          <button class="garden-key level-up-scroll level-up-scroll-prev" type="button" aria-label="Прокрутить постройки влево" aria-controls="levelUpBuildings" hidden><span class="garden-chevron" aria-hidden="true"></span></button>
-          <button class="garden-key level-up-scroll level-up-scroll-next" type="button" aria-label="Прокрутить постройки вправо" aria-controls="levelUpBuildings" hidden><span class="garden-chevron" aria-hidden="true"></span></button>
-        </div></section>`;
+        <ul class="level-up-buildings" aria-labelledby="levelUpUnlocks"${scrollFocus}>${items}</ul>
+      </section>`;
     }
     const emblem = `<div class="level-up-emblem" aria-hidden="true"><img src="/assets/garden/garden-level-emblem.png" alt=""><b>${level}</b></div>`;
     show(`<h3 id="gardenObjectTitle" class="level-up-title" tabindex="-1">Уровень огорода ${level}</h3>
@@ -4047,20 +4052,6 @@
       </section>${buildings}
       <div class="object-card-actions level-up-actions"><button class="gb-primary" type="button" data-do="close">Продолжить</button></div>`,
     "gardenObjectTitle", "level-up-card", emblem);
-    const strip = $("#levelUpBuildings");
-    if (!strip || unlocked.length < 3) return;
-    const previous = $(".level-up-scroll-prev");
-    const next = $(".level-up-scroll-next");
-    const updateButtons = () => {
-      const overflow = strip.scrollWidth - strip.clientWidth;
-      previous.hidden = next.hidden = overflow <= 1;
-      previous.disabled = strip.scrollLeft <= 1;
-      next.disabled = strip.scrollLeft >= overflow - 1;
-    };
-    previous.onclick = () => strip.scrollBy({ left: -strip.clientWidth });
-    next.onclick = () => strip.scrollBy({ left: strip.clientWidth });
-    strip.addEventListener("scroll", updateButtons, { passive: true });
-    updateButtons();
   }
   // What a bed costs now: free while a level's gift lasts, else 500 and 100 more for each bed bought before.
   // TEST: the buildings cost nothing (to set out and look at); for real, each its one price.
@@ -4254,10 +4245,13 @@
     if (o.upgradingFrom) status = `До завершения действует ступень «${KINDS[o.upgradingFrom].name}».`;
     return `<p><em>Идёт стройка: ещё ${clock(o.buildUntil - state.time)}. ${status}</em></p>`;
   }
+  function objectCardHeader(titleId, title, picture, status) {
+    return `<header class="object-card-header"><div class="object-card-art">${picture}</div>
+      <div><h3 id="${titleId}" tabindex="-1">${title}</h3><p class="object-card-status">${status}</p></div></header>`;
+  }
   function showObjectCard(title, picture, status, body, variant = "") {
-    show(`<header class="object-card-header"><div class="object-card-art">${picture}</div>
-      <div><h3 id="gardenObjectTitle" tabindex="-1">${title}</h3><p class="object-card-status">${status}</p></div></header>
-      <div class="object-card-body">${body}</div>`, "gardenObjectTitle", variant);
+    show(objectCardHeader("gardenObjectTitle", title, picture, status) +
+      `<div class="object-card-body">${body}</div>`, "gardenObjectTitle", variant);
   }
   function objectPicture(name) {
     return `<img src="/assets/garden/obj/${name}.png?v=${ASSET_V}" alt="">`;
@@ -4520,7 +4514,7 @@
     const crop = CROPS[barracksFighter];
     const count = state.barn[barracksFighter] || 0;
     showObjectCard(crop.name, faceImg(barracksFighter), `В Сборном пункте: ${count}`,
-      `<p>${crop.words}</p>${cropBattleDetails(barracksFighter)}
+      `${fighterCardDetails(barracksFighter)}
       <div class="object-card-actions"><button class="gb-back" type="button" data-do="barracks-back">В Сборный пункт</button></div>`,
       "barracks-fighter-card");
   }
@@ -4590,9 +4584,14 @@
   function bazaarBuy(action, id, price, name) {
     return bazaarDeal(action, id, price, "Купить", `Купить: ${name}, ${price} золота`, state.gold < price);
   }
-  function bazaarOffer(art, name, description, action) {
-    return '<article class="bazaar-offer">' + art + '<div class="bazaar-copy"><b>' + name + '</b><small>' +
-      description + '</small></div>' + action + '</article>';
+  function bazaarOffer(art, name, description, action, fighter = "") {
+    const copy = `<span class="bazaar-copy"><b>${name}</b><small>${description}</small></span>`;
+    let product = art + copy;
+    if (fighter) {
+      product = `<button class="garden-key bazaar-fighter-link" type="button" data-do="bazaar-fighter" data-arg="${fighter}"
+        aria-label="Подробнее: ${CROPS[fighter].name}" aria-haspopup="dialog">${product}</button>`;
+    }
+    return `<article class="bazaar-offer">${product}${action}</article>`;
   }
   function bazaarSeedRow(id) {
     const crop = CROPS[id];
@@ -4618,7 +4617,7 @@
   function bazaarFighterRow(id) {
     const crop = CROPS[id];
     return bazaarOffer(faceImg(id), crop.name, crop.words + ' · в Сборном пункте ' + (state.barn[id] || 0),
-      bazaarBuy("buyf", id, buyFighterPrice(id), crop.name));
+      bazaarBuy("buyf", id, buyFighterPrice(id), crop.name), id);
   }
   function bazaarSellRow(id) {
     const crop = CROPS[id];
@@ -4628,7 +4627,7 @@
     if (owned >= 5) actions.push('<button class="buy bazaar-buy-button" data-do="sellb" data-arg="' + id + ':5:b">5 · +' + 5 * price + '</button>');
     if (owned > 1) actions.push('<button class="buy bazaar-buy-button" data-do="sellb" data-arg="' + id + ':all:b">Всех ' + owned + ' · +' + owned * price + '</button>');
     return bazaarOffer(faceImg(id), crop.name, 'В Сборном пункте ' + owned + ' · по ' + price + ' за бойца',
-      '<div class="bazaar-sell-actions">' + actions.join("") + '</div>');
+      '<div class="bazaar-sell-actions">' + actions.join("") + '</div>', id);
   }
   function bazaarListedFighter(listing, index) {
     const name = CROPS[listing.crop].name + " ×" + listing.n;
@@ -4638,7 +4637,7 @@
       status = "Купят примерно через " + clock(remaining);
     }
     return bazaarOffer(faceImg(listing.crop), name, "Цена за бойца · " + status,
-      bazaarDeal("unlist", index, listing.price, "Снять", "Снять заявку: " + name));
+      bazaarDeal("unlist", index, listing.price, "Снять", "Снять заявку: " + name), listing.crop);
   }
   function bazaarFighterToList(id) {
     const name = CROPS[id].name;
@@ -4647,7 +4646,7 @@
     const price = listPrice(id);
     const description = `В Сборном пункте ${have}<br>Скупщик даёт ${sellFighterPrice(id)} за бойца`;
     return bazaarOffer(faceImg(id), name, description,
-      bazaarDeal("list", id, price, "Выставить " + count, `Выставить: ${name} ×${count}, по ${price} золота за бойца`));
+      bazaarDeal("list", id, price, "Выставить " + count, `Выставить: ${name} ×${count}, по ${price} золота за бойца`), id);
   }
   function bazaarCard(tab) {
     if (tab && B_TABS.some(([id]) => id === tab) && tab !== bazaarTab) {
@@ -5332,8 +5331,9 @@
       const way = cropWay(id);
       status = way.text;
       availability = `<small class="plant-catalog-availability">${way.text}</small>`;
-      if (way.where) panelAction = `<button type="button" class="buyseed" data-towhere="${way.where}">${catalogWhereLabel(way.where)}</button>`;
-      if (way.lab) panelAction = '<button type="button" class="buyseed" data-tolab>В лабораторию</button>';
+      if (way.where) panelAction = `<button type="button" class="gb-primary" data-towhere="${way.where}">${catalogWhereLabel(way.where)}</button>`;
+      if (way.lab) panelAction = '<button type="button" class="gb-primary" data-tolab>В лабораторию</button>';
+      if (panelAction) panelAction = `<div class="object-card-actions">${panelAction}</div>`;
     } else if (state.gold < prices.minimum) {
       availability = '<small class="plant-catalog-availability">Не хватает золота</small>';
     } else if (state.gold < prices.newPlot) {
@@ -5348,9 +5348,9 @@
       <h4>${crop.name}</h4>
       ${priceRows}${availability}
       <template>
-        <div class="catalog-detail-art">${portrait}</div>
-        <b class="stock">${status}</b>
-        ${priceRows}${details}${panelAction}
+        <div data-detail-art>${portrait}</div>
+        <div data-detail-status>${status}</div>
+        <div data-detail-body>${priceRows}${details}${panelAction}</div>
       </template>
     </article>`;
   }
@@ -5384,7 +5384,7 @@
         style = " poor";
         disabled = "disabled";
       }
-      action = `<button class="buyseed" type="button" data-upgrade-kind="${kind}" ${disabled}>К улучшению</button>`;
+      action = `<div class="object-card-actions"><button class="gb-primary" type="button" data-upgrade-kind="${kind}" ${disabled}>К улучшению</button></div>`;
     } else {
       const price = priceOf(kind);
       const why = buildBlock(kind);
@@ -5413,9 +5413,9 @@
       </div>
       <button class="garden-key catalog-details-button" type="button" data-catalog-details aria-haspopup="dialog" aria-label="Подробнее: ${name}">Подробнее ›</button>
       <template>
-        <div class="catalog-detail-art">${picture}</div>
-        <b class="stock">${status}</b>
-        ${details}${action}
+        <div data-detail-art>${picture}</div>
+        <div data-detail-status>${status}</div>
+        <div data-detail-body>${details}${action}</div>
       </template>
     </article>`;
   }
@@ -5484,6 +5484,22 @@
     if (catalog.hidden) return;
     state.catalogPositions = { ...state.catalogPositions, [drawerMode]: readCatalogPosition() };
   }
+  function showDetails(title, picture, status, body, opener) {
+    $("#catalogDetailsHeader").innerHTML = objectCardHeader("catalogDetailsTitle", title, picture, status);
+    $("#catalogDetailsBody").innerHTML = body;
+    opener.focus({ preventScroll: true });
+    catalogDetails.showModal();
+    catalogDetails.querySelector(".object-card-scroll").scrollTop = 0;
+    $("#catalogDetailsTitle").focus({ preventScroll: true });
+  }
+  function fighterCardDetails(id) {
+    return `<p>${CROPS[id].words}</p>${cropBattleDetails(id)}`;
+  }
+  function showBazaarFighter(id, opener) {
+    const crop = CROPS[id];
+    catalogDetailsAction.parentElement.hidden = true;
+    showDetails(crop.name, faceImg(id), `В Сборном пункте: ${state.barn[id] || 0}`, fighterCardDetails(id), opener);
+  }
   function catalogActionControl(card) {
     if (card.matches("[data-select-kind]")) return card;
     return card.querySelector(".catalog-handle");
@@ -5497,10 +5513,8 @@
   catalog.parentElement.addEventListener("click", (event) => {
     const card = event.target.closest(".garden-catalog .item");
     if (!card || (event.detail && performance.now() - catalogDragEndedAt < 150)) return;
-    const title = $("#catalogDetailsTitle");
-    catalogDetails.classList.toggle("is-consumable", card.dataset.kind.startsWith("fertilizer:"));
     const handle = catalogActionControl(card);
-    catalogDetailsAction.hidden = !handle;
+    catalogDetailsAction.parentElement.hidden = !handle;
     if (handle) {
       const { actionLabel, selectKind, fertilizer } = handle.dataset;
       catalogDetailsAction.disabled = handle.matches(":disabled,[data-catalog-locked]");
@@ -5512,13 +5526,10 @@
         else chooseFromCatalog(selectKind);
       };
     }
-    title.textContent = card.querySelector("h4").textContent;
-    catalogDetails.querySelector(".catalog-detail-body").replaceChildren(card.querySelector("template").content.cloneNode(true));
+    const template = card.querySelector("template").content;
     const opener = event.target.closest("button") || card.querySelector("[data-catalog-details]") || card;
-    opener.focus({ preventScroll: true });
-    catalogDetails.showModal();
-    catalogDetails.scrollTop = 0;
-    title.focus({ preventScroll: true });
+    showDetails(card.querySelector("h4").textContent, template.querySelector("[data-detail-art]").innerHTML,
+      template.querySelector("[data-detail-status]").innerHTML, template.querySelector("[data-detail-body]").innerHTML, opener);
   });
   const gardenDock = $("#bottom");
   const catalogDropControls = gardenDock.querySelectorAll(".garden-key, .garden-fight, .garden-status-line");
@@ -6818,6 +6829,7 @@
       if (!button) return;
       const { do: action, arg } = button.dataset;
       if (action === "backgarden") return returnToGarden();
+      if (action === "bazaar-fighter") return showBazaarFighter(arg, button);
       act(action, arg);
       if (action === "btab") bazaarPage.querySelector('[data-do="btab"][aria-pressed="true"]')?.focus({ preventScroll: true });
     });

@@ -315,7 +315,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   .sheet .gb-window {border-radius:var(--gb-radius) var(--gb-radius) 0 0}
   .sheet .gb-footer {padding-bottom:max(10px,var(--sb,0px))}
   #sheet:has(.object-card) {align-items:center;padding-block:calc(var(--st,0px) + 12px) calc(var(--sb,0px) + 12px)}
-  #sheet .object-card {
+  :is(#sheet .object-card,#catalogDetails) {
     position:relative;display:flex;flex-direction:column;width:min(460px,calc(100% - 20px));max-height:100%;padding:0;
     color:#381b08;background:none;overflow:visible;border:1px solid transparent;
     border-image:url('/assets/garden/garden-object-card-frame.webp') 80 fill / 38px stretch;
@@ -325,7 +325,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
     min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
     scrollbar-color:#9b612b transparent;margin:14px 12px 13px;padding:10px clamp(8px,2.8vw,18px) 12px;
   }
-  #sheet .object-card-close {
+  :is(#sheet,#catalogDetails) .object-card-close {
     position:absolute;top:-3px;right:-1px;z-index:2;width:52px;height:52px;
     padding:0;border:0;background:none;box-shadow:none;border-radius:12px;
   }
@@ -355,12 +355,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   .object-card-facts {margin:0 0 8px;padding-inline-start:20px}
   .object-card-actions {display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:10px}
   .object-card-actions button {display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:6px 12px;font-weight:700}
-  #sheet .object-card .object-card-actions .gb-primary {
+  :is(#sheet .object-card,#catalogDetails) .object-card-actions .gb-primary {
     width:min(100%,350px);min-height:54px;padding:8px 16px;border:0;border-radius:12px;
     background:#35460c url('/assets/garden/garden-object-card-action.webp') center / 100% 100% no-repeat;
     color:#fff1c7;box-shadow:none;text-shadow:0 1px 2px #1a2305;font:800 clamp(16px,4vw,21px)/1.15 Georgia,serif;
   }
-  #sheet .object-card .object-card-actions .gb-primary:disabled {opacity:.55;cursor:not-allowed}
+  :is(#sheet .object-card,#catalogDetails) .object-card-actions .gb-primary:disabled {opacity:.55;cursor:not-allowed}
   #sheet .object-card-actions .gb-back {width:auto}
   .object-card-actions .bed-gather {touch-action:none}
   #sheet:has(.level-up-card) {
@@ -383,46 +383,52 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   }
   .level-up-title:focus {outline:none}
   .level-up-card .level-up-section-title {
-    display:flex;align-items:center;gap:6px;margin:0 0 5px;color:#522607;
+    display:flex;align-items:center;margin:0 0 5px;color:#522607;
     font:800 clamp(17px,5vw,23px)/1.05 Georgia,serif;text-transform:none;letter-spacing:normal;
   }
   .level-up-section-title::before,.level-up-section-title::after {content:"";flex:1;border-top:1px solid #a36b348c}
-  .level-up-section-title span {padding:4px 13px;border:1px solid #b17b46;border-radius:8px;background:#f1cc88}
+  .level-up-section-title span,.level-up-buildings b {
+    --level-plaque-shape:polygon(
+      6px 0,calc(100% - 6px) 0,calc(100% - 4px) 2px,calc(100% - 4px) 4px,100% 7px,
+      100% calc(100% - 7px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) calc(100% - 2px),
+      calc(100% - 6px) 100%,6px 100%,4px calc(100% - 2px),4px calc(100% - 4px),0 calc(100% - 7px),
+      0 7px,4px 4px,4px 2px
+    );
+    position:relative;isolation:isolate;
+    padding:4px 12px;color:#522607;background:#ad7440;text-align:center;
+    clip-path:var(--level-plaque-shape);
+  }
+  .level-up-section-title span {min-width:clamp(108px,34vw,142px)}
+  .level-up-section-title span::before,.level-up-buildings b::before {
+    content:"";position:absolute;inset:1px;z-index:-1;
+    background:linear-gradient(#f8d99d,#edbf74);clip-path:var(--level-plaque-shape);
+  }
   .level-up-rewards,.level-up-buildings {margin:0;padding:0;list-style:none}
   .level-up-rewards li {
-    display:grid;grid-template-columns:clamp(42px,16vw,73px) minmax(0,1fr);align-items:center;
+    display:grid;grid-template-columns:clamp(55px,20vw,88px) minmax(0,1fr);align-items:center;
     gap:9px;min-height:49px;padding:3px 3px;color:#472307;
-    font:800 clamp(15px,4.9vw,21px)/1.2 Georgia,serif;
+    font:800 clamp(14px,4.65vw,21px)/1.2 Georgia,serif;
   }
   .level-up-rewards li + li {border-top:1px solid #a36b344d}
-  .level-up-rewards img {width:100%;height:48px;object-fit:contain}
+  .level-up-rewards img {display:block;width:100%;height:clamp(40px,12vw,52px);object-fit:contain}
+  .level-up-rewards img.level-up-seed-art {height:clamp(44px,14vw,58px)}
   .level-up-unlocks {margin-top:11px}
-  .level-up-carousel {position:relative}
   .level-up-buildings {
-    display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 7px) / 2);gap:7px;
+    display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 4px) / 2);gap:4px;
     overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x proximity;
-    scrollbar-width:thin;scrollbar-color:#9b612b transparent;padding:3px 0 5px;
+    scrollbar-width:none;margin-inline:-8px;padding:3px 2px 5px;
   }
+  .level-up-buildings::-webkit-scrollbar {display:none}
   .level-up-buildings:focus-visible {outline:2px solid #713a16;outline-offset:-2px}
   .level-up-buildings li {
-    display:grid;grid-template-rows:clamp(74px,25vw,130px) 1fr;align-items:center;justify-items:center;
+    display:grid;grid-template-rows:clamp(132px,42vw,174px) 1fr;align-items:start;justify-items:center;
     min-width:0;scroll-snap-align:start;text-align:center;
   }
-  .level-up-buildings img {width:100%;height:100%;object-fit:contain;grid-row:1}
+  .level-up-buildings img {width:100%;height:100%;object-fit:contain;object-position:center bottom;grid-row:1}
   .level-up-buildings b {
-    grid-row:2;padding:4px 6px;border:1px solid #aa7744;border-radius:6px;background:#f8dda5;
-    color:#472307;font:800 clamp(13px,4.3vw,17px)/1.15 Georgia,serif;overflow-wrap:anywhere;
+    grid-row:2;max-width:calc(100% - 8px);padding:4px 10px;
+    font:800 clamp(13px,4.3vw,17px)/1.15 Georgia,serif;text-wrap:balance;overflow-wrap:anywhere;
   }
-  #sheet .level-up-scroll {
-    position:absolute;top:50%;transform:translateY(-50%);width:32px;min-height:36px;
-    padding:0;border:1px solid #c48a4e;border-radius:7px;color:#fff1c7;
-    background:#4a2a13 url('/assets/garden/garden-wood-grain.webp') center / 140px auto;
-    box-shadow:0 2px 4px #2c1409a0;
-  }
-  #sheet .level-up-scroll[hidden] {display:none}
-  .level-up-scroll-prev {left:0}
-  .level-up-scroll-prev .garden-chevron {transform:rotate(180deg)}
-  .level-up-scroll-next {right:0}
   .level-up-actions {margin-top:12px}
   @media (orientation:landscape) and (max-height:500px) {
     #sheet:has(.level-up-card) {padding-block:calc(var(--st,0px) + 29px) calc(var(--sb,0px) + 7px)}
@@ -430,8 +436,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
     .level-up-emblem {top:-44px;transform:translateX(-50%) scale(.64)}
     .level-up-card .level-up-title {margin-bottom:9px;font-size:23px}
     .level-up-rewards li {min-height:32px;font-size:15px}
-    .level-up-rewards img {height:30px}
-    .level-up-buildings li {grid-template-rows:57px 1fr}
+    .level-up-rewards img,.level-up-rewards img.level-up-seed-art {height:30px}
+    .level-up-buildings li {grid-template-rows:clamp(84px,27dvh,125px) 1fr}
     .level-up-actions {position:sticky;bottom:0;padding:4px 0;margin-top:6px;background:#f0d196}
     #sheet .level-up-card .level-up-actions button {min-height:40px}
   }
@@ -546,22 +552,15 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   }
   .garden-catalog .catalog-details-button:active {box-shadow:none;background:#f0c17b24}
   #catalogDetails {
-    width:min(420px,calc(100% - var(--sl,0px) - var(--sr,0px) - 24px));
-    max-height:calc(100% - var(--st,0px) - var(--sb,0px) - 24px);
-    padding:0;overflow:auto;overscroll-behavior:contain;color:#f4edde;
-    border:1px solid #ad8050;border-radius:12px;
-    background:linear-gradient(#26170d40,#26170db0),url('/assets/garden/garden-wood-grain.webp') center / 140px auto repeat #402717;
+    position:fixed;inset:0;margin:auto;
+    width:min(460px,calc(100% - 20px - var(--sl,0px) - var(--sr,0px)));
+    max-height:calc(100% - 24px - var(--st,0px) - var(--sb,0px));
   }
-  #catalogDetails.is-consumable {background:var(--garden-building-card-bg)}
-  #catalogDetails::backdrop {background:#130d09a6}
-  #catalogDetails h2 {margin:0;padding:12px 14px;border-bottom:1px solid #ad805080;font:800 19px/1.2 system-ui}
-  .catalog-detail-body {padding:10px 14px}
-  .catalog-detail-art {display:grid;place-items:center;height:clamp(64px,24dvh,160px);font:40px system-ui}
-  .catalog-detail-art img {width:100%;height:100%;min-height:0;object-fit:contain}
-  .catalog-detail-body .stock {color:#ffdb85}
-  .catalog-detail-body p {margin:8px 0;font:14px/1.4 system-ui}
-  #catalogDetailsAction {min-height:44px;padding:6px 14px;font:750 15px/1.2 system-ui}
-  #catalogDetailsAction:disabled {opacity:.55;cursor:not-allowed}
+  #catalogDetails:not([open]),#catalogDetails .object-card-actions[hidden] {display:none}
+  #catalogDetails::backdrop {background:#000a}
+  #catalogDetails .object-card-art:has(img[src^="/assets/garden/garden-item-"]) {
+    padding:5px;border:1px solid #ad8050;border-radius:8px;background:var(--garden-building-card-bg);
+  }
   @media (orientation:landscape) {
     .stage .garden-catalog {inset-block:max(24px,calc(var(--st,0px) + 7px)) calc(var(--sb,0px) + 114px);width:clamp(200px,34vw,420px)}
     :is(#drawer,#gardenFertPicker) .catalog-cards {grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -650,7 +649,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   #bazaarPage .bazaar-shelf h4 {font-size:15px;margin:12px 0 6px;color:#ffd88e}
   #bazaarPage .bazaar-shelf>p {color:#fff1d1;margin:4px 2px 8px}
   #bazaarPage .bazaar-offer {
-    display:grid;grid-template-columns:clamp(55px,21vw,80px) minmax(0,1fr) clamp(77px,25vw,101px);
+    --bazaar-offer-art-width:clamp(55px,21vw,80px);
+    display:grid;grid-template-columns:var(--bazaar-offer-art-width) minmax(0,1fr) clamp(77px,25vw,101px);
     align-items:center;gap:7px;min-height:96px;margin:0 0 6px;padding:5px;
   }
   #bazaarPage .bazaar-offer,#sheet :is(.barracks-screen,.task-board-card) .bazaar-offer,#drawer[data-mode="plant"] .crop-card {
@@ -702,7 +702,13 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   :is(#bazaarPage,.barracks-screen,.task-board-card) .bazaar-copy b {display:block;font:800 clamp(15px,4.8vw,19px)/1 Georgia,serif}
   :is(#bazaarPage,.barracks-screen,.task-board-card) .bazaar-copy small {display:block;margin-top:4px;color:#2b1b0a;font:700 clamp(11px,3.7vw,14px)/1.07 Georgia,serif}
   #bazaarPage .bazaar-stock {font-size:10px;color:#644221}
-  #bazaarPage .bazaar-offer>img {width:100%;height:72px;object-fit:contain}
+  #bazaarPage .bazaar-fighter-link {
+    grid-column:span 2;display:grid;grid-template-columns:var(--bazaar-offer-art-width) minmax(0,1fr);
+    gap:7px;min-width:0;padding:0;border:0;background:none;box-shadow:none;
+    color:inherit;text-align:left;text-shadow:none;
+  }
+  #bazaarPage .bazaar-fighter-link:focus-visible {outline:2px solid #754720;outline-offset:1px}
+  #bazaarPage :is(.bazaar-offer,.bazaar-fighter-link)>img {width:100%;height:72px;object-fit:contain;filter:none}
   #bazaarPage .bazaar-sack {position:relative;display:block;width:100%;aspect-ratio:1}
   #bazaarPage .bazaar-sack img {position:absolute;display:block;width:100%;height:100%;object-fit:contain}
   #bazaarPage .bazaar-sack img.face {left:22%;top:26%;width:55%;height:61%;filter:drop-shadow(0 2px 1px #3d2814aa)}
@@ -818,10 +824,11 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
     }
     #bazaarPage .bazaar-shelf > :not(.bazaar-offer) {grid-column:1 / -1}
     #bazaarPage .bazaar-offer {
-      grid-template-columns:clamp(56px,9vw,76px) minmax(0,1fr) clamp(74px,12vw,100px);
+      --bazaar-offer-art-width:clamp(56px,9vw,76px);
+      grid-template-columns:var(--bazaar-offer-art-width) minmax(0,1fr) clamp(74px,12vw,100px);
       min-height:88px;margin:0;
     }
-    #bazaarPage .bazaar-offer>img {height:64px}
+    #bazaarPage :is(.bazaar-offer,.bazaar-fighter-link)>img {height:64px}
     :is(#bazaarPage,.barracks-screen) .bazaar-copy b {font-size:17px}
     :is(#bazaarPage,.barracks-screen) .bazaar-copy small {font-size:13px}
   }
@@ -911,14 +918,6 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
     <div class="place" id="place" hidden></div>
   </footer>
   <section class="sheet" id="sheet" hidden></section>
-  <dialog id="catalogDetails" aria-labelledby="catalogDetailsTitle">
-    <h2 id="catalogDetailsTitle" tabindex="-1"></h2>
-    <div class="catalog-detail-body"></div>
-    <form class="gb-footer" method="dialog">
-      <button class="gb-back">Назад</button>
-      <button class="gb-primary" id="catalogDetailsAction" type="button" hidden></button>
-    </form>
-  </dialog>
   <aside id="gardenTour" aria-labelledby="gardenTourTitle" hidden>
     <button class="garden-key" id="gardenTourClose" type="button" aria-label="Закрыть подсказку"><img src="/assets/garden/garden-object-card-close.webp" alt=""></button>
     <div class="garden-tour-page">
@@ -957,6 +956,16 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
     </div>
   </footer>
 </main>
+<dialog id="catalogDetails" aria-labelledby="catalogDetailsTitle">
+  <form method="dialog">
+    <button class="garden-key object-card-close" type="submit" aria-label="Закрыть"><img src="/assets/garden/garden-object-card-close.webp" alt=""></button>
+  </form>
+  <div class="object-card-scroll">
+    <div id="catalogDetailsHeader"></div>
+    <div id="catalogDetailsBody" class="object-card-body"></div>
+    <div class="object-card-actions" hidden><button class="gb-primary" id="catalogDetailsAction" type="button"></button></div>
+  </div>
+</dialog>
 <script>
 /* Opened as a Telegram Mini App: take the whole screen and switch off the swipe down that closes the app. */
 (function () {
