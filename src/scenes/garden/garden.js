@@ -540,12 +540,15 @@
   const FERTS = {
     yield: { category: "yield", name: "Удобрение для урожая", emoji: "🧪", price: 20 },
     grow: { category: "grow", name: "Ускоритель роста", emoji: "⚡", price: 20, growthFactor: 2 },
+    build: { category: "grow", name: "Ускоритель стройки", emoji: "🔨", price: 20, buildFactor: 2, art: "/assets/garden/icon-build.png" },
   };
+  const fertilizerArt = (item) => item.art || `/assets/garden/garden-item-${item.category}.webp`;
   function growthFactorOf(bed) {
     if (bed.fast === true) return 2;
     return bed.fast;
   }
   function fertilizerEffect(item) {
+    if (item.buildFactor) return "Вдвое сокращает оставшееся время строительства или улучшения.";
     if (item.category === "grow") return `Ускорение роста ×${item.growthFactor}`;
     return "Увеличивает урожай грядки";
   }
@@ -554,9 +557,15 @@
     return !!item && (state.items[kind] > 0 || state.gold >= item.price);
   }
   function fertilize(b, kind) {
+    tick();
     if (!canSpendFertilizer(kind) || !canFert(b, kind)) return false;
     const item = FERTS[kind];
-    if (item.category === "yield") {
+    if (item.buildFactor) {
+      const start = b.buildFrom ?? b.buildUntil - buildMin(b.kind) * MINUTE;
+      b.buildFrom = state.time - (state.time - start) / item.buildFactor;
+      b.buildUntil = state.time + (b.buildUntil - state.time) / item.buildFactor;
+      b.buildBoosted = true;
+    } else if (item.category === "yield") {
       b.boost = CROPS[b.crop].boost;
     } else {
       const remaining = left(b);
@@ -569,7 +578,7 @@
       state.gold -= item.price;
       bump("buy");
     }
-    bump("fert");
+    if (!item.buildFactor) bump("fert");
     return true;
   }
   // Watering: a watered bed grows 1.25 times faster for the rest of its time (once a sowing): what is left shrinks.
@@ -1512,6 +1521,23 @@
     H = 0,
     dpr = 1;
   const cam = { x: 0, y: 0, zoom: 1 };
+  const gardenViewKey = SAVE_KEY + ".view";
+  let gardenViewRestored = false;
+  function readGardenView() {
+    try {
+      const view = JSON.parse(sessionStorage.getItem(gardenViewKey));
+      if (view && [view.x, view.y, view.zoom].every(Number.isFinite) && view.zoom > 0) {
+        return { x: view.x, y: view.y, zoom: view.zoom };
+      }
+    } catch {}
+    return null;
+  }
+  function rememberGardenView() {
+    if (inBazaar || !W || !H) return;
+    try {
+      sessionStorage.setItem(gardenViewKey, JSON.stringify(cam));
+    } catch {}
+  }
   function resize() {
     dpr = Math.min(2, devicePixelRatio || 1);
     W = canvas.clientWidth;
@@ -1519,11 +1545,14 @@
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
   }
-  function fit() {
+  function fit(view = null) {
     resize();
     // Loaded with no size yet (a hidden frame): fitted once it has one, else the view would be lost (zoom 0).
-    if (!W || !H) return addEventListener("resize", fit, { once: true });
-    if (W <= 600 && H > W) {
+    if (!W || !H) return addEventListener("resize", () => fit(view), { once: true });
+    gardenViewRestored = Boolean(view);
+    if (view) {
+      Object.assign(cam, view);
+    } else if (W <= 600 && H > W) {
       // In portrait, frame the starting beds and the forest edge at phone scale.
       cam.zoom = W / 760;
       cam.x = -2010 + W / 2 / cam.zoom;
@@ -3413,8 +3442,9 @@
       return Math.hypot(sx - x, sy - y) < r;
     });
   }
-  // Can this fertilizer go on this bed (a growing one, not yet given the same)?
+  // Each item can be applied once per crop or construction stage.
   function canFert(bed, kind) {
+    if (FERTS[kind]?.buildFactor) return Boolean(bed && building(bed) && !bed.buildBoosted);
     if (!bed?.crop || ripe(bed) || withered(bed)) return false;
     if (FERTS[kind].category === "yield") return !bed.boost;
     return !bed.fast;
@@ -3719,8 +3749,8 @@
       return;
     }
     if (selectedFertilizer) {
-      const bed = fertilizerBed(sx, sy);
-      if (applyGardenFertilizer(bed, selectedFertilizer)) selectFertilizer(null);
+      const target = fertilizerTarget(selectedFertilizer, sx, sy);
+      if (applyGardenFertilizer(target, selectedFertilizer)) selectFertilizer(null);
       else cancelFertilizerSelection();
       return;
     }
@@ -4480,6 +4510,7 @@
   let bazaarTab = "seed";
   let bazaarGameTab = "seed";
   function goToBazaar(tab = "seed") {
+    rememberGardenView();
     save();
     const query = new URLSearchParams({ tab });
     window.top.location.assign("/bazaar?" + query);
@@ -4553,7 +4584,7 @@
     const count = state.items[kind] || 0;
     let apply = "";
     if (count > 0) apply = '<button type="button" class="bazaar-use" data-do="usefert" data-arg="' + kind + '">Применить</button>';
-    const art = '<img class="bazaar-product-art" src="/assets/garden/garden-item-' + item.category + '.webp" alt="">';
+    const art = `<img class="bazaar-product-art" src="${fertilizerArt(item)}" alt="">`;
     return bazaarOffer(art, item.name, fertilizerEffect(item) + ' · у вас ' + count, bazaarQuantityOffer("fert", kind, apply));
   }
   function bazaarFighterRow(id) {
@@ -5043,6 +5074,7 @@
       o.buildUntil = state.time + buildMin(up) * MINUTE;
       o.buildFrom = state.time;
       o.upgradingFrom = was;
+      o.buildBoosted = false;
       save();
       say(`Стройка: ${KINDS[was].name.toLowerCase()} → ${KINDS[up].name.toLowerCase()}.`);
       return show_(infoCard);
@@ -5705,7 +5737,7 @@
     clearCatalogDrag();
     if (!point) return;
     if (fertilizer) {
-      if (applyGardenFertilizer(fertilizerBed(point.x, point.y), fertilizer)) closeFertilizerPicker(true);
+      if (applyGardenFertilizer(fertilizerTarget(fertilizer, point.x, point.y), fertilizer)) closeFertilizerPicker(true);
       return;
     }
     ghost = preview;
@@ -6009,7 +6041,7 @@
       state.objects.splice(state.objects.indexOf(old), 1);
       if (!fits(ghost, ghost.x, ghost.y)) return state.objects.push(old), say("Здесь тесно: вокруг нужен проход.");
       state.gold -= cost;
-      Object.assign(old, { upgradingFrom: old.kind, kind: ghost.kind, x: ghost.x, y: ghost.y, buildFrom: state.time, buildUntil: state.time + buildMin(ghost.kind) * MINUTE });
+      Object.assign(old, { upgradingFrom: old.kind, kind: ghost.kind, x: ghost.x, y: ghost.y, buildFrom: state.time, buildUntil: state.time + buildMin(ghost.kind) * MINUTE, buildBoosted: false });
       state.objects.push(old);
       upMove = null;
       save();
@@ -6074,6 +6106,7 @@
   const fertilizerTokenArt = $("#gardenFertTokenArt");
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const noFertilizerTarget = "Нет подходящих грядок. Нажмите на иконку предмета, чтобы убрать её.";
+  const noBuildBoostTarget = "Нет строек или улучшений, которые можно ускорить.";
   let fertilizerTargetHint = false;
 
   function selectFertilizer(kind) {
@@ -6083,7 +6116,7 @@
     fertilizerToken.hidden = !kind;
     if (kind) {
       const item = FERTS[kind];
-      fertilizerTokenArt.src = `/assets/garden/garden-item-${item.category}.webp`;
+      fertilizerTokenArt.src = fertilizerArt(item);
       updateFertilizerPreview();
     }
     for (const tab of fertilizerTabs) tab.classList.toggle("is-selected", FERTS[kind]?.category === tab.dataset.category);
@@ -6105,11 +6138,14 @@
     setResourcesOpen();
     fertilizerOpener = tab;
     $("#gardenFertTitle").textContent = tab.title;
+    let help = "Перетащите карточку на растущую грядку.";
+    if (tab.dataset.category === "grow") help = "Перетащите ускоритель на растущую грядку или стройку.";
+    $(".garden-fert-help").textContent = help;
     const cards = [];
     for (const [kind, item] of Object.entries(FERTS)) {
       if (item.category !== tab.dataset.category) continue;
       const count = state.items[kind] || 0;
-      const picture = `<img src="/assets/garden/garden-item-${item.category}.webp" alt="">`;
+      const picture = `<img src="${fertilizerArt(item)}" alt="">`;
       const details = `<p>${fertilizerEffect(item)}</p>`;
       let status = "";
       let prices = "";
@@ -6137,13 +6173,13 @@
   fertilizerList.addEventListener("lostpointercapture", cancelCatalogPointer);
   function drawCatalogFertilizerPreview(kind, event, point) {
     if (fertilizerToken.hidden) {
-      fertilizerTokenArt.src = `/assets/garden/garden-item-${FERTS[kind].category}.webp`;
+      fertilizerTokenArt.src = fertilizerArt(FERTS[kind]);
       fertilizerToken.classList.add("is-dragging");
       fertilizerToken.hidden = false;
     }
     fertilizerToken.style.left = event.clientX + "px";
     fertilizerToken.style.top = event.clientY + "px";
-    fertilizerToken.classList.toggle("is-valid", !!point && canSpendFertilizer(kind) && canFert(fertilizerBed(point.x, point.y), kind));
+    fertilizerToken.classList.toggle("is-valid", !!point && canSpendFertilizer(kind) && canFert(fertilizerTarget(kind, point.x, point.y), kind));
   }
   function clearCatalogFertilizerPreview() {
     fertilizerToken.hidden = true;
@@ -6194,9 +6230,10 @@
     showFertilizerTargetHint(kind);
   }
   function showFertilizerTargetHint(kind) {
-    fertilizerTargetHint = !beds().some((bed) => canFert(bed, kind));
+    fertilizerTargetHint = !state.objects.some((target) => canFert(target, kind));
   }
-  function fertilizerBed(x, y) {
+  function fertilizerTarget(kind, x, y) {
+    if (FERTS[kind]?.buildFactor) return objectAt(x, y);
     const bed = bedUnder(x, y) || badgeUnder(x, y);
     if (bed) return bed;
     const object = objectAt(x, y);
@@ -6206,7 +6243,7 @@
   function fertilizerDropTarget(clientX, clientY) {
     if (document.elementFromPoint(clientX, clientY) !== canvas) return null;
     const { x, y } = local({ clientX, clientY });
-    return fertilizerBed(x, y);
+    return fertilizerTarget(selectedFertilizer, x, y);
   }
   function updateFertilizerPreview() {
     const position = fertilizerDrag;
@@ -6264,15 +6301,23 @@
     else stopFertilizerDrag();
   });
   function applyGardenFertilizer(bed, kind) {
-    if (bed?.crop && ripe(bed)) {
+    const item = FERTS[kind];
+    if (item.buildFactor) {
+      if (!bed || !building(bed)) {
+        say("Ускоритель можно применить к строящейся или улучшаемой постройке.");
+        return false;
+      }
+      if (bed.buildBoosted) {
+        say("Этот этап стройки уже ускорен.");
+        return false;
+      }
+    } else if (bed?.crop && ripe(bed)) {
       say("Эта грядка уже созрела. Выберите растущую.");
       return false;
-    }
-    if (!bed?.crop || withered(bed)) {
+    } else if (!bed?.crop || withered(bed)) {
       say("Расходник можно применить только к растущей грядке.");
       return false;
-    }
-    if (!canFert(bed, kind)) {
+    } else if (!canFert(bed, kind)) {
       say("На этой грядке уже применён предмет этого типа.");
       return false;
     }
@@ -6280,11 +6325,11 @@
       say("Не хватает золота.");
       return false;
     }
-    const item = FERTS[kind];
     window.Telegram?.WebApp?.HapticFeedback?.impactOccurred?.("medium");
     floaters.push({ b: bed, text: item.emoji, t0: performance.now() });
     save();
-    if (item.category === "yield") say(`Удобрено: урожай +${bed.boost}.`);
+    if (item.buildFactor) say("Оставшееся время стройки сокращено вдвое.");
+    else if (item.category === "yield") say(`Удобрено: урожай +${bed.boost}.`);
     else say(`Ускорение роста ×${item.growthFactor}.`);
     return true;
   }
@@ -6463,7 +6508,7 @@
     gardenTourTitle.textContent = title;
     gardenTourText.textContent = text;
     $("#gardenTourArt").src = art;
-    if (target.object) {
+    if (target.object && !gardenViewRestored) {
       const anchor = tutorialAnchor();
       if (anchor.x < SAFE.l + 80 || anchor.x > W - SAFE.r - 80 || anchor.top < SAFE.t + 150 || anchor.bottom > H - SAFE.b - 30) {
         const { x, y } = target.object;
@@ -6548,7 +6593,10 @@
       if (issue) return issue;
     }
     if (performance.now() < sayUntil) return sayText;
-    if (fertilizerTargetHint) return noFertilizerTarget;
+    if (fertilizerTargetHint) {
+      if (FERTS[selectedFertilizer]?.buildFactor) return noBuildBoostTarget;
+      return noFertilizerTarget;
+    }
     if (ghost?.catalog) {
       if (!$("#placementChecks").hidden) {
         if (!catalogPlacementInView()) return "Коснитесь карты, чтобы выбрать новое место.";
@@ -6805,6 +6853,7 @@
   document.addEventListener("contextmenu", (e) => e.preventDefault());
   document.addEventListener("selectstart", (e) => e.preventDefault());
   addEventListener("pagehide", () => {
+    rememberGardenView();
     rememberCatalogPosition();
     save();
   });
@@ -6816,6 +6865,7 @@
   // In Telegram on Android the page is often only hidden, never unloaded: save then too.
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) return;
+    rememberGardenView();
     rememberCatalogPosition();
     save();
   });
@@ -6855,7 +6905,7 @@
   const rowSpaced = spaceGardenLandmarks();
   if (boardPlaced || marketPlaced || rowSpaced || migratedGnomeBag || awaySummary?.gold) save();
   tick();
-  fit();
+  fit(readGardenView());
   clampCam();
   function awayCard() {
     const a = awaySummary;
