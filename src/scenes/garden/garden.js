@@ -76,7 +76,7 @@
     armory: { name: "Сборный пункт", pic: "gathering-post", sc: 1.178, foot: [150, 130], price: 200, unique: true, fixed: true, opens: "barracks" },
     // The barn: what was grown (the harvest), by crop.
     barn: { name: "Амбар", pic: "barn", size: [290, 290], foot: [125, 95], price: 200, unique: true, fixed: true, opens: "barn" },
-    "market-tent": { name: "Базар", pic: "bazaar-stall", sc: 1.095, foot: [140, 110], price: 150, unique: true, fixed: true, opens: "bazaar" },
+    "market-tent": { name: "Рынок", pic: "bazaar-stall", sc: 1.095, foot: [140, 110], price: 150, unique: true, fixed: true, opens: "bazaar" },
     well: { name: "Колодец", pic: "well", pour: 450, foot: [80, 70], price: 100, fixed: true, level: 1 },
     // Studies new crops (their seeds then come to the bazaar); from garden level 3. The study itself is still to come.
     // The seed lab (sheet 10, third try 25.11.2026: a building with a glass dome and flasks): step 1 of 3 — breeding station and genetic lab follow.
@@ -172,7 +172,7 @@
     // A pit for a tree (Vlad, 26.11.2026): bought and placed like a bed, one price; set out it is a bed marked `pit`:
     // saplings only (beds take seeds only). Its pictures: pit-empty/dry/watered/fertilized (26.11.2026).
     pit: { name: "Лунка под дерево", pic: "pit-empty", sc: BED_K, foot: [200, 235], price: 50, fixed: true },
-    "order-board": { name: "Доска задач", pic: "order-board", foot: [70, 30], price: 0, unique: true, fixed: true, opens: "orders" },
+    "order-board": { name: "Доска задач", pic: "order-board", foot: [70, 30], price: 0, unique: true, fixed: true, opens: "level-tasks" },
     // The gardener's dwelling, better with the gardener's glory: one on the plot, a new one replaces the old.
     "home-1": { name: "Палатка", emoji: "⛺", box: "#8a6d3b", foot: [90, 60], price: 0, dwelling: 1, size: [190, 160] },
     "home-2": { name: "Шалаш", emoji: "🛖", box: "#6f5a2e", foot: [100, 70], price: 0, dwelling: 2, size: [210, 180] },
@@ -197,7 +197,7 @@
     "biogas": ["Из ботвы получается газ: больше всего энергии для огорода.", true, "Энергия", 0, 0],
     "armory": ["Собранный урожай сразу становится бойцами и ждёт здесь. Отсюда бойцы идут в бой, лишних можно продать.", true, null, 0, 0],
     "market-tent": ["Здесь покупают семена, удобрения и готовых бойцов. Скупщик берёт лишних бойцов за золото.", true, null, 0, 0],
-    "order-board": ["Задачи уровня (без них не перейти на следующий) и заказы жителей: отдайте бойцов — получите золото и опыт.", true, null, 0, 0],
+    "order-board": ["Здесь собраны задачи для перехода на следующий уровень огорода.", true, null, 0, 0],
     "well": ["Даёт воду всему огороду: засеянные грядки поливаются сами, пока воды хватает на всех.", true, "Вода", 1, 4],
     "well-pump": ["Насос даёт больше воды. Нужна энергия.", true, "Вода", 2, 4],
     "water-tower": ["Башня с запасом воды: её хватает на большой огород. Нужна энергия.", true, "Вода", 3, 4],
@@ -223,7 +223,7 @@
     "dog-kennel": ["Собака обходит огород и выкапывает кротов из грядок.", true, "Защита от кротов", 1, 3],
     "kennel-yard": ["Больше собак: кротов выкапывают быстрее.", true, "Защита от кротов", 2, 3],
     "dog-training": ["Обученные собаки: кроты в огороде почти не задерживаются.", true, "Защита от кротов", 3, 3],
-    "laboratory": ["Изучает новые культуры: их семена потом появляются на Базаре.", true, "Семена", 1, 3],
+    "laboratory": ["Изучает новые культуры: их семена потом появляются на рынке.", true, "Семена", 1, 3],
     "breeding-station": ["Выводит удачные сорта: на грядках рядом чаще мутация — лишний боец.", true, "Семена", 2, 3],
     "genetic-lab": ["Мутации на всех грядках огорода случаются чаще всего. Нужна энергия.", true, "Семена", 3, 3],
     "fruit-nursery": ["Открывает деревья для посадки: персик, вишню, банан, орех. Здесь сами собой подрастают их саженцы.", true, "Плодовые", 1, 3],
@@ -389,7 +389,7 @@
     ])
       objects.push({ kind, x, y, flip: !!flip });
     // The keeper's chest: a seed of each of the six starting vegetables.
-    return { scale: 10, gold: START_GOLD, freeBeds: 6, bedsBought: 0, seeds: Object.fromEntries(ids.map((id) => [id, 1])), barn: {}, objects, time: 0, real: Date.now(), speed: 1, xp: 0, level: 1, quests: [], tut: 1, newbie: true, pepperGiven: true };
+    return { scale: 10, gold: START_GOLD, freeBeds: 6, bedsBought: 0, seeds: Object.fromEntries(ids.map((id) => [id, 1])), barn: {}, objects, time: 0, real: Date.now(), speed: 1, xp: 0, level: 1, tut: 1, newbie: true, pepperGiven: true };
   }
   let state;
   let rawSave;
@@ -438,7 +438,6 @@
   if (!Number.isFinite(state.speed) || state.speed <= 0) state.speed = 1;
   state.xp ??= 0;
   state.level ??= 1;
-  state.quests ??= [];
   // A save from an older version may name kinds of objects or crops that are no more, or lack new crops: those
   // objects are dropped, such beds are emptied, the barn gets the new crops, such tasks are let go. Without this one
   // unknown name would stop the game on its first frame.
@@ -491,7 +490,7 @@
       for (const id of Object.keys(CROPS)) state.seeds[id] = Math.max(state.seeds[id] || 0, 99);
       state.gold = Math.max(state.gold, 1000000);
     }
-    state.orders ||= [];
+    state.pests ||= [];
     state.harvestedTrees ||= {};
     for (const id of Object.keys(CROPS)) {
       if (CROPS[id].tree && (state.barn[id] > 0 || state.objects.some((o) => o.crop === id && o.n > 0))) {
@@ -500,12 +499,10 @@
     }
     // Gnomes come with the buildings now (26.11.2026): the bought ones of older saves are gone.
     state.gnomes = [];
-    state.quests = state.quests.filter((q) => CROPS[q.crop]);
     if (!Number.isFinite(state.gold)) state.gold = START_GOLD;
     // A save from before the ×10 economy: its gold ×10 too.
     if (state.scale === 1) {
       state.gold *= 10;
-      for (const quest of state.quests) quest.gold *= 10;
     }
     state.scale = 10;
     if (Number.isFinite(state.bag?.gold)) state.gold += state.bag.gold;
@@ -1974,7 +1971,7 @@
     if (ghost) {
       let ok;
       if (ghost.catalog) ok = catalogPlacementFits();
-      else ok = fits(ghost.moving || ghost, ghost.x, ghost.y) && (ghost.moving || state.gold >= priceOf(ghost.kind));
+      else ok = !placementIssue();
       let glow = "255,60,45";
       if (ok) glow = "110,235,90";
       let held = ghost;
@@ -2800,7 +2797,6 @@
     mole: { name: "Крот", taps: 5, gold: [300, 300] },
     slug: { name: "Слизень", off: "прогнан", taps: 1, gold: [5, 5] },
   };
-  state.pests ||= [];
   const bedKey = (b) => `${b.x},${b.y}`;
   const pestOn = (b) => state.pests.find((p) => p.bed === bedKey(b));
   const SCARE = 500; // birds keep this far from a scarecrow
@@ -3091,7 +3087,7 @@
       state.seeds[id]--;
       bump("sow");
       Object.assign(b, { crop: id, at: state.time, born: state.time, n: 0, quick: false, wet: false, boost: 0, fast: false });
-      gain(4, "sow", id);
+      gain(4);
       return true;
     }
     job(b);
@@ -3103,7 +3099,7 @@
     b.wet = false;
     b.boost = 0;
     b.fast = false;
-    gain(4, "sow", id);
+    gain(4);
     return true;
   }
   function fertilityPenalty(bed, fertility) {
@@ -3136,7 +3132,7 @@
     const [sx, sy] = toScreen(b.x, b.y - 80);
     for (let i = 0; i < n; i++) flyers.push({ crop: b.crop, x: sx + i * 14, y: sy, t0: performance.now() + i * 120 });
     window.Telegram?.WebApp?.HapticFeedback?.impactOccurred?.("light");
-    gain(10, "harvest", b.crop);
+    gain(10);
     if (tree) {
       state.harvestedTrees[b.crop] = true;
       // The tree stays: the next harvest grows from now; after the 10th it withers.
@@ -3201,7 +3197,7 @@
     const [sx, sy] = toScreen(o.x, o.y - 160);
     for (let i = 0; i < n; i++) flyers.push({ crop, x: sx + i * 14, y: sy, t0: performance.now() + i * 120 });
     window.Telegram?.WebApp?.HapticFeedback?.impactOccurred?.("light");
-    gain(10, "harvest", crop);
+    gain(10);
     o.n = (o.n || 0) + 1;
     o.at = state.time;
     save();
@@ -3252,7 +3248,7 @@
     sl.at = state.time - CROPS[id].grow * MINUTE * (1 - 1 / (works(o) ? KINDS[o.kind].speed : KINDS.greenhouse.speed));
     sl.boost = 0;
     sl.fast = false;
-    gain(4, "sow", id);
+    gain(4);
     return true;
   }
   let greenObj = null;
@@ -3273,7 +3269,7 @@
         let choices = seeds.map((id) => `<button type="button" class="garden-key greenhouse-seed" data-do="gsow" data-arg="${index}:${id}"
           aria-label="${CROPS[id].name}, семян в запасе ${state.seeds[id]}">
           ${faceImg(id)}<b>${state.seeds[id]}</b></button>`).join("");
-        if (!choices) choices = '<button type="button" class="garden-key greenhouse-collect" data-do="gseeds">Семена на Базаре</button>';
+        if (!choices) choices = '<button type="button" class="garden-key greenhouse-collect" data-do="gseeds">Семена на рынке</button>';
         return `<li class="greenhouse-plot">
           <div class="greenhouse-plot-heading"><h4>Грядка ${index + 1}</h4><span>Свободна</span></div>
           <div class="greenhouse-seeds">${choices}</div>
@@ -3351,7 +3347,7 @@
   function drawSlotBadges(now) {
     const r = Math.max(9, Math.min(16, 26 * cam.zoom));
     for (const o of state.objects) {
-      if (!KINDS[o.kind].slots || o === ghost?.moving) continue;
+      if (!KINDS[o.kind].slots || building(o) || o === ghost?.moving) continue;
       const ss = slotsOf(o),
         [, t] = drawBox(o),
         per = 4,
@@ -3370,7 +3366,11 @@
         if (!sl.crop) return;
         if (ripe(sl)) {
           const icon = pic["icon-basket"];
-          if (icon?.naturalWidth) g.drawImage(icon, x - r, y - r - 2 * Math.sin(now / 200 + i), r * 2, r * 2);
+          if (icon?.naturalWidth) {
+            const basketY = y - 2 * Math.sin(now / 200 + i);
+            g.drawImage(icon, x - r, basketY - r, r * 2, r * 2);
+            harvestBadges.push({ bed: sl, greenhouse: o, x, y: basketY, halfSize: r + 2 });
+          }
           return;
         }
         g.beginPath();
@@ -3381,30 +3381,6 @@
         const icon = face[sl.crop];
         if (icon && (icon.width || icon.naturalWidth)) g.drawImage(icon, x - r * 0.75, y - r * 0.75, r * 1.5, r * 1.5);
       });
-    }
-  }
-  // A few butterflies drifting over the field, for life.
-  const butterflies = Array.from({ length: 6 }, (_, i) => ({
-    cx: (Math.random() - 0.5) * 900,
-    cy: (Math.random() - 0.5) * 900,
-    r: 60 + Math.random() * 90,
-    s: 0.25 + Math.random() * 0.35,
-    ph: Math.random() * 6,
-    hue: ["#ffd84a", "#ffffff", "#ff9ad5", "#9fd8ff", "#ffb347", "#c9a7ff"][i],
-  }));
-  function drawButterflies(now) {
-    g.setTransform(dpr * cam.zoom, 0, 0, dpr * cam.zoom, dpr * (W / 2 - cam.x * cam.zoom), dpr * (H / 2 - cam.y * cam.zoom));
-    const t = now / 1000;
-    for (const b of butterflies) {
-      const a = t * b.s + b.ph,
-        x = b.cx + Math.cos(a) * b.r + Math.sin(a * 2.3) * 14,
-        y = b.cy + Math.sin(a * 1.4) * b.r * 0.5 - 60,
-        flap = Math.abs(Math.sin(t * 14 + b.ph)) * 9 + 3;
-      g.fillStyle = b.hue;
-      g.beginPath();
-      g.ellipse(x - flap / 2, y, flap / 2, 7, -0.4, 0, Math.PI * 2);
-      g.ellipse(x + flap / 2, y, flap / 2, 7, 0.4, 0, Math.PI * 2);
-      g.fill();
     }
   }
   // Growing crops have a progress ring. Ripe crops show a basket that harvests on tap.
@@ -3548,7 +3524,7 @@
     menu.innerHTML = html;
     menu.hidden = false;
     const r = menu.getBoundingClientRect(),
-      clampX = (v) => Math.max(8, Math.min(W - r.width - 8, v)),
+      clampX = (v) => Math.max(SAFE.l + 8, Math.min(W - SAFE.r - r.width - 8, v)),
       clampY = (v) => Math.max(SAFE.t + 50, Math.min(H - SAFE.b - r.height - 8, v));
     let x, y;
     // Above the finger, or below it — as long as it then fits whole without covering the place tapped.
@@ -3750,7 +3726,9 @@
     }
     const harvestBadge = harvestBadgeUnder(sx, sy);
     if (harvestBadge) {
-      if (gather(harvestBadge.bed)) save();
+      const { bed, greenhouse } = harvestBadge;
+      if (greenhouse && (!state.objects.includes(greenhouse) || building(greenhouse))) return;
+      if (gather(bed, !greenhouse)) save();
       return;
     }
     const pest = pestUnder(sx, sy);
@@ -3786,7 +3764,7 @@
     if (opens === "barracks") return open(barracksCard);
     if (opens === "bazaar") return goToBazaar();
     if (opens === "lab") return open(labCard);
-    if (opens === "orders") return open(ordersCard);
+    if (opens === "level-tasks") return open(levelTaskBoard);
     if (opens === "greenhouse" && !building(o)) {
       greenObj = o;
       return open(greenhouseCard);
@@ -3844,7 +3822,8 @@
       // In hand: drag it with a finger (green where it fits, red where not) and let go — it stays where it fits, or
       // goes back to its place.
       ghost = { kind: o.kind, x: o.x, y: o.y, moving: o, hold: true };
-      return say(`Перетащите: ${KINDS[o.kind].name.toLowerCase()}. Отпустите — встанет на место.`);
+      placeBar("hold");
+      return;
     }
     if (!b.classList.contains("sure")) {
       b.classList.add("sure");
@@ -3883,51 +3862,51 @@
   //   harvest: N   — N fighters gathered at this level.
   // Built or upgraded already — the task is done at once. The table is docs/Задачи по уровням.md, to tune.
   const LEVEL_TASKS = {
-    1: [{sow: 15}, {harvest: 40}, {harvest: 7, crop: "tomato"}, {beds: 7}, {battles: 3}, {wins: 1}, {orders: 2}, {sell: 3}, {buy: 2}],
-    2: [{build: "fruit-nursery"}, {build: "chicken-coop"}, {build: "well"}, {sow: 25}, {harvest: 70}, {harvest: 10, crop: "carrot"}, {beds: 8}, {battles: 4}, {wins: 2}, {orders: 3}, {sell: 4}, {buy: 3}],
-    3: [{build: "dog-kennel"}, {build: "beehive"}, {up: "fruit-garden"}, {sow: 25}, {harvest: 80}, {harvest: 15, crop: "potato"}, {beds: 9}, {battles: 4}, {wins: 2}, {orders: 3}, {sell: 4}, {buy: 3}],
-    4: [{build: "duck-pond"}, {build: "windmill"}, {build: "greenhouse"}, {sow: 30}, {harvest: 90}, {harvest: 15, crop: "onion"}, {beds: 10}, {battles: 4}, {wins: 2}, {orders: 3}, {sell: 4}, {buy: 3}],
-    5: [{up: "well-pump"}, {build: "gardener-hut"}, {build: "compost-pit", n: 2}, {sow: 30}, {harvest: 95}, {harvest: 15, crop: "corn"}, {beds: 11}, {battles: 4}, {wins: 2}, {orders: 3}, {sell: 4}, {buy: 3}],
-    6: [{up: "poultry-house"}, {up: "compost-yard"}, {up: "wind-rattle"}, {sow: 40}, {harvest: 110}, {harvest: 20, crop: "pepper"}, {beds: 12}, {battles: 4}, {wins: 2}, {orders: 3}, {sell: 5}, {buy: 3}],
-    7: [{up: "kennel-yard"}, {build: "solar-station"}, {up: "apiary"}, {sow: 45}, {harvest: 130}, {harvest: 20, crop: "tomato"}, {beds: 13}, {battles: 5}, {wins: 2}, {orders: 3}, {sell: 5}, {buy: 3}],
-    8: [{up: "duck-farm"}, {up: "water-tower"}, {build: "workshop"}, {sow: 50}, {harvest: 150}, {harvest: 25, crop: "carrot"}, {beds: 14}, {battles: 5}, {wins: 3}, {orders: 3}, {sell: 5}, {buy: 4}],
-    9: [{up: "falcon-yard"}, {build: "gnome-house"}, {build: "tool-shed"}, {sow: 60}, {harvest: 180}, {harvest: 30, crop: "potato"}, {beds: 15}, {battles: 6}, {wins: 3}, {orders: 4}, {sell: 6}, {buy: 4}],
-    10: [{up: "poultry-farm"}, {build: "biogas"}, {up: "fertilizer-shop"}, {sow: 65}, {harvest: 200}, {harvest: 35, crop: "onion"}, {beds: 16}, {battles: 6}, {wins: 3}, {orders: 4}, {sell: 6}, {buy: 4}],
-    11: [{up: "dog-training"}, {up: "greenhouse-heated"}, {build: "breeding-station"}, {sow: 75}, {harvest: 220}, {harvest: 40, crop: "corn"}, {beds: 17}, {battles: 6}, {wins: 3}, {orders: 4}, {sell: 7}, {buy: 4}],
-    12: [{up: "apiary-large"}, {up: "drip-irrigation"}, {sow: 80}, {harvest: 240}, {harvest: 40, crop: "pepper"}, {beds: 18}, {battles: 6}, {wins: 3}, {orders: 4}, {sell: 7}, {buy: 5}],
-    13: [{up: "orangery"}, {up: "agro-workshop"}, {build: "gnome-village"}, {sow: 90}, {harvest: 270}, {harvest: 45, crop: "tomato"}, {beds: 19}, {battles: 7}, {wins: 3}, {orders: 4}, {sell: 7}, {buy: 5}],
-    14: [{up: "machine-station"}, {build: "genetic-lab"}, {sow: 100}, {harvest: 290}, {harvest: 50, crop: "carrot"}, {beds: 20}, {battles: 7}, {wins: 4}, {orders: 4}, {sell: 8}, {buy: 5}, {pests: 4}],
-    15: [{build: "windmill", n: 2}, {sow: 110}, {harvest: 320}, {harvest: 55, crop: "potato"}, {beds: 21}, {battles: 7}, {wins: 4}, {orders: 5}, {sell: 8}, {buy: 5}, {pests: 4}, {fert: 4}],
-    16: [{build: "well", n: 2}, {sow: 120}, {harvest: 360}, {harvest: 60, crop: "onion"}, {beds: 22}, {battles: 8}, {wins: 4}, {orders: 5}, {sell: 8}, {buy: 6}, {pests: 4}, {fert: 4}],
-    17: [{build: "compost-pit", n: 2}, {sow: 130}, {harvest: 390}, {harvest: 65, crop: "corn"}, {beds: 23}, {battles: 8}, {wins: 4}, {orders: 5}, {sell: 9}, {buy: 6}, {pests: 4}, {fert: 4}],
-    18: [{build: "beehive", n: 2}, {sow: 140}, {harvest: 420}, {harvest: 75, crop: "pepper"}, {beds: 24}, {battles: 8}, {wins: 4}, {orders: 5}, {sell: 9}, {buy: 6}, {pests: 4}, {fert: 4}],
-    19: [{build: "solar-station", n: 2}, {sow: 150}, {harvest: 460}, {harvest: 80, crop: "tomato"}, {beds: 25}, {battles: 9}, {wins: 4}, {orders: 5}, {sell: 9}, {buy: 6}, {pests: 5}, {fert: 5}],
-    20: [{build: "chicken-coop", n: 2}, {sow: 160}, {harvest: 490}, {harvest: 85, crop: "carrot"}, {beds: 26}, {battles: 9}, {wins: 4}, {orders: 6}, {sell: 10}, {buy: 6}, {pests: 5}, {fert: 5}],
-    21: [{build: "dog-kennel", n: 2}, {sow: 170}, {harvest: 520}, {harvest: 90, crop: "potato"}, {beds: 27}, {battles: 9}, {wins: 5}, {orders: 6}, {sell: 10}, {buy: 7}, {pests: 5}, {fert: 5}],
-    22: [{build: "duck-pond", n: 2}, {sow: 190}, {harvest: 560}, {harvest: 95, crop: "onion"}, {beds: 28}, {battles: 10}, {wins: 5}, {orders: 6}, {sell: 10}, {buy: 7}, {pests: 5}, {fert: 5}],
-    23: [{build: "windmill", n: 3}, {sow: 200}, {harvest: 610}, {harvest: 110, crop: "corn"}, {beds: 29}, {battles: 10}, {wins: 5}, {orders: 6}, {sell: 10}, {buy: 7}, {pests: 5}, {fert: 5}],
-    24: [{build: "well", n: 3}, {sow: 220}, {harvest: 650}, {harvest: 110, crop: "pepper"}, {beds: 30}, {battles: 10}, {wins: 5}, {orders: 6}, {sell: 10}, {buy: 7}, {pests: 6}, {fert: 6}],
-    25: [{build: "compost-pit", n: 3}, {sow: 230}, {harvest: 690}, {harvest: 120, crop: "tomato"}, {beds: 31}, {battles: 10}, {wins: 5}, {orders: 7}, {sell: 10}, {buy: 8}, {pests: 6}, {fert: 6}],
-    26: [{build: "beehive", n: 3}, {sow: 240}, {harvest: 730}, {harvest: 130, crop: "carrot"}, {beds: 32}, {battles: 10}, {wins: 5}, {orders: 7}, {sell: 10}, {buy: 8}, {pests: 6}, {fert: 6}],
-    27: [{build: "solar-station", n: 3}, {sow: 260}, {harvest: 780}, {harvest: 130, crop: "potato"}, {beds: 33}, {battles: 10}, {wins: 6}, {orders: 7}, {sell: 10}, {buy: 8}, {pests: 6}, {fert: 6}],
-    28: [{build: "chicken-coop", n: 3}, {sow: 270}, {harvest: 820}, {harvest: 140, crop: "onion"}, {beds: 34}, {battles: 10}, {wins: 6}, {orders: 7}, {sell: 10}, {buy: 8}, {pests: 6}, {fert: 6}],
-    29: [{build: "dog-kennel", n: 3}, {sow: 290}, {harvest: 860}, {harvest: 150, crop: "corn"}, {beds: 35}, {battles: 10}, {wins: 6}, {orders: 7}, {sell: 15}, {buy: 8}, {pests: 6}, {fert: 6}],
-    30: [{build: "duck-pond", n: 3}, {sow: 310}, {harvest: 930}, {harvest: 160, crop: "pepper"}, {beds: 36}, {battles: 10}, {wins: 6}, {orders: 8}, {sell: 15}, {buy: 9}, {pests: 7}, {fert: 7}],
-    31: [{build: "windmill", n: 4}, {sow: 330}, {harvest: 980}, {harvest: 170, crop: "tomato"}, {battles: 15}, {wins: 6}, {orders: 8}, {sell: 15}, {buy: 9}, {pests: 7}, {fert: 7}],
-    32: [{build: "well", n: 4}, {sow: 340}, {harvest: 1030}, {harvest: 180, crop: "carrot"}, {battles: 15}, {wins: 6}, {orders: 8}, {sell: 15}, {buy: 9}, {pests: 7}, {fert: 7}],
-    33: [{build: "compost-pit", n: 4}, {sow: 360}, {harvest: 1080}, {harvest: 180, crop: "potato"}, {battles: 15}, {wins: 7}, {orders: 8}, {sell: 15}, {buy: 9}, {pests: 7}, {fert: 7}],
-    34: [{build: "beehive", n: 4}, {sow: 380}, {harvest: 1130}, {harvest: 190, crop: "onion"}, {battles: 15}, {wins: 7}, {orders: 8}, {sell: 15}, {buy: 10}, {pests: 7}, {fert: 7}],
-    35: [{build: "solar-station", n: 4}, {sow: 380}, {harvest: 1150}, {harvest: 200, crop: "corn"}, {battles: 15}, {wins: 7}, {orders: 9}, {sell: 15}, {buy: 10}, {pests: 7}, {fert: 7}],
-    36: [{build: "chicken-coop", n: 4}, {sow: 390}, {harvest: 1180}, {harvest: 200, crop: "pepper"}, {battles: 15}, {wins: 7}, {orders: 9}, {sell: 15}, {buy: 10}, {pests: 8}, {fert: 8}],
-    37: [{build: "dog-kennel", n: 4}, {sow: 410}, {harvest: 1220}, {harvest: 210, crop: "tomato"}, {battles: 15}, {wins: 7}, {orders: 9}, {sell: 15}, {buy: 10}, {pests: 8}, {fert: 8}],
-    38: [{build: "duck-pond", n: 4}, {sow: 420}, {harvest: 1250}, {harvest: 210, crop: "carrot"}, {battles: 15}, {wins: 7}, {orders: 9}, {sell: 15}, {buy: 10}, {pests: 8}, {fert: 8}],
-    39: [{build: "windmill", n: 5}, {sow: 420}, {harvest: 1270}, {harvest: 220, crop: "potato"}, {battles: 15}, {wins: 8}, {orders: 9}, {sell: 15}, {buy: 10}, {pests: 8}, {fert: 8}],
-    40: [{build: "well", n: 5}, {sow: 430}, {harvest: 1290}, {harvest: 220, crop: "onion"}, {battles: 15}, {wins: 8}, {orders: 10}, {sell: 15}, {buy: 10}, {pests: 8}, {fert: 8}],
+    1: [{sow: 15}, {harvest: 40}, {harvest: 7, crop: "tomato"}, {beds: 7}, {battles: 3}, {wins: 1}, {sell: 3}, {buy: 2}],
+    2: [{build: "fruit-nursery"}, {build: "chicken-coop"}, {build: "well"}, {sow: 25}, {harvest: 70}, {harvest: 10, crop: "carrot"}, {beds: 8}, {battles: 4}, {wins: 2}, {sell: 4}, {buy: 3}],
+    3: [{build: "dog-kennel"}, {build: "beehive"}, {up: "fruit-garden"}, {sow: 25}, {harvest: 80}, {harvest: 15, crop: "potato"}, {beds: 9}, {battles: 4}, {wins: 2}, {sell: 4}, {buy: 3}],
+    4: [{build: "duck-pond"}, {build: "windmill"}, {build: "greenhouse"}, {sow: 30}, {harvest: 90}, {harvest: 15, crop: "onion"}, {beds: 10}, {battles: 4}, {wins: 2}, {sell: 4}, {buy: 3}],
+    5: [{up: "well-pump"}, {build: "gardener-hut"}, {build: "compost-pit", n: 2}, {sow: 30}, {harvest: 95}, {harvest: 15, crop: "corn"}, {beds: 11}, {battles: 4}, {wins: 2}, {sell: 4}, {buy: 3}],
+    6: [{up: "poultry-house"}, {up: "compost-yard"}, {up: "wind-rattle"}, {sow: 40}, {harvest: 110}, {harvest: 20, crop: "pepper"}, {beds: 12}, {battles: 4}, {wins: 2}, {sell: 5}, {buy: 3}],
+    7: [{up: "kennel-yard"}, {build: "solar-station"}, {up: "apiary"}, {sow: 45}, {harvest: 130}, {harvest: 20, crop: "tomato"}, {beds: 13}, {battles: 5}, {wins: 2}, {sell: 5}, {buy: 3}],
+    8: [{up: "duck-farm"}, {up: "water-tower"}, {build: "workshop"}, {sow: 50}, {harvest: 150}, {harvest: 25, crop: "carrot"}, {beds: 14}, {battles: 5}, {wins: 3}, {sell: 5}, {buy: 4}],
+    9: [{up: "falcon-yard"}, {build: "gnome-house"}, {build: "tool-shed"}, {sow: 60}, {harvest: 180}, {harvest: 30, crop: "potato"}, {beds: 15}, {battles: 6}, {wins: 3}, {sell: 6}, {buy: 4}],
+    10: [{up: "poultry-farm"}, {build: "biogas"}, {up: "fertilizer-shop"}, {sow: 65}, {harvest: 200}, {harvest: 35, crop: "onion"}, {beds: 16}, {battles: 6}, {wins: 3}, {sell: 6}, {buy: 4}],
+    11: [{up: "dog-training"}, {up: "greenhouse-heated"}, {build: "breeding-station"}, {sow: 75}, {harvest: 220}, {harvest: 40, crop: "corn"}, {beds: 17}, {battles: 6}, {wins: 3}, {sell: 7}, {buy: 4}],
+    12: [{up: "apiary-large"}, {up: "drip-irrigation"}, {sow: 80}, {harvest: 240}, {harvest: 40, crop: "pepper"}, {beds: 18}, {battles: 6}, {wins: 3}, {sell: 7}, {buy: 5}],
+    13: [{up: "orangery"}, {up: "agro-workshop"}, {build: "gnome-village"}, {sow: 90}, {harvest: 270}, {harvest: 45, crop: "tomato"}, {beds: 19}, {battles: 7}, {wins: 3}, {sell: 7}, {buy: 5}],
+    14: [{up: "machine-station"}, {build: "genetic-lab"}, {sow: 100}, {harvest: 290}, {harvest: 50, crop: "carrot"}, {beds: 20}, {battles: 7}, {wins: 4}, {sell: 8}, {buy: 5}, {pests: 4}],
+    15: [{build: "windmill", n: 2}, {sow: 110}, {harvest: 320}, {harvest: 55, crop: "potato"}, {beds: 21}, {battles: 7}, {wins: 4}, {sell: 8}, {buy: 5}, {pests: 4}, {fert: 4}],
+    16: [{build: "well", n: 2}, {sow: 120}, {harvest: 360}, {harvest: 60, crop: "onion"}, {beds: 22}, {battles: 8}, {wins: 4}, {sell: 8}, {buy: 6}, {pests: 4}, {fert: 4}],
+    17: [{build: "compost-pit", n: 2}, {sow: 130}, {harvest: 390}, {harvest: 65, crop: "corn"}, {beds: 23}, {battles: 8}, {wins: 4}, {sell: 9}, {buy: 6}, {pests: 4}, {fert: 4}],
+    18: [{build: "beehive", n: 2}, {sow: 140}, {harvest: 420}, {harvest: 75, crop: "pepper"}, {beds: 24}, {battles: 8}, {wins: 4}, {sell: 9}, {buy: 6}, {pests: 4}, {fert: 4}],
+    19: [{build: "solar-station", n: 2}, {sow: 150}, {harvest: 460}, {harvest: 80, crop: "tomato"}, {beds: 25}, {battles: 9}, {wins: 4}, {sell: 9}, {buy: 6}, {pests: 5}, {fert: 5}],
+    20: [{build: "chicken-coop", n: 2}, {sow: 160}, {harvest: 490}, {harvest: 85, crop: "carrot"}, {beds: 26}, {battles: 9}, {wins: 4}, {sell: 10}, {buy: 6}, {pests: 5}, {fert: 5}],
+    21: [{build: "dog-kennel", n: 2}, {sow: 170}, {harvest: 520}, {harvest: 90, crop: "potato"}, {beds: 27}, {battles: 9}, {wins: 5}, {sell: 10}, {buy: 7}, {pests: 5}, {fert: 5}],
+    22: [{build: "duck-pond", n: 2}, {sow: 190}, {harvest: 560}, {harvest: 95, crop: "onion"}, {beds: 28}, {battles: 10}, {wins: 5}, {sell: 10}, {buy: 7}, {pests: 5}, {fert: 5}],
+    23: [{build: "windmill", n: 3}, {sow: 200}, {harvest: 610}, {harvest: 110, crop: "corn"}, {beds: 29}, {battles: 10}, {wins: 5}, {sell: 10}, {buy: 7}, {pests: 5}, {fert: 5}],
+    24: [{build: "well", n: 3}, {sow: 220}, {harvest: 650}, {harvest: 110, crop: "pepper"}, {beds: 30}, {battles: 10}, {wins: 5}, {sell: 10}, {buy: 7}, {pests: 6}, {fert: 6}],
+    25: [{build: "compost-pit", n: 3}, {sow: 230}, {harvest: 690}, {harvest: 120, crop: "tomato"}, {beds: 31}, {battles: 10}, {wins: 5}, {sell: 10}, {buy: 8}, {pests: 6}, {fert: 6}],
+    26: [{build: "beehive", n: 3}, {sow: 240}, {harvest: 730}, {harvest: 130, crop: "carrot"}, {beds: 32}, {battles: 10}, {wins: 5}, {sell: 10}, {buy: 8}, {pests: 6}, {fert: 6}],
+    27: [{build: "solar-station", n: 3}, {sow: 260}, {harvest: 780}, {harvest: 130, crop: "potato"}, {beds: 33}, {battles: 10}, {wins: 6}, {sell: 10}, {buy: 8}, {pests: 6}, {fert: 6}],
+    28: [{build: "chicken-coop", n: 3}, {sow: 270}, {harvest: 820}, {harvest: 140, crop: "onion"}, {beds: 34}, {battles: 10}, {wins: 6}, {sell: 10}, {buy: 8}, {pests: 6}, {fert: 6}],
+    29: [{build: "dog-kennel", n: 3}, {sow: 290}, {harvest: 860}, {harvest: 150, crop: "corn"}, {beds: 35}, {battles: 10}, {wins: 6}, {sell: 15}, {buy: 8}, {pests: 6}, {fert: 6}],
+    30: [{build: "duck-pond", n: 3}, {sow: 310}, {harvest: 930}, {harvest: 160, crop: "pepper"}, {beds: 36}, {battles: 10}, {wins: 6}, {sell: 15}, {buy: 9}, {pests: 7}, {fert: 7}],
+    31: [{build: "windmill", n: 4}, {sow: 330}, {harvest: 980}, {harvest: 170, crop: "tomato"}, {battles: 15}, {wins: 6}, {sell: 15}, {buy: 9}, {pests: 7}, {fert: 7}],
+    32: [{build: "well", n: 4}, {sow: 340}, {harvest: 1030}, {harvest: 180, crop: "carrot"}, {battles: 15}, {wins: 6}, {sell: 15}, {buy: 9}, {pests: 7}, {fert: 7}],
+    33: [{build: "compost-pit", n: 4}, {sow: 360}, {harvest: 1080}, {harvest: 180, crop: "potato"}, {battles: 15}, {wins: 7}, {sell: 15}, {buy: 9}, {pests: 7}, {fert: 7}],
+    34: [{build: "beehive", n: 4}, {sow: 380}, {harvest: 1130}, {harvest: 190, crop: "onion"}, {battles: 15}, {wins: 7}, {sell: 15}, {buy: 10}, {pests: 7}, {fert: 7}],
+    35: [{build: "solar-station", n: 4}, {sow: 380}, {harvest: 1150}, {harvest: 200, crop: "corn"}, {battles: 15}, {wins: 7}, {sell: 15}, {buy: 10}, {pests: 7}, {fert: 7}],
+    36: [{build: "chicken-coop", n: 4}, {sow: 390}, {harvest: 1180}, {harvest: 200, crop: "pepper"}, {battles: 15}, {wins: 7}, {sell: 15}, {buy: 10}, {pests: 8}, {fert: 8}],
+    37: [{build: "dog-kennel", n: 4}, {sow: 410}, {harvest: 1220}, {harvest: 210, crop: "tomato"}, {battles: 15}, {wins: 7}, {sell: 15}, {buy: 10}, {pests: 8}, {fert: 8}],
+    38: [{build: "duck-pond", n: 4}, {sow: 420}, {harvest: 1250}, {harvest: 210, crop: "carrot"}, {battles: 15}, {wins: 7}, {sell: 15}, {buy: 10}, {pests: 8}, {fert: 8}],
+    39: [{build: "windmill", n: 5}, {sow: 420}, {harvest: 1270}, {harvest: 220, crop: "potato"}, {battles: 15}, {wins: 8}, {sell: 15}, {buy: 10}, {pests: 8}, {fert: 8}],
+    40: [{build: "well", n: 5}, {sow: 430}, {harvest: 1290}, {harvest: 220, crop: "onion"}, {battles: 15}, {wins: 8}, {sell: 15}, {buy: 10}, {pests: 8}, {fert: 8}],
   };
   // What was done at this level (counted from its start; the battle page adds battles and wins to the save).
   const lvl = () => {
     state.lvlDone ||= {};
-    for (const k of ["orders", "harvest", "sow", "battles", "wins", "sell", "buy", "pests", "fert", "study"]) state.lvlDone[k] ||= 0;
+    for (const k of ["harvest", "sow", "battles", "wins", "sell", "buy", "pests", "fert", "study"]) state.lvlDone[k] ||= 0;
     state.lvlDone.crops ||= {};
     return state.lvlDone;
   };
@@ -3946,28 +3925,26 @@
   function taskOf(t) {
     const L = lvl(),
       sown = Math.max(L.sownAtOnce || 0, beds().filter((b) => b.crop).length),
-      count = (n, need) => ({ have: `${Math.min(n, need)}/${need}`, done: n >= need });
+      count = (n, need) => ({ current: Math.min(n, need), total: need, done: n >= need });
     if (t.build && t.n) {
       const a = ABOUT[t.build],
         have = state.objects.filter((o) => !building(o) && (o.kind === t.build || (a?.[2] && ABOUT[o.kind]?.[2] === a[2] && ABOUT[o.kind][3] >= a[3]))).length;
-      return { text: `Постройте: ${KINDS[t.build].name} — нужно ${t.n}`, have: `${Math.min(have, t.n)}/${t.n}`, done: have >= t.n, kind: t.build };
+      return { text: `Постройте: ${KINDS[t.build].name}`, ...count(have, t.n), kind: t.build };
     }
     if (t.build) return { text: `Постройте: ${KINDS[t.build].name}`, done: hasBuilt(t.build, true), kind: t.build };
     if (t.up) {
-      const source = UPGRADE_SOURCE.get(t.up);
-      if (source) return { text: `Улучшите «${KINDS[source].name}» до «${KINDS[t.up].name}»`, done: hasBuilt(t.up, true), kind: t.up };
-      const low = Object.keys(ABOUT).find((k) => ABOUT[k][2] && ABOUT[k][2] === ABOUT[t.up][2] && ABOUT[k][3] === 1);
-      return { text: `${KINDS[t.up].name}${low && low !== t.up ? ` — постройте или улучшите (с первой ступени: ${KINDS[low].name.toLowerCase()})` : ""}`, done: hasBuilt(t.up, true), kind: t.up };
+      let instruction = "Получите";
+      if (UPGRADE_SOURCE.has(t.up)) instruction = "Улучшите до";
+      return { text: `${instruction}: ${KINDS[t.up].name}`, done: hasBuilt(t.up, true), kind: t.up };
     }
     if (t.beds) return { text: `Засейте грядок одновременно`, ...count(sown, t.beds) };
-    if (t.orders) return { text: `Выполните заказы жителей`, ...count(L.orders, t.orders) };
     if (t.harvest && t.crop) return { text: `Соберите бойцов: ${CROPS[t.crop].name.toLowerCase()}`, ...count(L.crops[t.crop] || 0, t.harvest) };
     if (t.harvest) return { text: `Соберите бойцов`, ...count(L.harvest, t.harvest) };
     if (t.sow) return { text: `Посадите на грядки`, ...count(L.sow, t.sow) };
     if (t.battles) return { text: `Сыграйте боёв`, ...count(L.battles, t.battles) };
     if (t.wins) return { text: `Победите в боях`, ...count(L.wins, t.wins) };
-    if (t.sell) return { text: `Продайте бойцов на Базаре (Скупщику или по заявке)`, ...count(L.sell, t.sell), go: "tosell" };
-    if (t.buy) return { text: `Купите на Базаре (семена, удобрения, бойцов)`, ...count(L.buy, t.buy) };
+    if (t.sell) return { text: "Продайте бойцов на рынке", ...count(L.sell, t.sell), go: "tosell" };
+    if (t.buy) return { text: "Купите товары на рынке", ...count(L.buy, t.buy) };
     if (t.pests) return { text: `Прогоните вредителей`, ...count(L.pests, t.pests) };
     if (t.fert) return { text: `Удобрите грядки`, ...count(L.fert, t.fert) };
     if (t.study) return { text: `Изучите культуру в Лаборатории`, ...count(L.study, t.study), kind: "laboratory" };
@@ -3975,11 +3952,9 @@
   }
   const levelTasks = () => (LEVEL_TASKS[state.level] || []).map(taskOf);
   const tasksDone = () => TEST || levelTasks().every((t) => t.done);
-  function gain(xp, what, crop) {
+  function gain(xp) {
     state.xp += xp;
     levelCheck();
-    for (const q of state.quests) if (!q.done && q.what === what && q.crop === crop) (q.have = Math.min(q.need, q.have + (what === "harvest" ? CROPS[crop].yield : 1))), (q.done = q.have >= q.need);
-    renderQuests();
   }
   // The bar full and every task of the level done: the next level (the tasks' counts begin again).
   function levelCheck() {
@@ -4024,7 +3999,11 @@
     renderDrawer();
     window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred?.("success");
     // Show the level card after the action that awarded experience updates its own window.
-    setTimeout(() => open(() => showLevelUpCard(level, gifts, unlocked)), 60);
+    setTimeout(() => {
+      if (inBazaar) return;
+      levelRewards.push(() => showLevelUpCard(level, gifts, unlocked));
+      showNextLevelReward();
+    }, 60);
   }
   function showLevelUpCard(level, gifts, unlocked) {
     const rewards = gifts.map(({ art, text }) => `<li>${art}<b>${text}</b></li>`).join("");
@@ -4047,9 +4026,8 @@
       <section aria-labelledby="levelUpRewards">
         <h4 id="levelUpRewards" class="level-up-section-title"><span>Награды</span></h4>
         <ul class="level-up-rewards">${rewards}</ul>
-      </section>${buildings}
-      <div class="object-card-actions level-up-actions"><button class="gb-primary" type="button" data-do="close">Продолжить</button></div>`,
-    "gardenObjectTitle", "level-up-card", emblem);
+      </section>${buildings}`, "gardenObjectTitle", "level-up-card", emblem,
+    '<footer class="object-card-actions level-up-actions"><button class="gb-primary" type="button" data-do="close">Продолжить</button></footer>');
   }
   // What a bed costs now: free while a level's gift lasts, else 500 and 100 more for each bed bought before.
   // TEST: the buildings cost nothing (to set out and look at); for real, each its one price.
@@ -4059,59 +4037,6 @@
     if (kind !== "bed") return;
     if (state.freeBeds > 0) state.freeBeds--;
     else state.bedsBought = (state.bedsBought || 0) + 1;
-  }
-  function newQuest() {
-    const crop = STARTERS[Math.floor(Math.random() * Math.min(STARTERS.length, 2 + state.level))];
-    let what = "harvest";
-    let need = 4 + 2 * Math.floor(Math.random() * 3);
-    let rate = 50;
-    if (Math.random() < 0.5) {
-      what = "sow";
-      need = 2 + Math.floor(Math.random() * 3);
-      rate = 40;
-    }
-    return { what, crop, need, have: 0, done: false, gold: rate * need + 20 * state.level };
-  }
-  function refillQuests() {
-    const date = new Date();
-    date.setHours(date.getHours() - 6);
-    const day = date.toDateString();
-    if (state.questDay === day) return;
-    state.questDay = day;
-    while (state.quests.length < 3) state.quests.push(newQuest());
-    save();
-    renderQuests();
-  }
-  refillQuests();
-  // The tasks fold into one button, so they do not cover the beds; it glows when one is done.
-  function renderQuests() {
-    const list = $("#quests");
-    if (!list) return;
-    if (!state.quests.length) {
-      list.innerHTML = "<li>Новые задания появятся после 06:00.</li>";
-      return;
-    }
-    list.innerHTML = state.quests.map((q, i) => {
-      let verb = "Собрать";
-      if (q.what === "sow") verb = "Посадить";
-      let action = priceTag(q.gold, `Награда ${q.gold} золота`);
-      if (q.done) action += `<button class="gb-primary garden-feed-action quest-claim" type="button" data-q="${i}">Забрать</button>`;
-      const name = `${verb} ${CROPS[q.crop].name.toLowerCase()}`;
-      return gardenFeedCard(faceImg(q.crop), `<b>${name}</b><small>${q.have}/${q.need}</small>`, action);
-    }).join("");
-    list.querySelectorAll(".quest-claim").forEach((button) => {
-      button.onclick = () => {
-        const i = Number(button.dataset.q);
-        const q = state.quests[i];
-        if (!q?.done) return;
-        state.gold += q.gold;
-        state.quests.splice(i, 1);
-        window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred?.("success");
-        say(`Задание выполнено: +${q.gold} золота`);
-        save();
-        renderQuests();
-      };
-    });
   }
   // The army: every fighter in the barracks; a squad of six can go to battle. A tap on it opens the barracks.
   $(".army").onclick = () => open(barracksCard);
@@ -4158,39 +4083,74 @@
   let panel = null;
   let openedAt = 0;
   let bedStatusTimer;
-  function open(fn) {
+  let sheetOpener = null;
+  let suspendedSheet = null;
+  const levelRewards = [];
+  const sheetNotice = document.createElement("div");
+  sheetNotice.className = "garden-notices";
+  sheetNotice.innerHTML = '<p class="garden-notice" role="alert"></p><p class="garden-notice" role="status"></p>';
+  function showNextLevelReward() {
+    if (!levelRewards.length || suspendedSheet || catalogDetails.open) return;
+    const sheet = $("#sheet");
+    const scrollers = sheet.querySelectorAll(".object-card-scroll, .lab-scroll, .barracks-roster");
+    suspendedSheet = { panel, focus: document.activeElement, content: [...sheet.childNodes],
+      positions: [...scrollers].map((node) => node.scrollTop) };
+    open(levelRewards.shift(), true);
+  }
+  function continueAfterReward() {
+    if (levelRewards.length) return open(levelRewards.shift(), true);
+    const previous = suspendedSheet;
+    suspendedSheet = null;
+    const sheet = $("#sheet");
+    const obsolete = (previous.panel === infoCard && !state.objects.includes(infoObj)) ||
+      (previous.panel === bedCard && !state.objects.includes(cardBed)) ||
+      (previous.panel === greenhouseCard && !state.objects.includes(greenObj));
+    if (!previous.panel || obsolete) {
+      close();
+      if (!obsolete) previous.focus?.focus({ preventScroll: true });
+      return;
+    }
+    panel = previous.panel;
+    sheet.replaceChildren(...previous.content);
+    const focusables = [...sheet.querySelectorAll("button, [tabindex], a[href]")];
+    const focusIndex = focusables.indexOf(previous.focus);
+    panel();
+    sheet.querySelectorAll(".object-card-scroll, .lab-scroll, .barracks-roster").forEach((node, index) => {
+      node.scrollTop = previous.positions[index] || 0;
+    });
+    const focus = sheet.querySelectorAll("button, [tabindex], a[href]")[focusIndex];
+    (focus || sheet.querySelector("#gardenObjectTitle"))?.focus({ preventScroll: true });
+  }
+  function open(fn, reward = false) {
     openedAt = performance.now();
     sheetPressedButton = null;
     const sheet = $("#sheet");
     const scroller = sheet.querySelector(".lab-scroll") || sheet.querySelector(".object-card-scroll");
     if (panel !== fn && scroller) scroller.scrollTop = 0;
-    if (usesInertGarden(fn) && !usesInertGarden(panel)) {
-      fullScreenOpener = document.activeElement;
-      setGardenBackgroundInert(true);
-    }
+    if (sheet.hidden) sheetOpener = document.activeElement;
     panel = fn;
     sheet.hidden = false;
-    selectFertilizer(null);
-    closeFertilizerPicker();
-    setResourcesOpen();
-    hideMenu();
+    if (!reward) {
+      selectFertilizer(null);
+      closeFertilizerPicker();
+      setResourcesOpen();
+      hideMenu();
+    }
+    setGardenBackgroundInert(true);
     fn();
     sheet.querySelector("#gardenObjectTitle")?.focus({ preventScroll: true });
   }
   function close() {
     clearTimeout(bedStatusTimer);
-    const hadInertGarden = usesInertGarden(panel);
     panel = null;
     cardBed = null;
     $("#sheet").hidden = true;
-    if (hadInertGarden) {
-      setGardenBackgroundInert(false);
-      fullScreenOpener?.focus({ preventScroll: true });
-      fullScreenOpener = null;
-    }
+    setGardenBackgroundInert(false);
+    sheetOpener?.focus({ preventScroll: true });
+    sheetOpener = null;
   }
   $("#sheet").addEventListener("click", (e) => {
-    if (e.target === $("#sheet") && performance.now() - openedAt > 400) act("close");
+    if (e.target === $("#sheet") && !suspendedSheet && panel !== awayCard && performance.now() - openedAt > 400) act("close");
   });
   const show_ = (card) => card();
   let infoObj = null;
@@ -4298,7 +4258,7 @@
           ${faceImg(id)}<b>${count}</b><small>${clock(CROPS[id].grow * MINUTE)} → ${CROPS[id].yield}</small></button>`;
       }).join("");
       showObjectCard(title, picture, emptyStatus, `<p>Выберите ${plant}. ${sweep}</p>
-        <div class="seeds">${seeds}</div><div class="object-card-actions"><button class="gb-primary" data-do="bed-bazaar">Купить ${plant} на Базаре</button>
+        <div class="seeds">${seeds}</div><div class="object-card-actions"><button class="gb-primary" data-do="bed-bazaar">Купить ${plant} на рынке</button>
         <button class="gb-back" data-do="bed-clear">Убрать ${remove}</button></div>`);
       return;
     }
@@ -4409,9 +4369,9 @@
       .map(bazaarFighterToList)
       .join("");
     let sections = "";
-    if (mine) sections += "<h4>Ваши заявки</h4>" + mine;
+    if (mine) sections += "<h4>Активные ордера</h4>" + mine;
     sections += "<h4>Выставить на продажу</h4>" + (offer || '<p class="soon">В Сборном пункте нет бойцов.</p>');
-    return "<p>Выставьте бойцов на продажу — по цене выше, чем у Скупщика, но покупатель найдётся не сразу. Пока нет сервера, покупают жители; живые игроки появятся позже.</p>" + sections;
+    return "<p>Укажите количество и свою цену за бойца.</p>" + sections;
   }
   // The buyers take the lots in time.
   function stepListings() {
@@ -4420,17 +4380,23 @@
         state.listings.splice(state.listings.indexOf(l), 1);
         state.gold += l.n * l.price;
         bump("sell", l.n);
-        say(`Куплено с вашей заявки: ${CROPS[l.crop].name.toLowerCase()} ×${l.n} · +${l.n * l.price}`);
+        say(`Куплено по вашему ордеру: ${CROPS[l.crop].name.toLowerCase()} ×${l.n} · +${l.n * l.price}`);
       }
   }
-  function show(html, titleId, variant = "", decoration = "") {
+  function show(html, titleId, variant = "", decoration = "", footer = "") {
     const box = $("#sheet");
+    const active = document.activeElement;
+    const restoreFocus = box.contains(active);
     const previousScroller = box.querySelector(".lab-scroll") || box.querySelector(".object-card-scroll");
     const scrolled = previousScroller?.scrollTop || 0;
-    box.innerHTML = `<div class="object-card ${variant}" role="dialog" aria-labelledby="${titleId}">
-      <button class="garden-key object-card-close" type="button" data-do="close" aria-label="Закрыть">
-        <img src="/assets/garden/garden-object-card-close.webp" alt=""></button>
-      ${decoration}<div class="object-card-scroll">${html}</div></div>`;
+    let dismiss = "";
+    if (variant !== "away-card" && variant !== "level-up-card" && !variant.includes("barracks-screen")) {
+      dismiss = `<button class="garden-key object-card-close" type="button" data-do="close" aria-label="Закрыть">
+        <img src="/assets/garden/garden-object-card-close.webp" alt=""></button>`;
+    }
+    box.innerHTML = `<div class="object-card ${variant}" role="dialog" aria-modal="true" aria-labelledby="${titleId}">
+      ${dismiss}${decoration}<div class="object-card-scroll">${html}</div>${footer}</div>`;
+    box.querySelector(".object-card-scroll").after(sheetNotice);
     const scroller = box.querySelector(".lab-scroll") || box.querySelector(".object-card-scroll");
     scroller.scrollTop = scrolled;
     box.querySelectorAll("[data-do]").forEach((button) => {
@@ -4441,6 +4407,11 @@
         act(button.dataset.do, button.dataset.arg);
       };
     });
+    if (restoreFocus) {
+      const sameAction = [...box.querySelectorAll("[data-do]:enabled")].find((button) =>
+        button.dataset.do === active.dataset.do && button.dataset.arg === active.dataset.arg);
+      (sameAction || box.querySelector("#" + titleId))?.focus({ preventScroll: true });
+    }
   }
   const goldTag = (n) => `<img src="/assets/ui/hud/hud-coin.png" alt="">${n}`;
   const priceTag = (n, label = `${n} золота`) => `<span class="garden-price" aria-label="${label}">${goldTag(n)}</span>`;
@@ -4449,13 +4420,11 @@
   // The Сборный пункт (25.11.2026, no barn): the harvest comes here as fighters, one crop — one fighter. They wait
   // for battle, as many as there are; any of them can be sold here at the merchant's price.
   const fighterCost = () => 1;
-  let fullScreenOpener = null;
-  function usesInertGarden(card) {
-    return card === barracksCard || card === barracksFighterCard || card === labCard;
-  }
   function setGardenBackgroundInert(inert) {
     $("#gardenPage > .stage").inert = inert;
     $("#gardenPage > .dock").inert = inert;
+    $("#gardenTour").inert = inert;
+    $("#gardenFertToken").inert = inert;
   }
   let barracksFighter = "";
   let barracksScroll = 0;
@@ -4463,17 +4432,18 @@
     const army = Object.values(state.barn).reduce((sum, count) => sum + count, 0);
     let fightDisabled = "";
     if (army < 6) fightDisabled = "disabled";
-    const fighters = Object.keys(CROPS)
-      .filter((id) => opened(id) || state.barn[id] > 0)
+    let fighters = Object.keys(CROPS)
+      .filter((id) => state.barn[id] > 0)
       .map((id) => {
         const crop = CROPS[id];
         const count = state.barn[id] || 0;
         const ready = inlineValue(`<img src="/assets/garden/garden-army-helmet.webp" alt="">${count}`, `Бойцов: ${count}`);
         return `<li><button class="bazaar-offer barracks-fighter" type="button" data-do="barracks-fighter" data-arg="${id}">
           ${faceImg(id)}<span class="bazaar-copy"><b>${crop.name}</b><small>${crop.words}</small></span>
-          <span class="bazaar-buy">${ready}<span class="garden-chevron" aria-hidden="true"></span></span>
+          ${ready}
         </button></li>`;
       }).join("");
+    if (!fighters) fighters = '<li class="barracks-empty">В Сборном пункте пока нет бойцов.</li>';
     show(`<header class="bazaar-layout barracks-header">
       <div class="barracks-heading">
         ${objectPicture("gathering-post")}<div><h2 id="gardenObjectTitle" tabindex="-1">Сборный пункт</h2>
@@ -4481,7 +4451,7 @@
       </div>
       <div class="barracks-actions">
         <button class="bazaar-buy-button" type="button" data-do="tofight" ${fightDisabled}>В бой</button>
-        <button class="barracks-wood-button" type="button" data-do="tosell">Продать на Базаре</button>
+        <button class="barracks-wood-button" type="button" data-do="tosell">Продать на рынке</button>
       </div>
     </header>
     <ul class="bazaar-layout barracks-roster" aria-label="Бойцы">${fighters}</ul>
@@ -4508,6 +4478,7 @@
   const bazaarShelf = document.querySelector("#bazaarShelf");
   const inBazaar = gardenQuery.get("screen") === "bazaar";
   let bazaarTab = "seed";
+  let bazaarGameTab = "seed";
   function goToBazaar(tab = "seed") {
     save();
     const query = new URLSearchParams({ tab });
@@ -4523,8 +4494,9 @@
     ["seed", "Семена"],
     ["fert", "Удобрения"],
     ["fighters", "Бойцы"],
-    ["sell", "Скупщик"],
-    ["players", "Заявки"],
+    ["sell", "Скупка"],
+    ["offers", "Предложения"],
+    ["players", "Мои ордера"],
   ];
   // Prices of the game's own trade (decided 17.11.2026): every way pays. One unit of harvest costs about its seed's
   // share (seed ÷ yield, ~50 on Vlad's scale); the game buys it at ~1.6 of that (~80); a fighter is worth ~2.7 per
@@ -4546,20 +4518,14 @@
     fert: "/assets/garden/garden-item-yield.webp",
     fighters: "/assets/ui/hud/hud-battle-swords.png",
   };
-  function bazaarTabButton([id, title]) {
+  function bazaarTabButton([id, title, art = BAZAAR_TAB_ART[id]], active = id === bazaarTab) {
     let icon = "";
-    if (BAZAAR_TAB_ART[id]) icon = '<img src="' + BAZAAR_TAB_ART[id] + '" alt="">';
-    const active = id === bazaarTab;
+    if (art) icon = '<img src="' + art + '" alt="">';
     return '<button type="button" data-do="btab" data-arg="' + id + '" aria-pressed="' + active + '">' + icon + title + '</button>';
   }
-  function bazaarDeal(action, id, price, label, accessibleLabel, unavailable = false) {
-    let disabled = "";
-    if (unavailable) disabled = "disabled";
+  function bazaarDeal(action, id, price, label, accessibleLabel) {
     return `<div class="bazaar-buy">${inlinePrice(price)}
-      <button type="button" class="buy bazaar-buy-button" data-do="${action}" data-arg="${id}" aria-label="${accessibleLabel}" ${disabled}>${label}</button></div>`;
-  }
-  function bazaarBuy(action, id, price, name) {
-    return bazaarDeal(action, id, price, "Купить", `Купить: ${name}, ${price} золота`, state.gold < price);
+      <button type="button" class="buy bazaar-buy-button" data-do="${action}" data-arg="${id}" aria-label="${accessibleLabel}">${label}</button></div>`;
   }
   function bazaarOffer(art, name, description, action, fighter = "") {
     const copy = `<span class="bazaar-copy"><b>${name}</b><small>${description}</small></span>`;
@@ -4581,53 +4547,115 @@
     const art = '<span class="bazaar-sack"><img src="/assets/garden/bazaar-seed-sack.webp" alt="">' + faceImg(id) + '</span>';
     const description = 'Вырастит бойца<br><strong>' + crop.name + '</strong>' + stock;
     if (!opened(id)) return bazaarOffer(art, name, cropWay(id).text, '<span class="bazaar-locked">Закрыто</span>');
-    return bazaarOffer(art, name, description, bazaarBuy("seed", id, crop.seed, name));
+    return bazaarOffer(art, name, description, bazaarQuantityOffer("seed", id));
   }
   function bazaarFertilizerRow([kind, item]) {
     const count = state.items[kind] || 0;
     let apply = "";
     if (count > 0) apply = '<button type="button" class="bazaar-use" data-do="usefert" data-arg="' + kind + '">Применить</button>';
     const art = '<img class="bazaar-product-art" src="/assets/garden/garden-item-' + item.category + '.webp" alt="">';
-    return bazaarOffer(art, item.name, fertilizerEffect(item) + ' · у вас ' + count,
-      '<div>' + bazaarBuy("fert", kind, item.price, item.name) + apply + '</div>');
+    return bazaarOffer(art, item.name, fertilizerEffect(item) + ' · у вас ' + count, bazaarQuantityOffer("fert", kind, apply));
   }
   function bazaarFighterRow(id) {
     const crop = CROPS[id];
     return bazaarOffer(faceImg(id), crop.name, crop.words + ' · в Сборном пункте ' + (state.barn[id] || 0),
-      bazaarBuy("buyf", id, buyFighterPrice(id), crop.name), id);
+      bazaarQuantityOffer("buyf", id), id);
   }
   function bazaarSellRow(id) {
-    const crop = CROPS[id];
-    const owned = state.barn[id];
-    const price = sellFighterPrice(id);
-    const actions = ['<button class="buy bazaar-buy-button" data-do="sellb" data-arg="' + id + ':1:b">Продать 1 · +' + price + '</button>'];
-    if (owned >= 5) actions.push('<button class="buy bazaar-buy-button" data-do="sellb" data-arg="' + id + ':5:b">5 · +' + 5 * price + '</button>');
-    if (owned > 1) actions.push('<button class="buy bazaar-buy-button" data-do="sellb" data-arg="' + id + ':all:b">Всех ' + owned + ' · +' + owned * price + '</button>');
-    return bazaarOffer(faceImg(id), crop.name, 'В Сборном пункте ' + owned + ' · по ' + price + ' за бойца',
-      '<div class="bazaar-sell-actions">' + actions.join("") + '</div>', id);
+    return bazaarOffer(faceImg(id), CROPS[id].name, `Доступно: ${state.barn[id]}`, bazaarQuantityOffer("sellb", id), id);
+  }
+  const BAZAAR_QUANTITY_ACTIONS = {
+    seed: { price: (id) => CROPS[id].seed, stock: "seeds", label: "Купить" },
+    fert: { price: (id) => FERTS[id].price, stock: "items", label: "Купить" },
+    buyf: { price: buyFighterPrice, stock: "barn", label: "Купить" },
+    sellb: { price: sellFighterPrice, label: "Продать", bulk: "Продать всех" },
+    list: { price: listPrice, label: "Выставить", bulk: "Выставить всех" },
+  };
+  function bazaarQuantityLimit(trade, id) {
+    if (trade.stock) return Math.max(0, Math.floor(state.gold / trade.price(id)));
+    return state.barn[id] || 0;
+  }
+  function bazaarTradeQuantity(trade, id, value) {
+    const available = bazaarQuantityLimit(trade, id);
+    if (value === "all") return available;
+    const quantity = Number(value);
+    if (Number.isSafeInteger(quantity) && quantity > 0 && quantity <= available) return quantity;
+    return 0;
+  }
+  function bazaarOrderPrice(value, amount) {
+    if (Number.isSafeInteger(value) && value > 0 && Number.isSafeInteger(value * amount)) return value;
+    return 0;
+  }
+  function bazaarStepper(id, field, label, value, max, attributes = {}) {
+    const { disabled = "", decreaseDisabled = "", increaseDisabled = "" } = attributes;
+    const inputId = `bazaar-${field}-${id}`;
+    return `<div class="bazaar-sell-quantity">
+      <label for="${inputId}">${label}</label>
+      <div class="bazaar-quantity-stepper">
+        <button class="garden-key" type="button" data-bazaar-step="-1" data-bazaar-field="${field}" aria-label="Уменьшить: ${label}" ${decreaseDisabled}><span aria-hidden="true">−</span></button>
+        <input id="${inputId}" name="${field}" type="number" inputmode="numeric" min="1" max="${max}" step="1" value="${value}" ${disabled}>
+        <button class="garden-key" type="button" data-bazaar-step="1" data-bazaar-field="${field}" aria-label="Увеличить: ${label}" ${increaseDisabled}><span aria-hidden="true">+</span></button>
+      </div>
+    </div>`;
+  }
+  function bazaarQuantityOffer(action, id, extra = "") {
+    const trade = BAZAAR_QUANTITY_ACTIONS[action];
+    const available = bazaarQuantityLimit(trade, id);
+    const price = trade.price(id);
+    let amount = Math.min(1, available);
+    if (!trade.stock) amount = Math.max(1, available - 1);
+    let disabled = "";
+    let decreaseDisabled = "";
+    let increaseDisabled = "";
+    if (!available) disabled = "disabled";
+    if (amount <= 1) decreaseDisabled = "disabled";
+    if (amount === available) increaseDisabled = "disabled";
+    let unit = `<div class="bazaar-sell-unit">Цена за 1 ${inlinePrice(price)}</div>`;
+    let priceField = "";
+    let bulk = "";
+    if (action === "sellb") bulk = `<button class="garden-key bazaar-sell-all" type="button" ${disabled} data-do="${action}" data-arg="${id}:all">${trade.bulk}</button>`;
+    if (action === "list") {
+      unit = "";
+      priceField = bazaarStepper(id, "price", "Цена за бойца", price, Number.MAX_SAFE_INTEGER);
+      bulk = `<button class="garden-key bazaar-sell-all" type="submit" value="all" formnovalidate>${trade.bulk}</button>`;
+    }
+    return `${unit}
+      <form class="bazaar-sell-form" data-bazaar-quantity="${id}" data-bazaar-action="${action}">
+        <div class="bazaar-sell-values">
+          ${bazaarStepper(id, "quantity", "Количество", amount, available, { disabled, decreaseDisabled, increaseDisabled })}
+          ${priceField}
+          <span class="bazaar-sell-total">Итого <output aria-label="Итог за выбранное количество">${inlinePrice(amount * price)}</output></span>
+        </div>
+        <div class="bazaar-sell-actions">
+          <button class="buy bazaar-buy-button" type="submit" ${disabled}>${trade.label}</button>
+          ${bulk}
+        </div>
+        ${extra}
+      </form>`;
   }
   function bazaarListedFighter(listing, index) {
     const name = CROPS[listing.crop].name + " ×" + listing.n;
-    let status = "Дороже рынка — могут не купить";
+    let status = "Игра не выкупает ордера по этой цене";
     if (listing.price <= sellFighterPrice(listing.crop) * 1.5) {
       const remaining = Math.max(0, listing.at + LIST_MIN * MINUTE - state.time);
       status = "Купят примерно через " + clock(remaining);
     }
     return bazaarOffer(faceImg(listing.crop), name, "Цена за бойца · " + status,
-      bazaarDeal("unlist", index, listing.price, "Снять", "Снять заявку: " + name), listing.crop);
+      bazaarDeal("unlist", index, listing.price, "Снять", "Снять ордер: " + name), listing.crop);
   }
   function bazaarFighterToList(id) {
     const name = CROPS[id].name;
     const have = state.barn[id];
-    const count = Math.min(5, have);
-    const price = listPrice(id);
-    const description = `В Сборном пункте ${have}<br>Скупщик даёт ${sellFighterPrice(id)} за бойца`;
-    return bazaarOffer(faceImg(id), name, description,
-      bazaarDeal("list", id, price, "Выставить " + count, `Выставить: ${name} ×${count}, по ${price} золота за бойца`), id);
+    const description = `Доступно: ${have}`;
+    return bazaarOffer(faceImg(id), name, description, bazaarQuantityOffer("list", id), id);
   }
   function bazaarCard(tab) {
+    const active = document.activeElement;
+    const restoreFocus = bazaarShelf.contains(active) && active !== bazaarShelf;
     if (tab && B_TABS.some(([id]) => id === tab) && tab !== bazaarTab) {
       bazaarTab = tab;
+      if (tab !== "offers" && tab !== "players" && tab !== "sell") bazaarGameTab = tab;
+      confirmMerchantSale = "";
       bazaarShelf.scrollTop = 0;
     }
     let items;
@@ -4651,8 +4679,12 @@
         items = '<p>Купленные бойцы поступают в Сборный пункт.</p>' + Object.keys(CROPS).map(bazaarFighterRow).join("");
         break;
       case "sell":
-        items = '<p>Скупщик сразу принимает бойцов по указанной цене. Чтобы назначить свою цену, откройте «Заявки».</p>' +
-          Object.keys(CROPS).filter((id) => state.barn[id] > 0).map(bazaarSellRow).join("");
+        items = '<p>Скупщик сразу выкупает бойцов по указанной цене.</p>';
+        items += Object.keys(CROPS).filter((id) => state.barn[id] > 0).map(bazaarSellRow).join("") ||
+          '<p class="soon">В Сборном пункте нет бойцов.</p>';
+        break;
+      case "offers":
+        items = '<p>Биржа игроков пока недоступна.</p>';
         break;
       case "gnome":
         items = '<p>Гном работает в огороде сам и остаётся навсегда.</p>' +
@@ -4662,11 +4694,28 @@
         items = listingsTab();
     }
     $("#bazaarGold").textContent = state.gold.toLocaleString("ru");
-    $("#bazaarTabs").innerHTML = B_TABS.slice(0, 3).map(bazaarTabButton).join("");
-    $("#bazaarTrade").innerHTML = B_TABS.slice(3).map(bazaarTabButton).join("");
+    const playerMarket = bazaarTab === "offers" || bazaarTab === "players";
+    const merchant = bazaarTab === "sell";
+    const buying = !playerMarket && !merchant;
+    let section = "Купить у игры";
+    if (merchant) section = "Скупка бойцов";
+    if (playerMarket) section = "Биржа игроков";
+    $("#bazaarSection").textContent = section;
+    $("#bazaarSources").innerHTML = bazaarTabButton([bazaarGameTab, "Купить", "/assets/garden/garden-reward-gold.png"], buying) +
+      bazaarTabButton(["sell", "Скупка", "/assets/garden/bazaar-seed-sack.webp"], merchant) +
+      bazaarTabButton(["offers", "Биржа", "/assets/garden/obj/order-board.png"], playerMarket);
+    $("#bazaarTabs").hidden = !buying;
+    $("#bazaarTabs").innerHTML = B_TABS.slice(0, 3).map((tab) => bazaarTabButton(tab)).join("");
+    $("#bazaarTrade").hidden = !playerMarket;
+    $("#bazaarTrade").innerHTML = B_TABS.slice(4).map((tab) => bazaarTabButton(tab)).join("");
     const scrollTop = bazaarShelf.scrollTop;
     bazaarShelf.innerHTML = items;
     bazaarShelf.scrollTop = scrollTop;
+    if (restoreFocus) {
+      const sameAction = [...bazaarShelf.querySelectorAll("[data-do]:enabled")].find((button) =>
+        button.dataset.do === active.dataset.do && button.dataset.arg === active.dataset.arg);
+      (sameAction || bazaarShelf).focus({ preventScroll: true });
+    }
   }
   // ---------- The gardener's glory ----------
   // Points of the harvest (decided 14.11.2026; numbers for the test): each fighter gathered × the crop's weight
@@ -4708,59 +4757,7 @@
   // Dwellings: the one the glory allows (1..5 by the titles from «Грядочник»), the one standing (0: a meadow).
   const homeAllowed = () => Math.min(5, G_TITLES.filter(([at]) => state.glory.total >= at).length - 1);
   const homeStanding = () => Math.max(0, ...state.objects.map((o) => KINDS[o.kind].dwelling || 0));
-  // ---------- The order board ----------
-  // Up to five notices pinned to a wooden board: some fighters of the garden's crops for gold (80 a fighter and 50
-  // more). A fulfilled one stays pinned, stamped «Выполнено», till a new notice comes in its place; a new one comes
-  // every hour (onto a stamped one's place, or a free one). Taking them is up to the player.
-  function newOrder() {
-    const veg = Object.keys(CROPS).filter((id) => opened(id) && !CROPS[id].tree);
-    const trees = Object.keys(state.harvestedTrees).filter((id) => CROPS[id]?.tree && opened(id));
-    let firstPool = veg;
-    if (trees.length && Math.random() < 0.25) firstPool = trees;
-    const first = firstPool[Math.floor(Math.random() * firstPool.length)];
-    const n = 2 + Math.floor(Math.random() * 3);
-    const items = { [first]: n };
-    if (n === 4 && Math.random() < 0.5) {
-      const others = veg.filter((id) => id !== first);
-      const second = others[Math.floor(Math.random() * others.length)];
-      if (second) {
-        items[first] = 2;
-        items[second] = 2;
-      }
-    }
-    return { items, gold: 80 * n + 50, xp: 5 * n };
-  }
-  function stepOrders() {
-    const interval = 60 * MINUTE;
-    if (!Number.isFinite(state.nextOrder)) state.nextOrder = state.time + interval;
-    let changed = false;
-    while (state.orders.length < 3) {
-      state.orders.push(newOrder());
-      changed = true;
-    }
-    if (state.time >= state.nextOrder) {
-      const elapsed = 1 + Math.floor((state.time - state.nextOrder) / interval);
-      for (let i = 0; i < elapsed; i++) {
-        const done = state.orders.findIndex((o) => o.done || o.declined);
-        if (done >= 0) state.orders[done] = newOrder();
-        else if (state.orders.length < 5) state.orders.push(newOrder());
-        else break;
-      }
-      state.nextOrder += elapsed * interval;
-      changed = true;
-    }
-    if (changed) {
-      save();
-      if (panel === ordersCard && !$("#sheet").hidden) ordersCard();
-    }
-    const t =document.getElementById("otimer");
-    if (t) {
-      const c = clock(Math.max(0, state.nextOrder - state.time));
-      if (t.textContent !== c) t.textContent = c;
-    }
-  }
-  // Orders ask for harvest — since 25.11.2026 (no barn) that is fighters from the Сборный пункт.
-  const canDo = (o) => Object.entries(o.items).every(([id, n]) => (state.barn[id] || 0) >= n);
+
   function gardenFeedCard(art, copy, action) {
     return `<li class="bazaar-offer garden-feed-entry"><div class="garden-feed-art">${art}</div>
       <div class="bazaar-copy">${copy}</div><div class="bazaar-buy">${action}</div></li>`;
@@ -4769,58 +4766,45 @@
     const building = KINDS[task.kind];
     if (building?.pic) return objectPicture(building.pic);
     if (goal.crop) return faceImg(goal.crop);
-    if (goal.orders) return objectPicture("order-board");
     if (goal.buy || goal.sell) return objectPicture("bazaar-stall");
     let source = "/assets/garden/icon-plant.png";
-    if (goal.harvest) source = "/assets/garden/icon-basket.png";
+    if (goal.harvest) source = "/assets/garden/garden-army-helmet.webp";
     else if (goal.battles) source = "/assets/ui/hud/hud-battle-swords.png";
     else if (goal.wins) source = "/assets/ui/hud/hud-trophy.png";
     else if (goal.fert) source = "/assets/garden/garden-tab-yield.webp";
     else if (goal.pests) return objectPicture("scarecrow");
     return `<img src="${source}" alt="">`;
   }
-  function ordersCard() {
-    const orderRow = (order, index) => {
-      let actions = '<span class="task-board-progress task-board-progress--done">Выполнено</span>';
-      if (order.declined) actions = '<span class="task-board-progress">Снят с доски</span>';
-      else if (!order.done) {
-        let disabled = "disabled";
-        if (canDo(order)) disabled = "";
-        actions = `<button class="gb-primary garden-feed-action" type="button" data-do="order" data-arg="${index}" ${disabled}>Выполнить</button>
-          <button class="garden-key garden-feed-secondary" type="button" data-do="declineorder" data-arg="${index}" aria-label="Отказаться от заказа">Отказаться</button>`;
-      }
-      const items = Object.entries(order.items);
-      const art = items.map(([id]) => faceImg(id)).join("");
-      const copy = items.map(([id, count]) => `<b>${CROPS[id].name} ×${count}</b><small>В Сборном пункте ${state.barn[id] || 0}</small>`).join("");
-      return gardenFeedCard(art, copy, `${priceTag(order.gold, `Награда ${order.gold} золота`)}${actions}`);
-    };
+  function levelTaskBoard() {
     const tasks = levelTasks();
     const list = tasks.map((task, index) => {
-      let progress = task.have || "";
-      let progressStyle = "task-board-progress";
+      const current = task.current ?? Number(task.done);
+      const total = task.total ?? 1;
+      const progress = `${current} из ${total}`;
+      let count = `<span class="level-task-count" aria-hidden="true">${progress}</span>`;
+      let status = "";
       if (task.done) {
-        progressStyle += " task-board-progress--done";
-        progress = "Выполнено";
+        count = "";
+        status = '<span class="level-task-done"><span aria-hidden="true">✓</span> Выполнено</span>';
       }
-      let progressLabel = "";
-      if (progress) progressLabel = `<span class="${progressStyle}">${progress}</span>`;
       let action = "";
-      if (!task.done && task.go) action = `<button class="gb-primary garden-feed-action" type="button" data-do="${task.go}">На Базар</button>`;
+      if (!task.done && task.go) action = `<button class="gb-primary garden-feed-action" type="button" data-do="${task.go}">На рынок</button>`;
       else if (!task.done && task.kind) action = `<button class="gb-primary garden-feed-action" type="button" data-do="where" data-arg="${task.kind}">${catalogWhereLabel(task.kind)}</button>`;
-      return gardenFeedCard(levelTaskArt(task, LEVEL_TASKS[state.level][index]), `<b>${task.text}</b>${progressLabel}`, action);
+      return `<li class="bazaar-offer garden-feed-entry level-task">
+        <div class="garden-feed-art">${levelTaskArt(task, LEVEL_TASKS[state.level][index])}</div>
+        <div class="level-task-body">
+          <div class="level-task-heading"><h5>${task.text}</h5>${count}</div>
+          <progress class="level-task-meter" value="${current}" max="${total}" aria-label="Прогресс задачи" aria-valuetext="${progress}"></progress>
+          ${status}${action}
+        </div>
+      </li>`;
     }).join("");
     let unlock = `Для перехода на ${state.level + 1} уровень выполните эти задачи.`;
     if (state.xp >= needFor(state.level)) unlock += " Опыт уже набран.";
     const completed = tasks.filter((task) => task.done).length;
     showObjectCard("Доска задач", objectPicture("order-board"), `Уровень ${state.level} · ${completed}/${tasks.length}`,
       `<section class="task-board-section" aria-labelledby="levelTasksTitle"><h4 id="levelTasksTitle">Задачи уровня</h4><p>${unlock}</p>
-        <ul class="garden-feed-list">${list}</ul></section>
-      <section class="task-board-section" aria-labelledby="goldTasksTitle"><h4 id="goldTasksTitle">Задания за золото</h4><ul class="garden-feed-list" id="quests"></ul></section>
-      <section class="task-board-section" aria-labelledby="ordersTitle"><h4 id="ordersTitle">Заказы жителей</h4>
-        <p>Отдайте бойцов из Сборного пункта, чтобы получить золото. Заказы можно пропускать.</p>
-        <ul class="garden-feed-list">${state.orders.map(orderRow).join("")}</ul>
-        <p class="task-board-next">Новое объявление через <b id="otimer">${clock(Math.max(0, state.nextOrder - state.time))}</b></p></section>`, "task-board-card");
-    renderQuests();
+        <ul class="garden-feed-list">${list}</ul></section>`, "task-board-card");
   }
 
   // ---------- The laboratory ----------
@@ -4855,18 +4839,27 @@
     MAKE_TIME = 10 * MINUTE;
   function stepLab() {
     const L = state.lab;
+    let finished = false;
     if (L.research && state.time >= L.research.until) {
       L.opened.push(L.research.id);
       bump("study");
       say(`Лаборатория: изучена новая культура — ${CROPS[L.research.id].name}! Её семена делаются здесь же.`);
       L.research = null;
+      finished = true;
       save();
     }
     if (L.make && state.time >= L.make.until) {
       state.seeds[L.make.id] = (state.seeds[L.make.id] || 0) + L.make.n;
       say(`Лаборатория: готово ${L.make.n} семени — ${CROPS[L.make.id].name.toLowerCase()}.`);
       L.make = null;
+      finished = true;
       save();
+    }
+    if (panel !== labCard) return;
+    if (finished) labCard();
+    for (const timer of $("#sheet").querySelectorAll("[data-lab-until]")) {
+      const text = clock(Number(timer.dataset.labUntil) - state.time);
+      if (timer.textContent !== text) timer.textContent = text;
     }
   }
   function labCard() {
@@ -4874,7 +4867,7 @@
     let research = "<p>Все 19 культур открываются уровнями огорода. Новые культуры для изучения появятся здесь позже.</p>";
     if (L.research) {
       const { id, until } = L.research;
-      const row = gardenFeedCard(faceImg(id), `<b>${CROPS[id].name}</b><small>изучается · осталось ${clock(until - state.time)}</small>`, "");
+      const row = gardenFeedCard(faceImg(id), `<b>${CROPS[id].name}</b><small>изучается · осталось <span data-lab-until="${until}">${clock(until - state.time)}</span></small>`, "");
       research = `<ul class="garden-feed-list">${row}</ul>`;
     }
     const later = Object.keys(CROPS).filter((id) => !opened(id) && L.research?.id !== id);
@@ -4890,7 +4883,7 @@
       if (L.make) {
         const { id, n, until } = L.make;
         rows = gardenFeedCard(faceImg(id),
-          `<b>${CROPS[id].name}: ${n} семени</b><small>делается · осталось ${clock(until - state.time)}</small>`, "");
+          `<b>${CROPS[id].name}: ${n} семени</b><small>делается · осталось <span data-lab-until="${until}">${clock(until - state.time)}</span></small>`, "");
       } else {
         rows = L.opened.map((id) => {
           const cost = makeCost(id);
@@ -4917,9 +4910,11 @@
       </button></footer>`, "gardenObjectTitle", "barracks-screen lab-screen");
   }
   let confirmSellf = false;
+  let confirmMerchantSale = "";
   let fertilizerPurchasedAt = -Infinity;
   function act(what, arg) {
     if (what === "close") {
+      if (suspendedSheet) return continueAfterReward();
       if (panel === barracksFighterCard) return returnToBarracks();
       if (panel === gardenResourceCard) return returnToGardenResources();
       return close();
@@ -4937,29 +4932,6 @@
         setTimeout(() => el?.classList.remove("catalog-highlight"), 2500);
       }, 120);
       return;
-    }
-    if (what === "declineorder") {
-      const order = state.orders[+arg];
-      if (!order || order.done || order.declined) return;
-      order.declined = true;
-      save();
-      return show_(ordersCard);
-    }
-    if (what === "order") {
-      const o = state.orders[+arg];
-      if (!o || o.done || o.declined) return;
-      if (!canDo(o)) return say("Не хватает бойцов в Сборном пункте.");
-      for (const [id, n] of Object.entries(o.items)) state.barn[id] -= n;
-      state.gold += o.gold;
-      // Stays pinned with the stamp till the next notice comes in its place.
-      o.done = true;
-      bump("orders");
-      gain(o.xp, "order");
-      addGlory(30);
-      say(`Заказ выполнен: +${o.gold} золота.`);
-      levelCheck();
-      save();
-      return show_(ordersCard);
     }
     if (what === "study") {
       if (state.lab.research) return say("В лаборатории уже идёт исследование.");
@@ -4984,7 +4956,7 @@
       for (const id of Object.keys(CROPS)) if (!opened(id)) state.lab.opened.push(id);
       save();
       renderDrawer();
-      say("Все культуры открыты (тест): их семена и саженцы теперь на Базаре.");
+      say("Все культуры открыты (тест): их семена и саженцы теперь на рынке.");
       return show_(bazaarCard);
     }
     if (what === "gseeds") return goToBazaar();
@@ -5008,13 +4980,20 @@
       return open(barracksFighterCard);
     }
     if (what === "tofight") return close(), $("#fight").click();
-    if (what === "buyf") {
-      const p = buyFighterPrice(arg);
-      if (state.gold < p) return say("Не хватает золота.");
-      state.gold -= p;
-      state.barn[arg] = (state.barn[arg] || 0) + 1;
-      bump("buy");
-      say(`Куплен боец: ${CROPS[arg].name.toLowerCase()} — он в Сборном пункте.`);
+    if (what === "buyf" || what === "fert" || what === "seed") {
+      const [id, requested] = arg.split(":");
+      const trade = BAZAAR_QUANTITY_ACTIONS[what];
+      if (what === "seed" && (!Object.hasOwn(CROPS, id) || !opened(id))) return;
+      if (what === "buyf" && !Object.hasOwn(CROPS, id)) return;
+      if (what === "fert" && (!Object.hasOwn(FERTS, id) || performance.now() - fertilizerPurchasedAt < 400)) return;
+      const quantity = bazaarTradeQuantity(trade, id, requested);
+      if (!quantity) return;
+      if (what === "fert") fertilizerPurchasedAt = performance.now();
+      state.gold -= trade.price(id) * quantity;
+      const stock = state[trade.stock];
+      stock[id] = (stock[id] || 0) + quantity;
+      bump("buy", quantity);
+      if (what === "buyf") say(`Куплено: ${CROPS[id].name.toLowerCase()} ×${quantity} · в Сборном пункте.`);
       save();
       return show_(bazaarCard);
     }
@@ -5084,12 +5063,14 @@
     }
     if (what === "tosell") return goToBazaar("sell");
     if (what === "list") {
-      const n = Math.min(5, state.barn[arg] || 0);
-      if (!n) return;
-      state.barn[arg] -= n;
-      (state.listings ||= []).push({ crop: arg, n, price: listPrice(arg), at: state.time });
+      const [id, requested, unitPrice] = arg.split(":");
+      const n = bazaarTradeQuantity(BAZAAR_QUANTITY_ACTIONS.list, id, requested);
+      const price = bazaarOrderPrice(Number(unitPrice), n);
+      if (!n || !price) return;
+      state.barn[id] -= n;
+      (state.listings ||= []).push({ crop: id, n, price, at: state.time });
       save();
-      say(`Выставлено: ${CROPS[arg].name.toLowerCase()} ×${n} по ${listPrice(arg)}.`);
+      say(`Выставлено: ${CROPS[id].name.toLowerCase()} ×${n} по ${price}.`);
       return show_(bazaarCard);
     }
     if (what === "unlist") {
@@ -5101,46 +5082,27 @@
       return show_(bazaarCard);
     }
     if (what === "sellb") {
-      const [id, n, from] = arg.split(":"),
-        m = n === "all" ? state.barn[id] || 0 : Math.min(+n || 1, state.barn[id] || 0);
+      const [id, count] = arg.split(":");
+      const m = bazaarTradeQuantity(BAZAAR_QUANTITY_ACTIONS.sellb, id, count);
       if (!m) return;
       const army = Object.values(state.barn).reduce((a, b) => a + b, 0);
-      if (army - m < 6 && !confirmSellf) {
-        confirmSellf = true;
+      const sale = `${id}:${m}`;
+      if (army - m < 6 && confirmMerchantSale !== sale) {
+        confirmMerchantSale = sale;
         return say("После продажи в отряде будет меньше шести. Нажмите ещё раз, чтобы продать.");
       }
-      confirmSellf = false;
+      confirmMerchantSale = "";
       state.barn[id] -= m;
       state.gold += m * sellFighterPrice(id);
       bump("sell", m);
       say(`Продано: ${CROPS[id].name.toLowerCase()} ×${m} · +${m * sellFighterPrice(id)}`);
       save();
-      return show_(from === "b" ? bazaarCard : barracksCard);
+      return show_(bazaarCard);
     }
     if (what === "usefert") {
       if (performance.now() - fertilizerPurchasedAt < 400) return;
       if (!FERTS[arg] || !(state.items[arg] > 0)) return;
       return returnToGarden(arg);
-    }
-    if (what === "fert") {
-      if (performance.now() - fertilizerPurchasedAt < 400) return;
-      const f = FERTS[arg];
-      if (state.gold < f.price) return say("Не хватает золота.");
-      fertilizerPurchasedAt = performance.now();
-      state.gold -= f.price;
-      state.items[arg] = (state.items[arg] || 0) + 1;
-      bump("buy");
-      save();
-      return show_(bazaarCard);
-    }
-    if (what === "seed") {
-      const c = CROPS[arg];
-      if (state.gold < c.seed) return say("Не хватает золота.");
-      state.gold -= c.seed;
-      state.seeds[arg] = (state.seeds[arg] || 0) + 1;
-      bump("buy");
-      save();
-      return show_(bazaarCard);
     }
     if (what === "buy") {
       close();
@@ -5174,7 +5136,7 @@
   ];
   const BUILD_CATALOG_BY_LEVEL = new Map();
   for (const kind of BUILD_CATALOG) {
-    if (KINDS[kind].tree) continue;
+    if (KINDS[kind].tree || !KINDS[kind].pic) continue;
     const level = KINDS[kind].level ?? 1;
     if (!BUILD_CATALOG_BY_LEVEL.has(level)) BUILD_CATALOG_BY_LEVEL.set(level, []);
     BUILD_CATALOG_BY_LEVEL.get(level).push(kind);
@@ -5216,11 +5178,6 @@
   function catalogGroup(title, cards) {
     if (!cards.length) return "";
     return `<section class="catalog-group"><h3>${title}</h3><div class="catalog-cards">${cards.join("")}</div></section>`;
-  }
-  function catalogButton(kind, label, disabled, dataAttribute = "data-select-kind") {
-    let status = "";
-    if (disabled) status = "disabled";
-    return `<button class="garden-key catalog-handle" type="button" ${dataAttribute}="${kind}" data-action-label="${label}" aria-label="Открыть карточку: ${label}" aria-haspopup="dialog" title="Нажмите для подробностей или перетащите на карту" ${status}><span aria-hidden="true">⠿</span></button>`;
   }
   function catalogWhereLabel(kind) {
     if (UPGRADE_SOURCE.has(kind)) return "Где улучшить";
@@ -5292,13 +5249,15 @@
       if (way.lab) panelAction = '<button type="button" class="gb-primary" data-tolab>В лабораторию</button>';
       if (panelAction) panelAction = `<div class="object-card-actions">${panelAction}</div>`;
     } else if (state.gold < prices.minimum) {
-      availability = '<small class="plant-catalog-availability">Не хватает золота</small>';
+      availability = '<small class="plant-catalog-availability short">Не хватает золота</small>';
     } else if (state.gold < prices.newPlot) {
       availability = '<small class="plant-catalog-availability">Только на готовое место</small>';
     }
     if (!cropOpen || state.gold < prices.minimum) locked = "data-catalog-locked";
     const portrait = faceImg(id);
     const details = `${fighterCardDetails(id)}<p>${detail}</p>`;
+    let detailAvailability = "";
+    if (cropOpen) detailAvailability = availability;
     return `<article class="item crop-card plant-catalog-card" tabindex="0" role="button" aria-haspopup="dialog"
       aria-label="${crop.name}: ${existingLabel.toLowerCase()} ${prices.existingPlot}, ${newLabel.toLowerCase()} ${prices.newPlot}" data-kind="crop:${id}" data-select-kind="crop:${id}" data-action-label="Посадить" ${locked}>
       <div class="catalog-art">${portrait}</div>
@@ -5307,7 +5266,7 @@
       <template>
         <div data-detail-art>${portrait}</div>
         <div data-detail-status>${status}</div>
-        <div data-detail-body>${details}${priceRows}${panelAction}</div>
+        <div data-detail-body>${details}${priceRows}${detailAvailability}${panelAction}</div>
       </template>
     </article>`;
   }
@@ -5315,9 +5274,7 @@
     const building = KINDS[kind];
     const source = UPGRADE_SOURCE.get(kind);
     const effects = EFFECTS[kind] || {};
-    let picture = "";
-    if (building.emoji) picture = `<i class="emo">${building.emoji}</i>`;
-    else if (building.pic) picture = `<img loading="lazy" src="/assets/garden/obj/${building.pic}.png" alt="">`;
+    const picture = `<img loading="lazy" src="/assets/garden/obj/${building.pic}.png" alt="">`;
     let detail = ABOUT[kind]?.[0] || "Украшает огород.";
     if (!ABOUT[kind] && building.dwelling) detail = "Жилище огородника. Заменяет предыдущий дом.";
     const facts = buildingDetails(kind, effects);
@@ -5366,13 +5323,11 @@
     return catalogCard(kind, building.name, picture, status, details, handle, action, style, { cardControl, prices });
   }
   function catalogCard(kind, name, picture, status, details, handle, action, style, { cardControl = "", prices = "" } = {}) {
-    let artClass = "catalog-art";
-    if (kind.startsWith("crop:") || kind.startsWith("fertilizer:")) artClass += " crop-art";
     let detailsButton = "";
     if (!cardControl) detailsButton = `<button class="garden-key catalog-details-button" type="button" data-catalog-details aria-haspopup="dialog" aria-label="Подробнее: ${name}">Подробнее ›</button>`;
     return `<article class="item${style}" data-kind="${kind}" ${cardControl}>
       <div class="catalog-card-main">
-        ${handle}<div class="${artClass}">${picture}</div>
+        ${handle}<div class="catalog-art">${picture}</div>
         <div class="item-info"><h4>${name}</h4><b class="stock">${status}</b></div>
       </div>
       ${prices}${detailsButton}
@@ -5415,7 +5370,8 @@
       if (open.length) available.push(catalogGroup(`Уровень ${level}`, open.map(buildingCard)));
       if (closed.length) locked.push(catalogGroup(`Уровень ${level} · закрыто`, closed.map(buildingCard)));
     }
-    catalogList.innerHTML = [...available, ...locked, catalogGroup("Декор", DECOR_CATALOG.map(buildingCard))].join("");
+    const decor = DECOR_CATALOG.filter((kind) => KINDS[kind].pic).map(buildingCard);
+    catalogList.innerHTML = [...available, ...locked, catalogGroup("Декор", decor)].join("");
     restoreCatalogPosition(position);
   }
   let drawerMode = "build";
@@ -5452,6 +5408,7 @@
     $("#catalogDetailsHeader").innerHTML = objectCardHeader("catalogDetailsTitle", title, picture, status);
     $("#catalogDetailsBody").innerHTML = body;
     opener.focus({ preventScroll: true });
+    $("#catalogDetails .object-card-status").classList.toggle("short", status.startsWith("Не хватает золота"));
     catalogDetails.showModal();
     catalogDetails.querySelector(".object-card-scroll").scrollTop = 0;
     $("#catalogDetailsTitle").focus({ preventScroll: true });
@@ -5465,11 +5422,11 @@
     showDetails(crop.name, faceImg(id), `В Сборном пункте: ${state.barn[id] || 0}`, fighterCardDetails(id), opener);
   }
   function catalogActionControl(card) {
-    if (card.matches("[data-select-kind]")) return card;
-    return card.querySelector(".catalog-handle");
+    if (card.matches("[data-select-kind],[data-fertilizer]")) return card;
+    return null;
   }
-  catalogList.addEventListener("keydown", (event) => {
-    if (!event.target.matches(".item[role=button]")) return;
+  catalog.parentElement.addEventListener("keydown", (event) => {
+    if (!event.target.matches(".garden-catalog .item[role=button]")) return;
     if (event.key !== "Enter" && event.key !== " ") return;
     event.preventDefault();
     if (!event.repeat) event.target.click();
@@ -5506,11 +5463,6 @@
     gardenDock.inert = open;
     $("#gardenSigns").inert = open;
   }
-  function catalogFeedback(panel, message = "") {
-    const feedback = panel.querySelector(".catalog-feedback");
-    feedback.textContent = message;
-    feedback.hidden = !message;
-  }
   function toggleDrawer(open, mode = drawerMode, opener = null) {
     if (!catalog.hidden) {
       rememberCatalogPosition();
@@ -5524,7 +5476,6 @@
     $("#drawerTab").setAttribute("aria-expanded", String(open && mode === "build"));
     if (open) {
       catalogOpener = opener;
-      catalogFeedback(catalog);
       selectFertilizer(null);
       closeFertilizerPicker();
       setResourcesOpen();
@@ -5549,21 +5500,45 @@
     if (catalog.hidden) closeFertilizerPicker(true);
     else toggleDrawer(false);
   };
-  document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || catalogDetails.open) return;
-    if (catalogDrag?.moved) clearCatalogDrag();
+  function hasGardenBackLayer() {
+    return catalogDetails.open || inBazaar || panel || ghost || catalogDrag || fertilizerDrag || selectedFertilizer ||
+      !catalog.hidden || !fertilizerPicker.hidden || !menu.hidden || !resourceDetails.hidden || !$("#place").hidden;
+  }
+  function gardenBack() {
+    if (catalogDetails.open) catalogDetails.close();
+    else if (inBazaar) returnToGarden();
+    else if (panel) act("close");
+    else if (catalogDrag?.moved) clearCatalogDrag();
     else if (ghost?.catalog) cancelCatalogPlacement();
     else if (!catalog.hidden) toggleDrawer(false);
     else if (fertilizerDrag) stopFertilizerDrag();
     else if (!fertilizerPicker.hidden) closeFertilizerPicker(true);
     else if (selectedFertilizer) cancelFertilizerSelection();
-    else if (panel === barracksFighterCard) returnToBarracks();
-    else if (panel === gardenResourceCard) returnToGardenResources();
-    else if (!$("#sheet").hidden) close();
+    else if (!menu.hidden) hideMenu();
+    else if (ghost || !$("#place").hidden) endPlacing();
     else if (!resourceDetails.hidden) {
       resourceToggle.focus({ preventScroll: true });
       setResourcesOpen();
-    } else if (!gardenTour.hidden) finishGardenTour();
+    }
+  }
+  document.addEventListener("keydown", (event) => {
+    if (catalogDetails.open) return;
+    if (event.key === "Escape" && hasGardenBackLayer()) {
+      event.preventDefault();
+      gardenBack();
+    }
+    if (event.key !== "Tab" || !panel) return;
+    const sheet = $("#sheet");
+    const controls = [...sheet.querySelectorAll("button:not(:disabled), a[href], [tabindex='0']")]
+      .filter((control) => control.getClientRects().length);
+    const active = document.activeElement;
+    let edge = controls.at(-1);
+    if (event.shiftKey) edge = controls[0];
+    if (controls.includes(active) && active !== edge) return;
+    event.preventDefault();
+    let next = controls[0];
+    if (event.shiftKey) next = controls.at(-1);
+    (next || sheet.querySelector("#gardenObjectTitle"))?.focus();
   });
   function aimCatalogPlacement(sx, sy, dx = 0, dy = 0) {
     const [x, y] = toWorld(sx, sy);
@@ -5593,6 +5568,7 @@
     tool = null;
     toggleDrawer(false);
     ghost = placement;
+    ghost.catalogChoice = choice;
     gardenDock.inert = true;
     $("#gardenSigns").inert = true;
     startCatalogPreview();
@@ -5730,7 +5706,6 @@
     if (!point) return;
     if (fertilizer) {
       if (applyGardenFertilizer(fertilizerBed(point.x, point.y), fertilizer)) closeFertilizerPicker(true);
-      else catalogFeedback(fertilizerPicker, sayText);
       return;
     }
     ghost = preview;
@@ -5738,7 +5713,7 @@
     const issue = catalogPlacementIssue();
     if (issue) {
       ghost = null;
-      catalogFeedback(catalog, issue);
+      say(issue);
       return;
     }
     toggleDrawer(false);
@@ -5752,6 +5727,7 @@
   }
   window.addEventListener("pointercancel", cancelCatalogPointer);
   window.addEventListener("blur", clearCatalogDrag);
+  catalogDetails.addEventListener("close", showNextLevelReward);
   catalogList.addEventListener("lostpointercapture", cancelCatalogPointer);
   function startCatalogPreview() {
     // Prefer the visible centre. If that spot is occupied, try nearby positions within the screen.
@@ -5814,7 +5790,9 @@
     const center = Math.max(leftEdge + 36, Math.min(rightEdge - 36, x));
     const halfWidth = KINDS[ghost.kind].foot[0] * cam.zoom;
     const spread = Math.min(105, Math.max(36, halfWidth + 24));
-    const top = Math.max(SAFE.t + 92, Math.min(H - SAFE.b - 30, y - 14));
+    const notice = $("#hint").getBoundingClientRect();
+    const bottom = H - SAFE.b - 30;
+    const top = Math.min(bottom, Math.max(SAFE.t + 92, notice.bottom + 26, y - 14));
     const cancel = $("#placementCancel");
     const okay = $("#placementOkay");
     cancel.style.left = Math.max(leftEdge, center - spread) + "px";
@@ -5825,13 +5803,17 @@
   function showPlacementChecks() {
     positionPlacementChecks(catalogPlacementFits());
     $("#placementChecks").hidden = false;
+    const control = $("#placementOkay:enabled") || $("#placementCancel");
+    control.focus({ preventScroll: true });
   }
   function cancelCatalogPlacement() {
     if (!ghost?.catalog) return;
+    const choice = ghost.catalogChoice;
     let opener = $("#drawerTab");
     if (ghost.crop) opener = $("#plantTab");
     endPlacing();
     toggleDrawer(true, drawerMode, opener);
+    if (choice) catalogList.querySelector(`[data-kind="${CSS.escape(choice)}"]`)?.focus({ preventScroll: true });
   }
   $("#placementCancel").onclick = cancelCatalogPlacement;
   $("#placementOkay").onclick = () => {
@@ -5909,23 +5891,54 @@
   //   more — just placed a bought one: "Готово" / "Ещё одну · N" (the next appears beside it).
   let lastPlaced = null,
     razing = null; // a bed or building offered for razing (they are not moved)
+  function placementIssue() {
+    if (!fits(ghost.moving || ghost, ghost.x, ghost.y, ghost.upgradeOf)) return "Здесь тесно: вокруг нужен проход.";
+    if (ghost.moving) return "";
+    let cost = priceOf(ghost.kind);
+    if (ghost.upgradeOf) cost = upgradeCost(ghost.upgradeOf.kind, ghost.kind);
+    if (state.gold < cost) return "Не хватает золота.";
+    return "";
+  }
   function placeBar(mode) {
-    const box = $("#place"),
-      k = ghost ? KINDS[ghost.kind] : razing ? KINDS[razing.kind] : lastPlaced && KINDS[lastPlaced.kind],
-      o = ghost?.moving,
-      sellable = o && !KINDS[o.kind].unique && !(o.kind === "bed" && o.crop),
-      btn = (id, cls, text) => `<button class="${cls}" data-p="${id}">${text}</button>`;
-    box.innerHTML =
-      mode === "raze"
-        ? btn("keep", "no", "Оставить") + btn("raze", "no del", `Снести · вернётся ${Math.floor((k.price || 0) / 2)}`)
-        : mode === "new"
-        ? ghost.upgradeOf
-          ? btn("cancel", "no", "✕ Отмена") + btn("ok", "ok", `✓ Улучшить здесь · ${Math.round((priceOf0(ghost.kind) - priceOf0(ghost.upgradeOf.kind)) * 0.7)}`)
-          : btn("cancel", "no", "✕ Не покупать") + btn("ok", "ok", `✓ Купить и поставить · ${priceOf(ghost.kind) || "даром"}`)
-        : mode === "move"
-          ? btn("cancel", "no", "↩ Вернуть на место") + (sellable ? btn("sell", "no del", `Продать за ${Math.floor((k.price || 0) / 2)}`) : "") + btn("ok", "ok", "✓ Поставить сюда")
-          : btn("done", "no", "Готово") + btn("more", "ok", `+ Ещё одну · ${priceOf(lastPlaced.kind) || "даром"}`);
-    box.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => placeAct(b.dataset.p)));
+    const box = $("#place");
+    const btn = (id, cls, label) => `<button type="button" class="${cls}" data-p="${id}">${label}</button>`;
+    const priced = (label, cost) => {
+      if (cost) return `${label} ${priceTag(cost)}`;
+      return `${label} · даром`;
+    };
+    let actions;
+    if (mode === "raze") {
+      actions = btn("keep", "no", "Оставить") + btn("raze", "del", `Снести · вернётся ${priceTag(backPrice(razing))}`);
+    } else if (mode === "new") {
+      if (ghost.upgradeOf) {
+        const cost = upgradeCost(ghost.upgradeOf.kind, ghost.kind);
+        actions = btn("cancel", "no", "✕ Отмена") + btn("ok", "ok", priced("✓ Улучшить здесь", cost));
+      } else {
+        actions = btn("cancel", "no", "✕ Не покупать") + btn("ok", "ok", priced("✓ Купить и поставить", priceOf(ghost.kind)));
+      }
+    } else if (mode === "hold" || mode === "move") {
+      const object = ghost.moving;
+      actions = btn("cancel", "no", "↩ Вернуть на место");
+      if (mode === "move") {
+        if (!KINDS[object.kind].unique && !CORE.includes(object.kind) && !(object.kind === "bed" && object.crop)) {
+          actions += btn("sell", "del", `Продать за ${priceTag(backPrice(object))}`);
+        }
+        actions += btn("ok", "ok", "✓ Поставить сюда");
+      }
+    } else {
+      actions = btn("done", "no", "Готово") + btn("more", "ok", priced("+ Ещё одну", priceOf(lastPlaced.kind)));
+    }
+    box.innerHTML = actions;
+    box.querySelectorAll("[data-p]").forEach((button) => {
+      button.onclick = () => {
+        if (button.classList.contains("del") && !button.classList.contains("sure")) {
+          button.classList.add("sure");
+          button.prepend("Точно? ");
+          return;
+        }
+        placeAct(button.dataset.p);
+      };
+    });
     if (mode === "more") box.querySelector('[data-p="more"]').disabled = state.gold < priceOf(lastPlaced.kind);
     setResourcesOpen();
     $("#bottom").hidden = true;
@@ -5937,7 +5950,8 @@
     // The object in hand is always in sight: the view moves to it if it is off the screen.
     const [sx, sy] = toScreen(ghost.x, ghost.y - 80);
     if (sx < 40 || sx > W - 40 || sy < 60 || sy > H - 40) ([cam.x, cam.y] = [ghost.x, ghost.y - 80]), clampCam();
-    placeBar(ghost.moving ? "move" : "new");
+    if (ghost.moving) placeBar("move");
+    else placeBar("new");
   }
   // The free spot nearest to an object (beside it first), for the next one of its kind.
   function spotBeside(o) {
@@ -6032,6 +6046,12 @@
     placeBar("more");
   }
   function endPlacing() {
+    const active = document.activeElement;
+    let restoreFocus = null;
+    if (ghost?.catalog && $("#placementChecks").contains(active)) {
+      restoreFocus = $("#drawerTab");
+      if (ghost.crop) restoreFocus = $("#plantTab");
+    }
     ghost = null;
     if (drag?.kind === "catalog") drag = null;
     razing = null;
@@ -6041,6 +6061,7 @@
     $("#gardenSigns").inert = false;
     $("#placementChecks").hidden = true;
     $("#place").hidden = true;
+    restoreFocus?.focus({ preventScroll: true });
   }
 
   let selectedFertilizer = null;
@@ -6053,10 +6074,12 @@
   const fertilizerTokenArt = $("#gardenFertTokenArt");
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const noFertilizerTarget = "Нет подходящих грядок. Нажмите на иконку предмета, чтобы убрать её.";
+  let fertilizerTargetHint = false;
 
   function selectFertilizer(kind) {
     stopFertilizerDrag();
     selectedFertilizer = kind;
+    fertilizerTargetHint = false;
     fertilizerToken.hidden = !kind;
     if (kind) {
       const item = FERTS[kind];
@@ -6082,23 +6105,26 @@
     setResourcesOpen();
     fertilizerOpener = tab;
     $("#gardenFertTitle").textContent = tab.title;
-    catalogFeedback(fertilizerPicker);
     const cards = [];
     for (const [kind, item] of Object.entries(FERTS)) {
       if (item.category !== tab.dataset.category) continue;
       const count = state.items[kind] || 0;
       const picture = `<img src="/assets/garden/garden-item-${item.category}.webp" alt="">`;
       const details = `<p>${fertilizerEffect(item)}</p>`;
-      let status = priceTag(item.price);
-      let style = " crop-card";
-      const affordable = canSpendFertilizer(kind);
+      let status = "";
+      let prices = "";
+      let style = "";
+      let handle = '<span class="catalog-handle" aria-hidden="true">⠿</span>';
+      let cardControl = `tabindex="0" role="button" aria-haspopup="dialog" data-fertilizer="${kind}"`;
       if (count > 0) status = `У вас ${count}`;
-      else if (!affordable) {
-        status = `Нужно ${priceTag(item.price)}`;
-        style += " poor";
+      else prices = `<div class="catalog-prices">${catalogPriceRow("Цена", item.price)}</div>`;
+      if (!canSpendFertilizer(kind)) {
+        status = "Не хватает золота";
+        style = " poor catalog-unaffordable";
+        handle = "";
+        cardControl += " data-catalog-locked";
       }
-      const handle = catalogButton(kind, `Применить: ${item.name}`, !affordable, "data-fertilizer");
-      cards.push(catalogCard(`fertilizer:${kind}`, item.name, picture, status, details, handle, "", style));
+      cards.push(catalogCard(`fertilizer:${kind}`, item.name, picture, status, details, handle, "", style, { cardControl, prices }));
     }
     fertilizerList.innerHTML = cards.join("");
     fertilizerPicker.querySelector(".drawer-list").scrollTop = 0;
@@ -6139,7 +6165,6 @@
     const restoreFocus = document.activeElement === fertilizerToken;
     const { category } = FERTS[selectedFertilizer];
     selectFertilizer(null);
-    if (sayText === noFertilizerTarget) sayUntil = 0;
     if (restoreFocus) $(`#ferts [data-category="${category}"]`).focus({ preventScroll: true });
   }
   function returnFertilizer(x, y) {
@@ -6169,7 +6194,7 @@
     showFertilizerTargetHint(kind);
   }
   function showFertilizerTargetHint(kind) {
-    if (!beds().some((bed) => canFert(bed, kind))) say(noFertilizerTarget);
+    fertilizerTargetHint = !beds().some((bed) => canFert(bed, kind));
   }
   function fertilizerBed(x, y) {
     const bed = bedUnder(x, y) || badgeUnder(x, y);
@@ -6315,14 +6340,12 @@
     placeOrderBoard();
     placeBazaar();
     spaceGardenLandmarks();
-    refillQuests();
     for (const w of walkers) Object.assign(w, { x: w.home[0], y: w.home[1], jobs: [], doing: null, aim: null, path: [], rest: 0 });
     tool = null;
     save();
     close();
     endPlacing();
     hideMenu();
-    renderQuests();
     renderDrawer();
     fit();
     tutorialNextAt = 0;
@@ -6334,6 +6357,49 @@
     // Long enough to be read: about 60 ms a letter, never under 2.5 s.
     sayUntil = performance.now() + Math.max(2500, text.length * 60);
   }
+  let activeNotice = null;
+  function showGardenNotices(text) {
+    let surface = $("#hint");
+    if (catalogDetails.open) surface = $("#detailNotices");
+    else if (panel) surface = sheetNotice;
+    else if (inBazaar) surface = $("#bazaarNotices");
+    else if (!catalog.hidden && !catalog.classList.contains("is-dragged-out")) surface = $("#catalogNotices");
+    else if (!fertilizerPicker.hidden && !fertilizerPicker.classList.contains("is-dragged-out")) surface = $("#fertilizerNotices");
+    if (activeNotice !== surface) {
+      activeNotice?.querySelectorAll("[role]").forEach((node) => { node.textContent = ""; });
+      activeNotice = surface;
+    }
+    const alert = surface.querySelector('[role="alert"]');
+    const status = surface.querySelector('[role="status"]');
+    if (alert.textContent !== recoveryNotice) alert.textContent = recoveryNotice;
+    if (status.textContent !== text) status.textContent = text;
+  }
+  let telegramBackButton;
+  let telegramBackVisible = false;
+  let telegramHost = window;
+  try {
+    if (window.parent.document) telegramHost = window.parent;
+  } catch {}
+  function syncTelegramBackButton() {
+    if (!telegramBackButton) telegramBackButton = telegramHost.Telegram?.WebApp?.BackButton || window.Telegram?.WebApp?.BackButton;
+    if (!telegramBackButton) return;
+    const visible = Boolean(hasGardenBackLayer());
+    if (telegramBackVisible === visible) return;
+    telegramBackVisible = visible;
+    if (visible) {
+      telegramBackButton.onClick(gardenBack);
+      telegramBackButton.show();
+    } else {
+      telegramBackButton.offClick(gardenBack);
+      telegramBackButton.hide();
+    }
+  }
+  addEventListener("pagehide", () => {
+    if (!telegramBackVisible) return;
+    telegramBackButton.offClick(gardenBack);
+    telegramBackButton.hide();
+    telegramBackVisible = false;
+  });
   // ---------- Contextual recommendations for a new garden ----------
   const gardenTour = $("#gardenTour");
   const gardenTourTitle = $("#gardenTourTitle");
@@ -6376,22 +6442,20 @@
     const maxLeft = W - SAFE.r - width - inset;
     const minTop = SAFE.t + inset;
     const maxTop = H - SAFE.b - height - inset;
-    let left = anchor.x - width / 2;
-    let top = anchor.top - height - inset;
-    if (top < minTop) {
-      top = anchor.bottom + inset;
-      if (top > maxTop) {
-        const besideLeft = anchor.left - width - inset;
-        const besideRight = anchor.right + inset;
-        if (besideLeft >= minLeft || besideRight <= maxLeft) {
-          left = besideLeft;
-          if (left < minLeft) left = besideRight;
-          top = (anchor.top + anchor.bottom - height) / 2;
-        }
-      }
+    const center = Math.max(minLeft, Math.min(maxLeft, anchor.x - width / 2));
+    const middle = Math.max(minTop, Math.min(maxTop, (anchor.top + anchor.bottom - height) / 2));
+    const notice = $("#hint").getBoundingClientRect();
+    const candidates = [[center, anchor.top - height - inset], [center, anchor.bottom + inset],
+      [anchor.left - width - inset, middle], [anchor.right + inset, middle]];
+    for (const [left, top] of candidates) {
+      if (left < minLeft || left > maxLeft || top < minTop || top > maxTop) continue;
+      if (notice.height && left < notice.right && left + width > notice.left &&
+          top < notice.bottom && top + height > notice.top) continue;
+      gardenTour.style.left = left + "px";
+      gardenTour.style.top = top + "px";
+      return;
     }
-    gardenTour.style.left = Math.max(minLeft, Math.min(maxLeft, left)) + "px";
-    gardenTour.style.top = Math.max(minTop, Math.min(maxTop, top)) + "px";
+    gardenTour.hidden = true;
   }
   function showTutorialTip(step, target, title, text, art) {
     tutorialTarget = target;
@@ -6420,7 +6484,6 @@
     tutorialNextAt = performance.now() + 650;
     save();
   }
-  $("#gardenTourClose").onclick = () => finishGardenTour();
   $("#gardenTourSkip").onclick = () => finishGardenTour();
   function battleTutorialText(fight) {
     if (fight.classList.contains("ready")) return "Отряд готов. Нажмите «В бой», чтобы начать сражение.";
@@ -6436,7 +6499,8 @@
       if (ripe(bed) && recordTutorialBed(bed)) changed = true;
     }
     if (changed) save();
-    const controlsBlocked = ghost || tool || !menu.hidden || !catalog.hidden || !fertilizerPicker.hidden ||
+    const controlsBlocked = pointers.size || ghost || tool || !menu.hidden || !catalog.hidden || !fertilizerPicker.hidden ||
+      !resourceDetails.hidden || selectedFertilizer ||
       !$("#sheet").hidden || catalogDetails.open || $("#bottom").hidden;
     if (tutorialTarget) {
       const anchor = tutorialAnchor();
@@ -6484,6 +6548,7 @@
       if (issue) return issue;
     }
     if (performance.now() < sayUntil) return sayText;
+    if (fertilizerTargetHint) return noFertilizerTarget;
     if (ghost?.catalog) {
       if (!$("#placementChecks").hidden) {
         if (!catalogPlacementInView()) return "Коснитесь карты, чтобы выбрать новое место.";
@@ -6498,7 +6563,17 @@
       }
       return "Перетащите объект или сдвиньте карту.";
     }
-    if (ghost) return ghost.moving ? `Перетащите: ${KINDS[ghost.kind].name.toLowerCase()}` : `Поставьте: ${KINDS[ghost.kind].name.toLowerCase()} · ${priceOf(ghost.kind) || "даром"}`;
+    if (ghost) {
+      if (ghost.back) return "";
+      const issue = placementIssue();
+      if (issue && !ghost.hold) return issue;
+      const name = KINDS[ghost.kind].name.toLowerCase();
+      if (ghost.hold) return `Перетащите: ${name}. Отпустите — встанет на место.`;
+      if (ghost.moving) return `Перетащите: ${name}`;
+      let cost = priceOf(ghost.kind);
+      if (ghost.upgradeOf) cost = upgradeCost(ghost.upgradeOf.kind, ghost.kind);
+      return `Поставьте: ${name} · ${cost || "даром"}`;
+    }
     return "";
   }
 
@@ -6540,7 +6615,7 @@
   const resourceTotals = $("#resourceTotals");
   resourceTotals.innerHTML = Object.entries(RESOURCE_INFO).map(([key, { name, icon }]) =>
     `<li><button class="garden-key garden-resource-row" type="button" data-resource="${key}" aria-haspopup="dialog">
-      <span><span aria-hidden="true">${icon}</span> ${name}</span><b class="garden-resource-balance"></b>
+      <span class="garden-resource-name"><span aria-hidden="true">${icon}</span><span>${name}</span></span><b class="garden-resource-balance"></b>
       <span class="garden-chevron" aria-hidden="true"></span>
     </button></li>`
   ).join("");
@@ -6560,8 +6635,11 @@
       .filter(([, output]) => output[selectedResource] > 0)
       .map(([kind, output]) => `<li>${KINDS[kind].name} · +${output[selectedResource]}</li>`)
       .join("");
-    showObjectCard(name, picture, `Есть: ${made} · Нужно: ${used}`,
+    let status = `Есть: ${made} · Нужно: ${used}`;
+    if (made < used) status += ` · Не хватает: ${used - made}`;
+    showObjectCard(name, picture, status,
       `<p>${effect}</p><p>${shortage}</p><p><b>Источники</b></p><ul class="object-card-facts">${sources}</ul>`, "garden-resource-card");
+    $("#sheet .object-card-status").classList.toggle("short", made < used);
   }
   function returnToGardenResources() {
     close();
@@ -6588,7 +6666,8 @@
     for (const row of resourceRows) {
       const { made, used } = res[row.dataset.resource];
       const balance = row.querySelector(".garden-resource-balance");
-      const text = `${made}/${used}`;
+      let text = `${made}/${used}`;
+      if (made < used) text = `Не хватает: ${used - made}`;
       if (balance.textContent !== text) balance.textContent = text;
       row.classList.toggle("short", made < used);
     }
@@ -6614,7 +6693,7 @@
     sign.onclick = () => {
       const kind = sign.dataset.landmark;
       if (kind === "armory") open(barracksCard);
-      else if (kind === "order-board") open(ordersCard);
+      else if (kind === "order-board") open(levelTaskBoard);
       else goToBazaar();
     };
   }
@@ -6647,14 +6726,13 @@
   function frame(now) {
     // Asked for first, so one error in a frame does not stop the game for good.
     nextFrame(frame);
+    syncTelegramBackButton();
     tick();
     stepPests(now);
     autoWater(now);
     stepLab();
-    stepOrders();
     if (now >= nextGnomeSync) {
       syncGnomes();
-      refillQuests();
       nextGnomeSync = now + 1000;
     }
     // A building put down, moved or taken away: every way is found again (an old one may lead through the new building).
@@ -6671,7 +6749,7 @@
       showTop("#bazaarGold", state.gold.toLocaleString("ru"));
       let status = "";
       if (now < sayUntil) status = sayText;
-      showTop("#bazaarStatus", status);
+      showGardenNotices(status);
       return;
     }
     const gold = state.gold;
@@ -6693,17 +6771,11 @@
       updateGardenResources();
     }
     $("#speed").classList.toggle("on", state.speed !== 1);
-    const h = hint();
-    const hintBox = $("#hint");
-    if (hintBox.textContent !== h) {
-      hintBox.textContent = h;
-      hintBox.classList.toggle("is-fertilizer-hint", h === noFertilizerTarget);
-    }
+    showGardenNotices(hint());
     const t0 = performance.now();
     draw(now);
     positionGardenSigns();
     drawMs = drawMs * 0.9 + (performance.now() - t0) * 0.1;
-    drawButterflies(now);
     drawBadges(now);
     stepTut(now);
     drawFloaters(now);
@@ -6785,22 +6857,91 @@
   tick();
   fit();
   clampCam();
-  renderQuests();
+  function awayCard() {
+    const a = awaySummary;
+    const elapsed = catalogMinutes(Math.round(a.away));
+    const events = [];
+    if (a.water) events.push(`Водонос полил грядок: ${a.water}`);
+    if (a.pest) events.push(`Сторож прогнал вредителей: ${a.pest}`);
+    if (a.pestsLeft) events.push(`На грядках вредители: ${a.pestsLeft} — прогоните (или поставьте чучело, курятник, будку, пруд)`);
+    if (a.gold) events.push(`Зачислено золота: ${a.gold}`);
+    showObjectCard("Пока вас не было", '<img src="/assets/garden/icon-basket.png" alt="">', `Прошло ${elapsed}`,
+      `<ul class="object-card-facts">${events.map((event) => `<li>${event}</li>`).join("")}</ul>
+      <div class="object-card-actions"><button class="gb-primary" type="button" data-do="close">Продолжить</button></div>`, "away-card");
+  }
   if (inBazaar) {
-    document.title = "Базар";
+    document.title = "Рынок";
     $("#gardenPage").hidden = true;
     bazaarPage.hidden = false;
+    function updateBazaarQuantity(form) {
+      confirmMerchantSale = "";
+      const id = form.dataset.bazaarQuantity;
+      const trade = BAZAAR_QUANTITY_ACTIONS[form.dataset.bazaarAction];
+      const quantity = bazaarTradeQuantity(trade, id, form.elements.quantity.valueAsNumber);
+      const available = bazaarQuantityLimit(trade, id);
+      let price = trade.price(id);
+      if (form.elements.price) {
+        const value = form.elements.price.valueAsNumber;
+        price = bazaarOrderPrice(value, quantity);
+        form.querySelector('[value="all"]').disabled = !available || !bazaarOrderPrice(value, available);
+        form.querySelector('[data-bazaar-field="price"][data-bazaar-step="-1"]').disabled = value === 1;
+      }
+      form.querySelector("output").innerHTML = inlinePrice(quantity * price);
+      form.querySelector('[type="submit"]').disabled = !quantity || !price;
+      form.querySelector('[data-bazaar-field="quantity"][data-bazaar-step="-1"]').disabled = quantity === 1;
+      form.querySelector('[data-bazaar-field="quantity"][data-bazaar-step="1"]').disabled = quantity === available;
+    }
+    bazaarShelf.addEventListener("input", (event) => {
+      const form = event.target.closest("[data-bazaar-quantity]");
+      if (form) updateBazaarQuantity(form);
+    });
+    bazaarShelf.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-bazaar-step]");
+      if (!button) return;
+      const form = button.form;
+      const id = form.dataset.bazaarQuantity;
+      const trade = BAZAAR_QUANTITY_ACTIONS[form.dataset.bazaarAction];
+      const available = bazaarQuantityLimit(trade, id);
+      if (!available) return;
+      const field = button.dataset.bazaarField;
+      const input = form.elements[field];
+      const step = Number(button.dataset.bazaarStep);
+      if (field === "price") {
+        const current = bazaarOrderPrice(input.valueAsNumber, 1);
+        input.value = Math.max(1, Math.min(Number.MAX_SAFE_INTEGER, current + step));
+      } else {
+        const quantity = bazaarTradeQuantity(trade, id, input.valueAsNumber);
+        input.value = Math.max(1, Math.min(available, quantity + step));
+      }
+      updateBazaarQuantity(form);
+    });
+    bazaarShelf.addEventListener("submit", (event) => {
+      const form = event.target.closest("[data-bazaar-quantity]");
+      if (!form) return;
+      event.preventDefault();
+      const id = form.dataset.bazaarQuantity;
+      const action = form.dataset.bazaarAction;
+      if (action === "list") {
+        let requested = form.elements.quantity.valueAsNumber;
+        if (event.submitter?.value === "all") requested = "all";
+        act("list", `${id}:${requested}:${form.elements.price.valueAsNumber}`);
+        return;
+      }
+      const quantity = bazaarTradeQuantity(BAZAAR_QUANTITY_ACTIONS[action], id, form.elements.quantity.valueAsNumber);
+      if (quantity) act(action, `${id}:${quantity}`);
+    });
     bazaarPage.addEventListener("click", (event) => {
       const button = event.target.closest("[data-do]");
       if (!button) return;
       const { do: action, arg } = button.dataset;
       if (action === "backgarden") return returnToGarden();
       if (action === "bazaar-fighter") return showBazaarFighter(arg, button);
+      const nav = button.closest("nav");
       act(action, arg);
-      if (action === "btab") bazaarPage.querySelector('[data-do="btab"][aria-pressed="true"]')?.focus({ preventScroll: true });
+      if (action === "btab") (nav || bazaarPage).querySelector('[data-do="btab"][aria-pressed="true"]')?.focus({ preventScroll: true });
     });
     bazaarCard(gardenQuery.get("tab"));
-    if (recoveryNotice) say(recoveryNotice);
+    showGardenNotices("");
     nextFrame(frame);
     return;
   }
@@ -6811,25 +6952,10 @@
   }
   const fertilizer = gardenQuery.get("fertilizer");
   if (FERTS[fertilizer] && state.items[fertilizer] > 0) prepareFertilizer(fertilizer);
-  if (recoveryNotice) {
-    const notice = document.createElement("p");
-    notice.className = "garden-recovery-notice";
-    notice.setAttribute("role", "alert");
-    notice.textContent = recoveryNotice;
-    document.body.append(notice);
-    notice.addEventListener("click", () => notice.remove());
-  } else if (lastBattle) {
-    say(`Итог боя: +${lastBattle.gold} золота, +${lastBattle.glory} славы.`);
-  } else if (awaySummary) {
-    const a = awaySummary,
-      hours = a.away >= 60 ? `${Math.floor(a.away / 60)} ч ${Math.round(a.away % 60)} мин` : `${Math.round(a.away)} мин`,
-      line = (n, text) => (n ? `<li>${text}</li>` : "");
-    open(() => showObjectCard("Пока вас не было", '<img src="/assets/garden/icon-basket.png" alt="">', `Прошло ${hours}`,
-      `<ul class="object-card-facts">${line(a.water, `Водонос полил грядок: ${a.water}`)}${line(a.pest, `Сторож прогнал вредителей: ${a.pest}`)}${line(
-        a.pestsLeft,
-        `На грядках вредители: ${a.pestsLeft} — прогоните (или поставьте чучело, курятник, будку, пруд)`,
-      )}${line(a.gold, `Зачислено золота: ${a.gold}`)}</ul>
-      <div class="object-card-actions"><button class="gb-primary" type="button" data-do="close">Продолжить</button></div>`, "away-card"));
+  if (!recoveryNotice) {
+    if (lastBattle) say(`Итог боя: +${lastBattle.gold} золота, +${lastBattle.glory} славы.`);
+    else if (awaySummary) open(awayCard);
   }
+  showGardenNotices(hint());
   nextFrame(frame);
 })();

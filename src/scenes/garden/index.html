@@ -21,8 +21,6 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 .gold{display:flex;align-items:center;gap:6px;height:42px;padding:0 14px 0 4px;border-radius:21px;background:#0b1710d9;font:800 19px system-ui;color:#ffd56b}.gold img{width:36px;height:36px}
 .top .sp{flex:1}
 .pill{height:38px;padding:0 12px;border-radius:19px;border:1px solid #395e45;background:#0b1710d9;color:#edf7ec;font:700 14px system-ui}.pill.on{background:#ffd56b;border-color:#ffd56b;color:#2a1600}
-/* A line of help over the map. */
-.hint{position:absolute;left:50%;top:calc(max(8px,0px) + 52px);transform:translateX(-50%);z-index:2;width:max-content;max-width:92%;padding:7px 14px;border-radius:12px;background:#0b1710e0;font-size:15px;color:#e4f0dc;text-align:center;pointer-events:none}.hint:empty{display:none}
 /* The three big buttons at the bottom. */
 .bottom{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;justify-content:center;gap:10px;padding:10px 10px max(10px,0px);background:linear-gradient(#0b171000,#0b1710cc 45%)}
 .bottom[hidden]{display:none}
@@ -48,8 +46,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 .btabs{position:sticky;top:-16px;z-index:2;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 -16px 6px;padding:8px 16px;background:#132619}.btabs button{flex:1;min-width:0;height:38px;padding:0 4px;border-radius:12px;border:1px solid #8a6a2a;background:#3a2a10;color:#ffd56b;font:800 13px system-ui;white-space:nowrap}.btabs button.on{background:linear-gradient(#ffe794,#f0a531);color:#2a1a05;border-color:#b07a1a}
 .del{color:#ffb0b0!important;border-color:#7a3a3a!important;background:#3a1717!important}
 /* Placing a bed: confirm or cancel. */
-.place{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;gap:10px;padding:10px 12px max(12px,0px);background:#0b1710e6}.place[hidden]{display:none}
-.place button{flex:1;height:54px;border:0;border-radius:14px;font:800 15px system-ui;line-height:1.15;padding:0 8px}.place .ok{flex:1.4}.ok{color:#2a1600;background:linear-gradient(#ffd56b,#f0a531)}.ok:disabled{opacity:.45}.no{color:#edf7ec;background:#1d3a26;border:1px solid #5a7a62!important}
+.place[hidden]{display:none}
 /* A panel from the bottom: the shop, the barn, a bed. */
 .sheet{position:absolute;inset:0;z-index:5;display:flex;align-items:flex-end;justify-content:center;background:#000a}.sheet[hidden]{display:none}
 .row{display:flex;align-items:center;gap:10px;padding:8px;margin:6px 0;border-radius:14px;background:#1a3322}
@@ -57,7 +54,6 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 .row .n{font:900 22px system-ui;color:#ffd56b;min-width:36px;text-align:right}
 .buy{flex:none;min-width:86px;height:44px;padding:0 10px;border:0;border-radius:12px;font:800 15px system-ui;color:#2a1600;background:linear-gradient(#ffd56b,#f0a531)}.buy:disabled{opacity:.4}
 .buy img,.tobazaar img{width:20px;height:20px;vertical-align:-4px}
-.garden-recovery-notice{position:fixed;z-index:200;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:calc(100% - 56px);margin:0;padding:10px 14px;border-radius:10px;background:#302719;color:#ffdf9b;font:700 14px system-ui}
 .hero{display:flex;gap:12px;align-items:center}.hero img{width:110px;height:116px;object-fit:contain}.hero h3{margin:0}.hero p{margin:2px 0;color:#c3d4c6}
 .big-n{font:900 30px system-ui;color:#ffd56b}
 .act{border:0;color:#2a1600;background:linear-gradient(#ffd56b,#f0a531)}.act:disabled{opacity:.45}
@@ -83,9 +79,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 /* Confirmation follows the preview when the finger is off the field. */
 .placement-checks{position:absolute;inset:0;z-index:5;pointer-events:none}
 .placement-checks[hidden]{display:none}
-.placement-checks button{position:absolute;box-sizing:border-box;width:44px;height:44px;display:grid;place-items:center;transform:translate(-50%,-50%);border:1px solid #ffcfb8;border-radius:12px;background:linear-gradient(#f18065,#af4237);color:#fff7ea;font:900 24px/1 system-ui;text-shadow:0 1px #462e2f;box-shadow:inset 0 2px #fff5,0 3px 0 #652c29,0 5px 9px #0007;pointer-events:auto;cursor:pointer}
-.placement-checks .placement-ok{border-color:#d9ffb5;background:linear-gradient(#adf281,#519a3e);color:#173110;text-shadow:0 1px #fff5;box-shadow:inset 0 2px #fff7,0 3px 0 #315e29,0 5px 9px #0007}
-.placement-checks .placement-ok:disabled{opacity:.5;cursor:default}
+.placement-checks button{position:absolute;box-sizing:border-box;width:44px;height:44px;display:grid;place-items:center;transform:translate(-50%,-50%);padding:0;font:900 24px/1 system-ui;pointer-events:auto}
 #plantTab,.item .buyseed[data-select-kind^="crop:"]{--button-top:#d5f6a2;--button-mid:#83bd57;--button-low:#4b873e;--button-edge:#2e5728;--button-text:#162b13;border-color:#d9ffb5}
 .drawer-tab:active,.drawer-close:active,.item .buyseed:not(:disabled):active{transform:translateY(2px);box-shadow:inset 0 1px 1px #fff5,0 1px 0 var(--button-edge),0 3px 5px #0007}
 .drawer-tab:focus-visible,.drawer-close:focus-visible,.item .buyseed:focus-visible{outline:2px solid #fff0a6;outline-offset:3px}
@@ -194,7 +188,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   border-radius:50%;
   pointer-events:auto;
   touch-action:manipulation;
-  filter:drop-shadow(0 3px 4px #000a);
+  filter:drop-shadow(0 1px 1px #0005);
 }
 .garden-fight-art {
   position:absolute;
@@ -250,8 +244,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
     33% {box-shadow:inset 0 0 10px #ed943f80,0 3px 6px #0009,0 0 0 2px #ffc86c,0 0 13px #ff9b48b0}
   }
 }
-.dock-details {position:absolute;top:0;left:calc(100% + 8px);box-sizing:border-box;width:min(196px,calc(100cqw - var(--garden-tool-size) - 8px));max-height:min(45dvh,240px);padding:3px 4px 5px;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;border:2px solid #9b6537;border-radius:12px;background:#402717 url('/assets/garden/garden-wood-grain.webp') center / 56px 24px repeat;box-shadow:0 3px 6px #0009;pointer-events:auto}
-.garden-resource-summary {padding:5px 7px;border:1px solid #c18a49;border-radius:8px;background:#efd394 url('/assets/garden/garden-parchment-grain.webp') repeat;color:#3b2614;font:800 14px/1.25 var(--garden-serif)}
+.dock-details {position:absolute;top:0;left:calc(100% + 8px);box-sizing:border-box;width:min(244px,calc(100cqw - var(--garden-tool-size) - 8px));padding:3px 4px 5px;border:2px solid #9b6537;border-radius:12px;background:#402717 url('/assets/garden/garden-wood-grain.webp') center / 56px 24px repeat;box-shadow:0 3px 6px #0009;pointer-events:auto}
+.garden-resource-summary {padding:5px 7px;border:1px solid #c18a49;border-radius:8px;background:#efd394 url('/assets/garden/garden-parchment-grain.webp') center / cover no-repeat;color:#3b2614;font:800 14px/1.25 var(--garden-serif)}
 .garden-resource-summary p {margin:0;padding:0 0 4px;border-bottom:1px solid #a875374c;text-align:center;font:700 12px var(--garden-serif)}
 
 .garden-resource-summary ul {margin:0;padding:0;list-style:none}
@@ -264,8 +258,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 .dock-details .garden-resource-row:hover {background:#8d5b251e}
 .dock-details .garden-resource-row:focus-visible {outline:2px solid #754720;outline-offset:-2px}
 .garden-resource-row .garden-chevron {width:10px;height:12px;color:#754720}
+.garden-resource-name {display:flex;align-items:center;gap:4px;min-width:0;overflow-wrap:anywhere}
 .garden-resource-balance {font-variant-numeric:tabular-nums;color:#325316}
-.garden-resource-row.short .garden-resource-balance {color:#922a20}
+.garden-resource-row.short .garden-resource-balance {color:#922a20;font-size:13px}
 #sheet .garden-resource-card .object-card-header {grid-template-columns:74px minmax(0,1fr)}
 .garden-resource-card .object-card-art {
   height:78px;padding:4px;border:1px solid #ad8050;border-radius:8px;
@@ -274,8 +269,6 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 .garden-resource-tools {display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .dock .chip {min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;gap:3px;padding:0 5px;border:1px solid #85603d;border-radius:8px;background:#39271b;color:#ffe9a8;font:700 12px system-ui;cursor:pointer}
 .dock .chip:focus-visible {outline:2px solid #fff0a6;outline-offset:2px}
-.stage .hint{top:calc(var(--st,0px) + 10px);max-width:calc(100% - var(--sl,0px) - var(--sr,0px) - 32px)}
-.stage .hint{z-index:4}
 @media (max-width:600px){
   .drawer[data-mode="plant"] .catalog-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .drawer[data-mode="plant"] .crop-card{padding:8px;gap:8px}
@@ -292,28 +285,77 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   .garden-tools {--garden-tool-size:46px;top:auto;bottom:124px}
   .garden-fight {width:73px}
   .garden-consumables {top:max(0px,calc(15svh - 1px - var(--garden-tool-size) - var(--resource-gap)));bottom:auto}
+  .dock-details {width:min(460px,calc(100cqw - var(--garden-tool-size) - 8px))}
+  .garden-resource-summary ul {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px}
+  .garden-resource-summary li + li {border-top:0}
+  .garden-resource-summary li:nth-child(n + 3) {border-top:1px solid #a875374c}
 }
-.dock .place{position:absolute;left:calc(var(--sl,0px) + 8px);right:calc(var(--sr,0px) + 8px);bottom:calc(var(--sb,0px) + 8px);z-index:4;padding:8px;border-radius:16px;background:#1a130be6}
 .sheet{padding:0 var(--sr,0px) 0 var(--sl,0px)}
 </style>
 <script>/* The height the browser really shows. */(function(){function f(){var v=window.visualViewport;document.documentElement.style.setProperty("--visible-h",Math.round(v?v.height:innerHeight)+"px")}f();addEventListener("resize",f);if(window.visualViewport)visualViewport.addEventListener("resize",f)})()</script>
 <link rel="stylesheet" href="/assets/shared/game-interface.css">
 <style>
   .drawer.gb-window {border-radius:0}
-  #dockDetails.gb-window,#menu.gb-window,#hint {
+  #dockDetails.gb-window,#menu.gb-window {
     background:var(--garden-surface-wood);border:1px solid #9b6537;color:#fff2cd;font-family:var(--garden-serif);
   }
   #dockDetails.gb-window {min-height:0;border-radius:12px}
-  #menu.gb-window,#hint {border-radius:8px}
+  #menu.gb-window {border-radius:8px}
   #menu .hold {flex-wrap:wrap}
   #menu .hold button {
     min-height:44px;border:1px solid #ad8050;border-radius:6px;background:var(--garden-surface-wood);
     color:#fff2cd;font:800 15px/1.1 var(--garden-serif);
   }
-  #menu .hold :is([data-hold="sell"],[data-hold="raze"]) {
+  #menu .hold :is([data-hold="sell"],[data-hold="raze"]),#place button.del {
     border-color:#bc7051;background:linear-gradient(#6b2418a8,#42150dcf),#61251a url('/assets/garden/garden-wood-grain.webp') center / 126px auto;
   }
-  #menu .hold button.sure {border-color:#ff9a6d;color:#fff6dd}
+  :is(#menu .hold,#place) button.sure {border-color:#ff9a6d;color:#fff6dd}
+  #gardenPage .garden-notice,#bazaarPage .garden-notice,#catalogDetails .garden-notice,#place {
+    box-sizing:border-box;border:6px solid transparent;border-radius:10px;
+    border-image:url('/assets/garden/garden-wood-frame.webp') 14 30 14 30 / 6px 11px stretch;
+    background:var(--garden-surface-wood);color:#fff2cd;
+    box-shadow:inset 0 0 8px #190e08a0,0 3px 6px #0009;text-shadow:0 1px 2px #1b0e07;
+  }
+  .garden-notices {position:relative;display:grid;gap:4px;justify-items:center;flex:none;pointer-events:none}
+  .garden-notice {margin:0;max-width:100%;padding:4px 9px;text-align:center;overflow-wrap:anywhere;font:700 15px/1.25 var(--garden-serif)}
+  .garden-notice:empty {position:absolute;width:1px;height:1px;padding:0;border:0;clip-path:inset(50%);overflow:hidden}
+  :is(#gardenPage,#bazaarPage,#catalogDetails) .garden-notice[role="alert"] {color:#ffdf9b}
+  #hint {
+    position:absolute;z-index:4;top:calc(var(--st,0px) + 8px);
+    left:calc(var(--sl,0px) + 12px);right:calc(var(--sr,0px) + 12px);
+    width:fit-content;max-width:min(560px,calc(100% - var(--sl,0px) - var(--sr,0px) - 24px));margin-inline:auto;
+  }
+  :is(#drawer,#gardenFertPicker,#sheet,#catalogDetails) .garden-notices:has(.garden-notice:not(:empty)) {margin:0 12px 10px}
+  :is(#drawer,#gardenFertPicker) .garden-notice {font:700 14px/1.2 var(--garden-serif)}
+  #bazaarNotices:has(.garden-notice:not(:empty)) {margin-bottom:6px}
+  #place {
+    position:absolute;z-index:4;bottom:calc(var(--sb,0px) + 8px);
+    left:calc(var(--sl,0px) + 8px);right:calc(var(--sr,0px) + 8px);
+    display:flex;flex-wrap:wrap;gap:7px;width:min(640px,calc(100% - var(--sl,0px) - var(--sr,0px) - 16px));
+    margin-inline:auto;padding:5px;pointer-events:auto;
+  }
+  #place[hidden] {display:none}
+  #place button {
+    flex:1;min-width:90px;min-height:44px;height:auto;padding:6px 8px;white-space:normal;overflow-wrap:anywhere;
+    font:800 15px/1.15 var(--garden-serif);
+  }
+  #place .garden-price {display:inline-flex;white-space:nowrap;color:inherit}
+  #place .garden-price img {width:17px;height:17px}
+  #place button,#placementChecks button {
+    border:1px solid #ad8050;border-radius:8px;background:var(--garden-surface-wood);color:#fff2cd;
+    text-shadow:0 1px 2px #1b0e07;cursor:pointer;
+  }
+  #place button.ok,#placementChecks .placement-ok {
+    border-color:#91a24d;background:#35460c url('/assets/garden/garden-object-card-action.webp') center / 100% 100% no-repeat;
+  }
+  :is(#place,#placementChecks) button:disabled {opacity:.56;filter:grayscale(.55);cursor:not-allowed}
+  :is(#place,#placementChecks,#menu,#gardenTour,#bazaarPage) button:focus-visible {
+    outline:2px solid #fff0a6;outline-offset:-3px;
+  }
+  #gardenTour #gardenTourSkip:focus-visible {outline-color:#713a16}
+  :is(#sheet,#catalogDetails) .object-card-status.short {background:#842c22}
+  :is(#drawer,#catalogDetails) .plant-catalog-availability.short {color:#842c22}
+  #dockDetails .garden-resource-row {min-height:44px}
   .menu.gb-window[hidden] {display:none}
   .drawer.gb-window .drawer-header {border-bottom:1px solid var(--gb-border); background:var(--gb-panel-bottom)}
   .drawer .gb-footer {padding-bottom:max(8px,var(--sb,0px))}
@@ -365,12 +407,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
     color:#fff1c7;box-shadow:none;text-shadow:0 1px 2px #1a2305;font:800 clamp(16px,4vw,21px)/1.15 Georgia,serif;
   }
   :is(#sheet .object-card,#catalogDetails) .object-card-actions .gb-primary:disabled,#sheet .garden-feed-action:disabled {opacity:.55;cursor:not-allowed}
-  #sheet .garden-feed-action.gb-primary,#sheet .garden-feed-secondary {
+  #sheet .garden-feed-action.gb-primary {
     width:100%;min-width:0;min-height:44px;padding:4px 3px;border-radius:7px;
     font:800 clamp(12px,3.5vw,14px)/1.1 var(--garden-serif);white-space:normal;
-  }
-  #sheet .garden-feed-secondary {
-    border:1px solid #a56b36;background:var(--garden-surface-wood);color:#fff2cd;
   }
   #sheet .object-card-actions .gb-back {width:auto}
   .object-card-actions .bed-gather {touch-action:none}
@@ -440,17 +479,18 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
     grid-row:2;max-width:calc(100% - 8px);padding:4px 10px;
     font:800 clamp(13px,4.3vw,17px)/1.15 Georgia,serif;text-wrap:balance;overflow-wrap:anywhere;
   }
-  .level-up-actions {margin-top:12px}
+  #sheet .level-up-card > .level-up-actions {flex:none;margin:0 18px 12px}
   @media (orientation:landscape) and (max-height:500px) {
     #sheet:has(.level-up-card) {padding-block:calc(var(--st,0px) + 29px) calc(var(--sb,0px) + 7px)}
-    .level-up-card .object-card-scroll {padding-top:20px}
+    .level-up-card .object-card-scroll {margin-block:7px 5px;padding-block:20px 5px}
     .level-up-emblem {top:-44px;transform:translateX(-50%) scale(.64)}
     .level-up-card .level-up-title {margin-bottom:9px;font-size:23px}
-    .level-up-rewards li {min-height:32px;font-size:15px}
+    .level-up-rewards {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+    .level-up-rewards li {grid-template-columns:30px minmax(0,1fr);min-height:32px;font-size:14px}
+    .level-up-rewards li + li {border-top:0}
     .level-up-rewards img,.level-up-rewards img.level-up-seed-art {height:30px}
     .level-up-buildings li {grid-template-rows:clamp(84px,27dvh,125px) 1fr}
-    .level-up-actions {position:sticky;bottom:0;padding:4px 0;margin-top:6px;background:#f0d196}
-    #sheet .level-up-card .level-up-actions button {min-height:40px}
+    #sheet .level-up-card .level-up-actions button {min-height:44px}
   }
   .greenhouse-card .object-card-header {grid-template-columns:clamp(56px,19vw,88px) minmax(0,1fr)}
   .greenhouse-card .object-card-art {height:clamp(64px,21vw,100px)}
@@ -484,22 +524,39 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   #sheet .task-board-card {width:min(600px,calc(100% - 20px))}
   .task-board-card .object-card-header {grid-template-columns:72px minmax(0,1fr)}
   .task-board-card .object-card-art {height:72px}
-  .task-board-section + .task-board-section {margin-top:15px;padding-top:10px;border-top:1px solid #9b612b63}
   .task-board-section h4 {margin:0 0 5px;color:#472307;font:800 20px/1.2 Georgia,serif;text-transform:none}
   .task-board-section p {margin:4px 0 8px;font-size:13px}
   .garden-feed-list {display:grid;gap:6px;margin:0;padding:0;list-style:none}
+  .task-board-section .garden-feed-list {grid-auto-rows:1fr}
   :is(.task-board-card,.lab-screen) .garden-feed-entry {
     display:grid;grid-template-columns:clamp(42px,15vw,64px) minmax(0,1fr) clamp(88px,26vw,106px);
     align-items:center;gap:6px;min-width:0;min-height:72px;padding:5px;
   }
   :is(.task-board-card,.lab-screen) .garden-feed-art {display:grid;gap:2px}
   :is(.task-board-card,.lab-screen) .garden-feed-art img {display:block;width:100%;height:52px;object-fit:contain}
-  .task-board-progress {display:inline-block;margin-top:4px;padding:4px 6px;border-radius:6px;color:#492605;background:#e9c98b;font:700 11px/1.15 system-ui}
-  .task-board-progress--done {color:#fdf3cf;background:#40500c}
-  :is(.task-board-card,.lab-screen) .bazaar-buy:empty {display:none}
-  :is(.task-board-card,.lab-screen) .garden-feed-entry:has(.bazaar-buy:empty) .bazaar-copy {grid-column:2 / -1}
-  .task-board-card .bazaar-copy small + b {margin-top:7px}
-  .task-board-next {text-align:center}
+  #sheet .task-board-card .level-task {
+    grid-template-columns:clamp(58px,21vw,105px) minmax(0,1fr);gap:8px;
+    min-height:84px;padding:8px;
+  }
+  #sheet .task-board-card .level-task .garden-feed-art img {height:clamp(58px,21vw,105px)}
+  .level-task-body {display:grid;min-width:0;gap:7px}
+  .level-task-heading {display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+  .level-task-heading h5 {margin:0;font:800 clamp(15px,4.2vw,20px)/1.15 var(--garden-serif);overflow-wrap:anywhere}
+  .level-task-count {
+    flex:none;white-space:nowrap;color:#472307;
+    font:800 clamp(12px,3.6vw,17px)/1.15 var(--garden-serif);font-variant-numeric:lining-nums tabular-nums;
+  }
+  .level-task-meter {
+    appearance:none;display:block;width:100%;height:12px;overflow:hidden;
+    background:#dbac61;border:1px solid #9c6429;border-radius:999px;
+    box-shadow:0 0 0 1px #ffe9a5,inset 0 1px 2px #89511f91;
+  }
+  .level-task-meter::-webkit-progress-bar {background:transparent}
+  .level-task-meter::-webkit-progress-value {background:#638b28;border-radius:999px}
+  .level-task-meter::-moz-progress-bar {background:#638b28;border-radius:999px}
+  .level-task-done {color:#365213;font:800 clamp(13px,3.8vw,17px)/1.15 var(--garden-serif)}
+  .lab-screen .bazaar-buy:empty {display:none}
+  .lab-screen .garden-feed-entry:has(.bazaar-buy:empty) .bazaar-copy {grid-column:2 / -1}
   .lab-scroll {padding-block:10px 16px;min-height:0;overflow:auto;overscroll-behavior:contain}
   .lab-scroll section + section {margin-top:14px}
   .lab-scroll h3 {margin:0 0 5px;font:800 19px/1.15 var(--garden-serif)}
@@ -540,7 +597,6 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   .stage .garden-catalog .drawer-header {padding:8px 7px;border-bottom:1px solid #ad805080;background:#23180f78}
   .garden-catalog .drawer-header h2 {font:800 16px/1.15 var(--garden-serif)}
   .garden-catalog .drawer-list {padding:3px 4px 6px;scrollbar-width:thin;overflow-x:hidden}
-  .garden-catalog .catalog-feedback {margin:0;padding:5px 7px;color:#ffd6a4;font:700 11px/1.2 system-ui;flex:none}
   #gardenFertPicker .garden-fert-help {font:12px/1.25 system-ui}
   :is(#drawer,#gardenFertPicker) .catalog-group {margin:0 0 6px}
   :is(#drawer,#gardenFertPicker) .catalog-group h3 {margin:4px 2px;color:#ffe2a5;font:800 11px/1.15 system-ui}
@@ -552,33 +608,28 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   :is(#drawer,#gardenFertPicker) .catalog-art .emo {font-size:18px;display:grid;place-items:center}
   :is(#drawer,#gardenFertPicker) .item-info {grid-column:3;grid-row:1;align-self:center}
   :is(#drawer,#gardenFertPicker) .item-info h4 {font:800 12px/1.15 var(--garden-serif);overflow-wrap:anywhere}
-  .stage:has(.garden-catalog:not([hidden],.is-dragged-out)) .hint {visibility:hidden}
   :is(#drawer,#gardenFertPicker) .stock {margin-top:2px;font:700 10px/1.2 system-ui;overflow-wrap:anywhere}
   :is(#drawer,#gardenFertPicker) .catalog-handle {
     grid-column:1;grid-row:1;display:grid;place-items:center;width:100%;height:100%;min-height:42px;padding:0;touch-action:none;cursor:grab;
     background:none;box-shadow:none;border:0;border-radius:5px;font-size:18px;color:#ebca91;
   }
-  :is(#drawer,#gardenFertPicker) .catalog-handle:disabled {visibility:hidden}
-  :is(#drawer,#gardenFertPicker) .catalog-handle:active {cursor:grabbing}
   .garden-catalog .item {cursor:pointer}
   /* A vertical swipe on a card is the browser's own scroll (with its fling); a sideways one carries the card onto the map. */
-  .garden-catalog .item:has(.catalog-handle:enabled),#drawer[data-mode="build"] .item[data-select-kind]:not([data-catalog-locked]) {cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
-  #drawer[data-mode="build"] .catalog-handle {pointer-events:none}
-  #drawer[data-mode="build"] .item:focus-visible {outline:2px solid #713a16;outline-offset:-2px}
-  .garden-catalog .item.catalog-unaffordable {cursor:not-allowed}
-  #drawer[data-mode="build"] .item.catalog-unaffordable {cursor:pointer}
+  .garden-catalog .item:is([data-select-kind],[data-fertilizer]):not([data-catalog-locked]) {cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+  .garden-catalog .catalog-handle {pointer-events:none}
+  :is(#drawer[data-mode="build"],#gardenFertPicker) .item:focus-visible {outline:2px solid #713a16;outline-offset:-2px}
   .garden-catalog .item.catalog-unaffordable .catalog-art {opacity:.55}
   .garden-catalog .catalog-details-button {
     display:flex;width:fit-content;max-width:100%;min-height:32px;margin-inline-start:auto;padding:2px 5px;
     border:0;background:none;box-shadow:none;color:#ffe2a5;font:700 12px system-ui;
   }
   .garden-catalog .catalog-details-button:active {box-shadow:none;background:#f0c17b24}
-  #catalogDetails {
-    position:fixed;inset:0;margin:auto;
+  :root #catalogDetails {
+    position:fixed;inset:var(--st,0px) var(--sr,0px) var(--sb,0px) var(--sl,0px);margin:auto;
     width:min(460px,calc(100% - 20px - var(--sl,0px) - var(--sr,0px)));
-    max-height:calc(100% - 24px - var(--st,0px) - var(--sb,0px));
+    max-height:calc(var(--visible-h,100dvh) - 24px - var(--st,0px) - var(--sb,0px));
   }
-  #catalogDetails:not([open]),#catalogDetails .object-card-actions[hidden] {display:none}
+  :root #catalogDetails:not([open]),#catalogDetails .object-card-actions[hidden] {display:none}
   #catalogDetails::backdrop {background:#000a}
   #catalogDetails .object-card-art:has(img[src^="/assets/garden/garden-item-"]) {
     padding:5px;border:1px solid #ad8050;border-radius:8px;background:var(--garden-building-card-bg);
@@ -589,11 +640,11 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
     :is(#drawer,#gardenFertPicker) .catalog-card-main {grid-template-columns:24px 27px minmax(0,1fr);gap:2px}
     :is(#drawer,#gardenFertPicker) .item-info h4 {font-size:11px}
   }
-  #drawer[data-mode="build"] .catalog-cards {grid-template-columns:minmax(0,1fr)}
-  #drawer[data-mode="build"] .catalog-card-main {grid-template-columns:24px minmax(0,1fr);gap:4px}
-  #drawer[data-mode="build"] .catalog-art {height:clamp(84px,17dvh,112px)}
-  #drawer[data-mode="build"] .item-info {grid-column:1 / -1;grid-row:2;padding-inline:4px}
-  #drawer[data-mode="build"] .item-info h4 {font-size:12px}
+  :is(#drawer[data-mode="build"],#gardenFertPicker) .catalog-cards {grid-template-columns:minmax(0,1fr)}
+  :is(#drawer[data-mode="build"],#gardenFertPicker) .catalog-card-main {grid-template-columns:24px minmax(0,1fr);gap:4px}
+  :is(#drawer[data-mode="build"],#gardenFertPicker) .catalog-art {height:clamp(84px,17dvh,112px)}
+  :is(#drawer[data-mode="build"],#gardenFertPicker) .item-info {grid-column:1 / -1;grid-row:2;padding-inline:4px}
+  :is(#drawer[data-mode="build"],#gardenFertPicker) .item-info h4 {font-size:12px}
   @media (orientation:landscape) and (min-width:800px) {
     #drawer[data-mode="build"] .catalog-cards {grid-template-columns:repeat(2,minmax(0,1fr))}
     #drawer[data-mode="build"] .catalog-cards > .item:last-child:nth-child(odd) {grid-column:1 / -1}
@@ -610,16 +661,21 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
     max-height:calc(100% - var(--st,0px) - var(--sb,0px) - 24px);margin:0;padding:12px 14px 14px;
     overflow:auto;color:#381b08;background:none;border:1px solid transparent;
     border-image:url('/assets/garden/garden-object-card-frame.webp') 80 fill / 28px stretch;
-    font-family:Georgia,serif;
+    font-family:Georgia,serif;pointer-events:none;
   }
-  .garden-tour-page {display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:9px;padding:7px 24px 5px 1px}
+  .garden-tour-page {display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:9px;padding:5px 1px 0}
   .garden-tour-art {width:100%;height:62px;object-fit:contain}
   #gardenTourTitle {margin:0 0 5px;font-size:clamp(19px,5vw,23px);line-height:1.1}
   #gardenTourText {margin:0;font-size:15px;line-height:1.28}
-  #gardenTourClose {position:absolute;top:0;right:0;width:44px;height:44px;min-height:44px;padding:0;border:0;background:none;box-shadow:none}
-  #gardenTourClose img {width:100%;height:100%;object-fit:contain}
   .garden-tour-actions {display:flex;justify-content:flex-end}
-  #gardenTourSkip {min-height:44px;padding:5px 13px;font:700 15px/1.12 Georgia,serif;border:0;color:#60330d;background:transparent;box-shadow:none;text-shadow:none;text-decoration:underline}
+  #gardenTourSkip {min-height:44px;padding:5px 13px;font:700 15px/1.12 Georgia,serif;border:0;color:#60330d;background:transparent;box-shadow:none;text-shadow:none;text-decoration:underline;pointer-events:auto}
+  @media (orientation:landscape) and (max-height:440px) {
+    #gardenTour {width:min(265px,calc(100% - var(--sl,0px) - var(--sr,0px) - 24px));padding:8px 12px}
+    .garden-tour-page {grid-template-columns:36px minmax(0,1fr);gap:7px}
+    .garden-tour-art {height:42px}
+    #gardenTourTitle {font-size:19px}
+    #gardenTourText {font-size:14px}
+  }
   #gardenPage:has(#gardenTour:not([hidden])[data-step="plant"]) #plantTab,
   #gardenPage:has(#gardenTour:not([hidden])[data-step="battle"]) #fight {filter:drop-shadow(0 0 9px #ffd769)}
   #gardenPage[hidden], #bazaarPage[hidden] {display:none}
@@ -651,6 +707,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   #bazaarPage .bazaar-heading .bazaar-price {justify-self:end;font-size:clamp(10px,3.6vw,16px)}
   #bazaarPage .bazaar-navigation {display:grid;gap:5px}
   #bazaarPage nav.bazaar-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+  #bazaarPage :is(.bazaar-tabs,.bazaar-trade)[hidden] {display:none}
+  #bazaarPage .bazaar-trade.bazaar-sources {grid-template-columns:repeat(3,minmax(0,1fr))}
+  #bazaarPage .bazaar-section {
+    margin:1px 0;padding:9px 3px;border-block:1px solid #ac784666;
+    color:#fff1d1;font:800 clamp(17px,5vw,23px)/1.15 var(--garden-serif);
+  }
   #bazaarPage .bazaar-tabs button,#bazaarPage .bazaar-trade button {
     display:flex;align-items:center;justify-content:center;gap:4px;min-height:42px;min-width:0;padding:2px 3px;
     border:1px solid #ca8c43;border-top-color:#ffc477;border-radius:6px;
@@ -658,7 +720,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
     color:#ffeac5;box-shadow:inset 0 0 0 1px #f4c37954,0 2px 3px #210e07cc;font:800 clamp(11px,3.6vw,14px)/1 Georgia,serif;
     white-space:nowrap;
   }
-  #bazaarPage .bazaar-tabs button img {width:clamp(16px,5.7vw,25px);height:25px;object-fit:contain;flex:none}
+  #bazaarPage :is(.bazaar-tabs,.bazaar-sources) button img {width:clamp(16px,5.7vw,25px);height:25px;object-fit:contain;flex:none}
+  #bazaarPage .bazaar-sources button {min-height:44px}
   #bazaarPage :is(.bazaar-tabs button,.bazaar-trade button)[aria-pressed="true"],#bazaarPage .bazaar-buy-button,#sheet :is(.barracks-screen,.task-board-card) .bazaar-buy-button {
     background:linear-gradient(#ffdf75,#f3af21 55%,#d5870c);color:#261507;border:1px solid #d18a22;
     text-shadow:none;box-shadow:inset 0 0 0 1px #fff1b7c0,inset 0 -2px #ae610757,0 2px 4px #48250ea0;
@@ -693,27 +756,14 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   #drawer[data-mode="plant"] .plant-catalog-card h4 {
     margin:0;color:#25180b;font:800 14px/1.12 Georgia,serif;overflow-wrap:anywhere;
   }
-  #gardenFertPicker .catalog-cards {grid-template-columns:minmax(0,1fr)}
-  #gardenFertPicker .crop-card h4 {font:800 14px/1.12 var(--garden-serif)}
   :is(#drawer[data-mode="build"],#gardenFertPicker) .item-info :is(h4,.stock) {color:#472307}
   :is(#drawer[data-mode="build"],#gardenFertPicker) .item.poor .stock {color:#77341e}
-  #drawer[data-mode="build"] .stock:empty,#catalogDetails .object-card-status:empty {display:none}
+  :is(#drawer[data-mode="build"],#gardenFertPicker) .stock:empty,#catalogDetails .object-card-status:empty {display:none}
   :is(#drawer[data-mode="build"],#gardenFertPicker) .item :is(.catalog-handle,.catalog-details-button) {
     color:#63391c;font-family:var(--garden-serif);text-shadow:none;
   }
   :is(#drawer[data-mode="build"],#gardenFertPicker) .item button:focus-visible {outline:2px solid #713a16;outline-offset:-2px}
   :is(#drawer[data-mode="build"],#gardenFertPicker) .item .catalog-details-button:active {background:#a36b3425}
-  #gardenFertPicker .crop-card .catalog-card-main {
-    grid-template-columns:24px clamp(32px,10vw,44px) minmax(0,1fr);gap:4px;
-  }
-  @media (max-width:420px) {
-    #gardenFertPicker .crop-card .catalog-card-main {grid-template-columns:16px 32px minmax(0,1fr);gap:3px}
-    #gardenFertPicker .crop-card h4 {font-size:clamp(12px,3.45vw,14px);overflow-wrap:normal}
-  }
-  #gardenFertPicker .crop-card .catalog-art {
-    height:44px;padding:0;background:none;filter:drop-shadow(0 2px 2px #3d281480);
-  }
-  #gardenFertPicker .crop-card .stock {width:fit-content;font:700 11px/1.1 var(--garden-serif)}
   .catalog-prices {grid-column:1 / -1;margin:0 4px 1px;font:700 12px/1.15 var(--garden-serif)}
   .catalog-price-row {display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:26px}
   .plant-catalog-card .catalog-prices {margin-inline:2px;font-size:11px}
@@ -746,8 +796,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   #bazaarPage .bazaar-sack {position:relative;display:block;width:100%;aspect-ratio:1}
   #bazaarPage .bazaar-sack img {position:absolute;display:block;width:100%;height:100%;object-fit:contain}
   #bazaarPage .bazaar-sack img.face {left:22%;top:26%;width:55%;height:61%;filter:drop-shadow(0 2px 1px #3d2814aa)}
-  :is(#bazaarPage,.barracks-screen,.task-board-card) .bazaar-buy {display:grid;gap:4px;min-width:0}
-  :is(#bazaarPage,.barracks-screen) .bazaar-offer .garden-inline-value {
+  #bazaarPage .bazaar-buy {display:grid;gap:4px;min-width:0}
+  #bazaarPage .bazaar-offer .garden-inline-value {
     justify-content:flex-start;padding:2px 4px 4px;border-bottom:1px solid #9e622c75;
     color:#482608;font-size:clamp(16px,4.5vw,21px);
   }
@@ -760,14 +810,45 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   :is(#bazaarPage,.task-board-card) .bazaar-buy-button {width:100%;min-width:0;min-height:44px;height:auto;padding:3px;font:800 clamp(12px,4vw,16px)/1 Georgia,serif}
   :is(#bazaarPage,.task-board-card) .bazaar-use {margin-top:3px;width:100%;min-height:34px;padding:2px;color:#421f0c;background:#e3c294;border-color:#9b6837;font:700 12px Georgia,serif}
   #bazaarPage .bazaar-locked {text-align:center;font-size:12px;color:#684427}
-  #bazaarPage .bazaar-sell-actions {display:grid;gap:4px}
+  #bazaarPage .bazaar-sell-unit {display:grid;justify-items:end;gap:2px;font:700 12px/1.15 var(--garden-serif)}
+  #bazaarPage .bazaar-sell-unit .garden-inline-value,#bazaarPage .bazaar-sell-total .garden-inline-value {padding:0;border:0}
+  #bazaarPage .bazaar-sell-form {grid-column:1 / -1;display:grid;gap:8px;margin:0;padding:8px 3px 3px;border-top:1px solid #9e622c75}
+  #bazaarPage .bazaar-sell-values {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;font:800 13px/1.15 var(--garden-serif)}
+  #bazaarPage :is(.bazaar-sell-quantity,.bazaar-sell-total) {display:flex;align-items:center;gap:4px;white-space:nowrap}
+  #bazaarPage .bazaar-sell-quantity {gap:2px}
+  #bazaarPage .bazaar-sell-total {margin-inline-start:auto}
+  #bazaarPage .bazaar-sell-total .garden-inline-value {gap:3px;font-size:16px}
+  #bazaarPage .bazaar-quantity-stepper {display:flex;align-items:center}
+  #bazaarPage .bazaar-quantity-stepper button {display:grid;place-items:center;width:44px;height:44px;padding:0;background:none;border:0;box-shadow:none}
+  #bazaarPage .bazaar-quantity-stepper button span {
+    display:grid;place-items:center;width:32px;height:32px;border:1px solid #a77739;border-radius:6px;
+    background:var(--garden-surface-wood);color:#ffeac5;font:800 20px/1 var(--garden-serif);
+  }
+  #bazaarPage .bazaar-quantity-stepper button:disabled {opacity:.5;cursor:default}
+  #bazaarPage .bazaar-sell-form input {
+    width:44px;height:32px;padding:3px 4px;color:#482608;background:#ffedbf;border:1px solid #a77739;border-radius:6px;
+    text-align:center;font:800 18px/1 var(--garden-serif);appearance:textfield;
+  }
+  #bazaarPage .bazaar-sell-form input::-webkit-inner-spin-button {appearance:none}
+  #bazaarPage .bazaar-sell-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #bazaarPage .bazaar-sell-actions button:only-child {grid-column:1 / -1}
+  #bazaarPage .bazaar-sell-actions button {font:800 clamp(13px,4vw,16px)/1 var(--garden-serif);white-space:nowrap}
+  #bazaarPage .bazaar-sell-actions button:disabled {opacity:.55;cursor:default}
+  #bazaarPage .bazaar-sell-all {
+    min-height:44px;padding:3px;border:1px solid #ca8c43;border-radius:6px;
+    background:var(--garden-surface-wood);color:#ffeac5;box-shadow:inset 0 0 0 1px #f4c37954,0 2px 3px #210e0780;
+  }
+  #bazaarPage .bazaar-sell-form :is(input,button):focus-visible {outline:2px solid #754720;outline-offset:2px}
+  #bazaarPage [data-bazaar-action="list"] .bazaar-sell-values {display:grid;grid-template-columns:minmax(0,1fr)}
+  #bazaarPage [data-bazaar-action="list"] :is(.bazaar-sell-quantity,.bazaar-sell-total) {justify-content:space-between}
+  #bazaarPage [data-bazaar-action="list"] .bazaar-sell-total {margin-inline-start:0;padding-block:5px;border-top:1px solid #9e622c75}
+  #bazaarPage [data-bazaar-action="list"] input {width:64px}
+  #bazaarPage .bazaar-sell-form .bazaar-use {min-height:44px;margin:0;white-space:nowrap}
   #bazaarPage .bazaar-footer {
     padding-block:6px max(8px,var(--sb,0px));border-top:1px solid #a9784b;
     background:#372014 url('/assets/garden/garden-wood-grain.webp') center / 160px auto;
   }
   #bazaarPage .bazaar-footer>.bazaar-layout {text-align:center}
-  #bazaarPage .bazaar-status {margin:0 0 5px;color:#fff0d2;font-size:13px}
-  #bazaarPage .bazaar-status:empty {display:none}
   #bazaarPage .bazaar-trade {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
   #bazaarPage .gb-back {width:auto;min-width:116px;min-height:44px;gap:5px;padding:4px 8px;font:800 13px var(--garden-serif)}
   #sheet:has(.barracks-screen) {padding:0}
@@ -776,7 +857,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
     color:#fff0d2;background:#432816 url('/assets/garden/garden-wood-grain.webp') center / 240px auto repeat;
     font:700 15px/1.2 Georgia,serif;
   }
-  #sheet .barracks-screen > .object-card-close {display:none}
+  #sheet .barracks-screen .garden-notices:has(.garden-notice:not(:empty)) {margin-bottom:max(10px,var(--sb,0px))}
   .barracks-screen .object-card-scroll {
     display:grid;grid-template-rows:auto minmax(0,1fr) auto;
     flex:1;margin:0;padding:0;overflow:hidden;
@@ -812,15 +893,20 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
     list-style:none;overflow:auto;overscroll-behavior:contain;
     scrollbar-width:thin;scrollbar-color:#9f7144 #372014;
   }
+  .barracks-empty {grid-column:1 / -1;padding:8px 0;color:#fff1d1;font:700 14px/1.35 var(--garden-serif)}
   #sheet .barracks-screen .barracks-fighter {
     width:100%;text-align:left;text-shadow:none;cursor:pointer;
   }
-  .barracks-fighter .garden-inline-value img {box-sizing:border-box;padding:5px}
+  .barracks-fighter .garden-inline-value {
+    justify-self:end;gap:6px;padding-inline-end:5px;color:#482608;font-size:clamp(16px,4.5vw,21px);
+  }
+  .barracks-fighter .garden-inline-value img {
+    width:24px;height:24px;margin:0;filter:drop-shadow(0 1px 1px #542d2560);
+  }
   .garden-chevron {
     display:inline-block;width:12px;height:16px;background:currentColor;
     mask:url('/assets/ui/hud/chevron-forward.svg') center / contain no-repeat;
   }
-  .barracks-fighter .garden-chevron {justify-self:end;margin-inline-end:4px;color:#774421}
   .barracks-footer {display:flex;justify-content:center;padding-block:8px max(12px,var(--sb,0px))}
   #sheet .barracks-footer button {display:inline-flex;align-items:center;gap:6px;min-width:148px;justify-content:center}
   :is(.barracks-footer,.bazaar-footer) .garden-chevron {transform:rotate(180deg)}
@@ -848,7 +934,6 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   }
   @media (orientation:landscape) and (min-width:620px) {
     .bazaar-layout {width:min(100%,940px);padding-inline:max(12px,var(--sl,0px)) max(12px,var(--sr,0px))}
-    #bazaarPage .bazaar-navigation {grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
     #bazaarPage .bazaar-header h1 {font-size:25px}
     #bazaarPage .bazaar-header h1 img {width:34px;height:34px}
     #bazaarPage .bazaar-shelf,.barracks-roster {
@@ -872,6 +957,11 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
     #bazaarPage .bazaar-heading {display:flex;gap:10px;margin:0;border:0}
     #bazaarPage .bazaar-tabs button img {width:20px;height:20px}
   }
+  @media (pointer:coarse) {
+    :is(#gardenPage,#bazaarPage,#catalogDetails) :is(button,.garden-fight,.garden-home) {min-height:44px}
+    #gardenPage .catalog-handle {min-width:44px}
+    :is(#drawer[data-mode="build"],#gardenFertPicker) .catalog-card-main:has(.catalog-handle) {grid-template-columns:44px minmax(0,1fr)}
+  }
 </style>
 </head>
 <body>
@@ -881,10 +971,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
     <canvas id="map"></canvas>
     <div class="garden-signs" id="gardenSigns" aria-label="Постройки огорода">
       <button type="button" class="garden-key garden-sign" data-landmark="armory" hidden>Сборный пункт</button>
-      <button type="button" class="garden-key garden-sign" data-landmark="order-board" hidden>Доска объявлений</button>
-      <button type="button" class="garden-key garden-sign" data-landmark="market-tent" hidden>Базар</button>
+      <button type="button" class="garden-key garden-sign" data-landmark="order-board" hidden>Доска задач</button>
+      <button type="button" class="garden-key garden-sign" data-landmark="market-tent" hidden>Рынок</button>
     </div>
-    <div class="hint" id="hint"></div>
+    <div class="garden-notices" id="hint"><p class="garden-notice garden-recovery-notice" role="alert"></p><p class="garden-notice" role="status"></p></div>
     <div class="menu gb-window" id="menu" hidden></div>
     <div class="placement-checks" id="placementChecks" role="group" aria-label="Подтверждение места" hidden>
       <button id="placementCancel" type="button" aria-label="Отменить размещение">✕</button>
@@ -894,7 +984,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
       <header class="drawer-header">
         <h2 id="gardenFertTitle" tabindex="-1"></h2>
       </header>
-      <p class="catalog-feedback" role="status" hidden></p>
+      <div class="garden-notices" id="fertilizerNotices"><p class="garden-notice" role="alert"></p><p class="garden-notice" role="status"></p></div>
       <div class="drawer-list">
         <p class="garden-fert-help">Перетащите карточку на растущую грядку.</p>
         <div class="catalog-cards" id="gardenFertItems"></div>
@@ -905,7 +995,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
       <header class="drawer-header">
         <h2 id="drawerTitle" tabindex="-1">Посадки</h2>
       </header>
-      <p class="catalog-feedback" role="status" hidden></p>
+      <div class="garden-notices" id="catalogNotices"><p class="garden-notice" role="alert"></p><p class="garden-notice" role="status"></p></div>
       <div class="drawer-list" id="drawerList" tabindex="0" aria-label="Список каталога"></div>
     </aside>
   </section>
@@ -952,7 +1042,6 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   </footer>
   <section class="sheet" id="sheet" hidden></section>
   <aside id="gardenTour" aria-labelledby="gardenTourTitle" hidden>
-    <button class="garden-key" id="gardenTourClose" type="button" aria-label="Закрыть подсказку"><img src="/assets/garden/garden-object-card-close.webp" alt=""></button>
     <div class="garden-tour-page">
       <img class="garden-tour-art" id="gardenTourArt" alt="">
       <div>
@@ -970,21 +1059,23 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   <header class="bazaar-header">
     <div class="bazaar-layout">
       <div class="bazaar-heading">
-        <h1 id="bazaarTitle"><img src="/assets/garden/building-stall.png" alt="">Базар</h1>
+        <h1 id="bazaarTitle"><img src="/assets/garden/building-stall.png" alt="">Рынок</h1>
         <div class="bazaar-price" aria-label="Золото">
           <img src="/assets/garden/icon-gold.png" alt=""><span id="bazaarGold"></span>
         </div>
       </div>
       <div class="bazaar-navigation">
-        <nav id="bazaarTabs" class="bazaar-tabs" aria-label="Разделы Базара"></nav>
-        <nav id="bazaarTrade" class="bazaar-trade" aria-label="Торговля бойцами"></nav>
+        <nav id="bazaarSources" class="bazaar-trade bazaar-sources" aria-label="Разделы рынка"></nav>
+        <h2 id="bazaarSection" class="bazaar-section"></h2>
+        <nav id="bazaarTabs" class="bazaar-tabs" aria-label="Категории товаров"></nav>
+        <nav id="bazaarTrade" class="bazaar-trade" aria-label="Разделы биржи"></nav>
       </div>
     </div>
   </header>
   <section id="bazaarShelf" class="bazaar-shelf bazaar-layout" aria-label="Товары" tabindex="0"></section>
   <footer class="bazaar-footer">
     <div class="bazaar-layout">
-      <p class="bazaar-status" id="bazaarStatus" role="status"></p>
+      <div class="garden-notices" id="bazaarNotices"><p class="garden-notice garden-recovery-notice" role="alert"></p><p class="garden-notice" role="status"></p></div>
       <button class="gb-back" type="button" data-do="backgarden"><span class="garden-chevron" aria-hidden="true"></span>Назад</button>
     </div>
   </footer>
@@ -998,6 +1089,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
     <div id="catalogDetailsBody" class="object-card-body"></div>
     <div class="object-card-actions" hidden><button class="gb-primary" id="catalogDetailsAction" type="button"></button></div>
   </div>
+  <div class="garden-notices" id="detailNotices"><p class="garden-notice" role="alert"></p><p class="garden-notice" role="status"></p></div>
 </dialog>
 <script>
 /* Opened as a Telegram Mini App: take the whole screen and switch off the swipe down that closes the app. */

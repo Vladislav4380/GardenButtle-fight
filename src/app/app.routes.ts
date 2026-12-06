@@ -12,7 +12,7 @@ export const routes: Routes = [
  { path: 'glory', loadComponent: () => import('./pages/start/glory.page').then(m => m.GloryPage) },
  { path: 'catalog', loadComponent: () => import('./pages/home.page').then(m => m.HomePage) },
  { path: 'garden', data: { scene: 'garden' }, loadComponent: () => import('./pages/canvas-scene.page').then(m => m.CanvasScenePage) },
- { path: 'bazaar', title: 'Базар', data: { scene: 'garden', screen: 'bazaar' }, loadComponent: () => import('./pages/canvas-scene.page').then(m => m.CanvasScenePage) },
+ { path: 'bazaar', title: 'Рынок', data: { scene: 'garden', screen: 'bazaar' }, loadComponent: () => import('./pages/canvas-scene.page').then(m => m.CanvasScenePage) },
  { path: 'duels/:id', loadComponent: () => import('./pages/canvas-scene.page').then(m => m.CanvasScenePage) },
  { path: 'figures', loadComponent: () => import('./pages/figures/app').then(m => m.App) },
  { path: 'fight', loadComponent: () => import('./pages/fight/fight.page').then(m => m.FightPage) },
