@@ -926,6 +926,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   }
   @media (orientation:landscape) and (max-height:520px) {
     #bazaarPage {--bazaar-status-space:24px}
+    #bazaarPage .bazaar-section {margin:0;padding-block:4px;font-size:19px}
+    #bazaarPage .bazaar-shelf {padding-block:8px}
+    #bazaarPage .bazaar-footer {padding-block:4px max(4px,var(--sb,0px))}
   }
   @media (orientation:landscape) {
     #drawer[data-mode="plant"] .plant-catalog-card {grid-template-columns:clamp(27px,3.8vw,40px) minmax(0,1fr)}
@@ -936,9 +939,17 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
     .bazaar-layout {width:min(100%,940px);padding-inline:max(12px,var(--sl,0px)) max(12px,var(--sr,0px))}
     #bazaarPage .bazaar-header h1 {font-size:25px}
     #bazaarPage .bazaar-header h1 img {width:34px;height:34px}
+    #bazaarPage .bazaar-header .bazaar-layout {
+      display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px;
+    }
+    #bazaarPage .bazaar-heading {display:flex;gap:10px;margin:0;border:0}
+    #bazaarPage .bazaar-tabs button img {width:20px;height:20px}
     #bazaarPage .bazaar-shelf,.barracks-roster {
       display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
       align-content:start;gap:8px;
+    }
+    #bazaarPage .bazaar-shelf {
+      grid-template-columns:repeat(auto-fill,minmax(min(100%,304px),1fr));grid-auto-rows:max-content;
     }
     #bazaarPage .bazaar-shelf > :not(.bazaar-offer) {grid-column:1 / -1}
     :is(#bazaarPage,.barracks-screen) .bazaar-offer {
@@ -949,13 +960,6 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
     :is(#bazaarPage,.barracks-screen) :is(.bazaar-offer,.bazaar-fighter-link)>img {height:64px}
     :is(#bazaarPage,.barracks-screen) .bazaar-copy b {font-size:17px}
     :is(#bazaarPage,.barracks-screen) .bazaar-copy small {font-size:13px}
-  }
-  @media (orientation:landscape) and (min-width:760px) {
-    #bazaarPage .bazaar-header .bazaar-layout {
-      display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px;
-    }
-    #bazaarPage .bazaar-heading {display:flex;gap:10px;margin:0;border:0}
-    #bazaarPage .bazaar-tabs button img {width:20px;height:20px}
   }
   @media (pointer:coarse) {
     :is(#gardenPage,#bazaarPage,#catalogDetails) :is(button,.garden-fight,.garden-home) {min-height:44px}

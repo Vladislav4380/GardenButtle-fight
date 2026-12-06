@@ -202,8 +202,8 @@
     "well-pump": ["Насос даёт больше воды. Нужна энергия.", true, "Вода", 2, 4],
     "water-tower": ["Башня с запасом воды: её хватает на большой огород. Нужна энергия.", true, "Вода", 3, 4],
     "drip-irrigation": ["Трубки подают воду прямо к грядкам: больше всего воды. Нужна энергия.", true, "Вода", 4, 4],
-    "greenhouse": ["Свои грядки под стеклом: всё растёт быстрее и не просит воды. Сажать и собирать — в окне теплицы.", true, "Теплицы", 1, 3],
-    "greenhouse-heated": ["Больше грядок под стеклом, с печкой: растёт ещё быстрее. Сажать и собирать — в окне теплицы.", true, "Теплицы", 2, 3],
+    "greenhouse": ["Свои грядки под стеклом: всё растёт быстрее и не просит воды.", true, "Теплицы", 1, 3],
+    "greenhouse-heated": ["Больше грядок под стеклом, с печкой: растёт ещё быстрее.", true, "Теплицы", 2, 3],
     "orangery": ["Самая большая теплица: больше всего грядок и самый быстрый рост.", true, "Теплицы", 3, 3],
     "compost-pit": ["Компост держит землю плодородной: каждая засеянная грядка тратит единицу. Не хватит — с грядок на бойца меньше.", true, "Удобрения", 1, 4],
     "compost-yard": ["Компоста больше: хватает на больший огород.", true, "Удобрения", 2, 4],
@@ -692,6 +692,17 @@
     return [x - hw - pad, y - d - pad, x + hw + pad, y + pad];
   }
   const overlap = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+  const isGardenPlot = ({ kind }) => kind === "bed" || kind === "pit";
+  const hiddenPlantingMessage = "Постройка закрывает место посадки. Выберите открытый участок.";
+  function placementHidesPlot(o, x, y, ignore = null) {
+    return state.objects.some((other) => {
+      if (other === o || other === ignore || other === ghost?.moving) return false;
+      if (isGardenPlot(o)) {
+        return !isGardenPlot(other) && coversPlot(other, other.x, other.y, o, x, y);
+      }
+      return isGardenPlot(other) && coversPlot(o, x, y, other, other.x, other.y);
+    });
+  }
   // Can an object stand at x, y: a path of GAP left between it and every other object.
   // Nor on the land's own trees, bushes, stones and palisade, nor out in the forest.
   function fits(o, x, y, ignore = null) {
@@ -700,7 +711,8 @@
     if (scenery.some((q) => !q.forest && overlap(box, sceneryFoot(q, GAP / 2)))) return false;
     // Nor under the crown of a tree or a big bush (the forest's ragged edge included): it would stand hidden in it.
     if (crowns().some((c) => overlap(box, c))) return false;
-    return state.objects.every((q) => q === o || q === ignore || q === ghost?.moving || !overlap(box, footOf(q, GAP / 2)));
+    if (state.objects.some((q) => q !== o && q !== ignore && q !== ghost?.moving && overlap(box, footOf(q, GAP / 2)))) return false;
+    return !placementHidesPlot(o, x, y, ignore);
   }
   function placeOrderBoard() {
     const armory = state.objects.find((o) => o.kind === "armory") || { x: -1500, y: -1560 };
@@ -1585,12 +1597,36 @@
 
   // ---------- What is under a point ----------
   // The size an object is drawn at: its picture's own size (the sheet's scale is the world's).
-  function drawBox(o) {
+  function drawBox(o, x = o.x, y = o.y) {
     // Every stage of a bed is drawn in the empty bed's box, so a bed keeps its shape as it grows.
     const img = pic[o.kind === "bed" ? (o.pit ? "pit-empty" : "bed-empty-v3") : picOf(o)],
       sc = KINDS[o.kind].sc || 1,
       [w, h] = KINDS[o.kind].size || [(img?.naturalWidth || 100) * sc, (img?.naturalHeight || 100) * sc];
-    return [o.x - w / 2, o.y - h + footPad(o), w, h];
+    return [x - w / 2, y - h + footPad(o), w, h];
+  }
+  const coverMaskSize = 32;
+  const coverMasks = new WeakMap();
+  // Check the soil's centre against the foreground sprite, including transparent roof corners.
+  function coversPlot(object, x, y, plot, plotX, plotY) {
+    if (plotY >= y) return false;
+    const [left, top, width, height] = drawBox(object, x, y);
+    let column = (plotX - left) / width;
+    const row = (plotY - KINDS[plot.kind].foot[1] / 2 - top) / height;
+    if (column <= 0 || column >= 1 || row <= 0 || row >= 1) return false;
+    const image = pic[picOf(object)];
+    if (!image?.naturalWidth) return true;
+    if (object.flip) column = 1 - column;
+    let mask = coverMasks.get(image);
+    if (!mask) {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = coverMaskSize;
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      context.drawImage(image, 0, 0, coverMaskSize, coverMaskSize);
+      mask = context.getImageData(0, 0, coverMaskSize, coverMaskSize).data;
+      coverMasks.set(image, mask);
+    }
+    const index = Math.floor(row * coverMaskSize) * coverMaskSize + Math.floor(column * coverMaskSize);
+    return mask[index * 4 + 3] >= 192;
   }
   // The picture's bottom edge stands a little below the footprint's front (its own soft shadow).
   const footPad = (o) => (o.kind === "bed" ? 10 : 8);
@@ -2003,10 +2039,14 @@
       else ok = !placementIssue();
       let glow = "255,60,45";
       if (ok) glow = "110,235,90";
-      let held = ghost;
-      if (ghost.moving) held = { ...ghost.moving, x: ghost.x, y: ghost.y };
-      if (ghost.crop) held = { ...ghost, kind: "bed", pit: !!CROPS[ghost.crop].tree, at: state.time };
-      drawObject(held, now, 0.9, glow);
+      if (ghost.onGreenhouse) {
+        drawObject(ghost.onGreenhouse, now, 0.9, glow);
+      } else {
+        let held = ghost;
+        if (ghost.moving) held = { ...ghost.moving, x: ghost.x, y: ghost.y };
+        if (ghost.crop) held = { ...ghost, kind: "bed", pit: !!CROPS[ghost.crop].tree, at: state.time };
+        drawObject(held, now, 0.9, glow);
+      }
       if (ghost.catalog && !$("#placementChecks").hidden) positionPlacementChecks(ok);
       const okBtn = $('#place [data-p="ok"]');
       if (okBtn) okBtn.disabled = !ok;
@@ -2035,8 +2075,15 @@
         g.stroke();
       }
     }
-    // The tool under the finger, at screen size.
-    if (tool?.x != null) {
+    // Show a single seed or tool above the pointer, at screen size.
+    if (ghost?.onGreenhouse) {
+      const portrait = face[ghost.crop];
+      if (portrait) {
+        const [x, y] = toScreen(ghost.x, ghost.y);
+        const size = 64;
+        g.drawImage(portrait, x - size / 2, y - size - 20, size, size);
+      }
+    } else if (tool?.x != null) {
       const s = 64;
       if (tool.kind === "sickle") pic["icon-basket"].complete && g.drawImage(pic["icon-basket"], tool.x - s / 2, tool.y - s - 20, s, s);
       else if (face[tool.crop]) g.drawImage(face[tool.crop], tool.x - s / 2, tool.y - s - 20, s, s);
@@ -3108,6 +3155,10 @@
   // Sow one empty bed with a seed of the crop (used up); gather one ripe bed into the barn.
   function sow(b, id) {
     if (b.crop || !(state.seeds[id] > 0) || !!CROPS[id].tree !== !!b.pit) return false;
+    if (placementHidesPlot(b, b.x, b.y)) {
+      say(hiddenPlantingMessage);
+      return false;
+    }
     b.spent = false;
     // One way for all (Vlad, 26.11.2026): a sapling is planted in a bed like a seed; the bed then holds the tree (or
     // bush, or vine) through its 10 harvests; withered, a tap clears the bed.
@@ -3257,8 +3308,7 @@
     }
   }
   // ---------- Greenhouses: beds under glass ----------
-  // A greenhouse (the heated one, the orangery) holds its own beds — slots, 4, 8 and 8 — sown and gathered in its
-  // window; under glass a crop grows `speed` times faster (the orangery fastest) and needs no water. The harvest goes
+  // Each greenhouse holds its own beds. Under glass a crop grows `speed` times faster and needs no water. The harvest goes
   // to the Сборный пункт like any bed's. A slot is a bed with no place of its own: it stands at its greenhouse.
   function slotsOf(o) {
     const k = KINDS[o.kind];
@@ -3268,8 +3318,14 @@
     for (const sl of o.slots) (sl.x = o.x), (sl.y = o.y + 20), (sl.wet = true);
     return o.slots;
   }
+  function hasFreeGreenhouseSlot(object) {
+    const capacity = KINDS[object.kind].slots;
+    if (!capacity) return false;
+    const slots = object.slots || [];
+    return slots.length < capacity || slots.some((slot, index) => index < capacity && !slot.crop);
+  }
   function sowSlot(o, sl, id) {
-    if (sl.crop || !(state.seeds[id] > 0)) return false;
+    if (!sl || sl.crop || building(o) || !CROPS[id] || CROPS[id].tree || !(state.seeds[id] > 0)) return false;
     state.seeds[id]--;
     bump("sow");
     sl.crop = id;
@@ -5242,7 +5298,10 @@
     const newPlot = cropPlantingCost(id, priceOf(cropPlotKind(id)));
     const existingPlot = cropPlantingCost(id, 0);
     let minimum = newPlot;
-    if (state.gold < newPlot && beds().some((bed) => !bed.crop && !!bed.pit === !!CROPS[id].tree)) {
+    if (state.gold < newPlot && state.objects.some((object) => {
+      if (object.kind === "bed") return !object.crop && !!object.pit === !!CROPS[id].tree;
+      return !CROPS[id].tree && !building(object) && hasFreeGreenhouseSlot(object);
+    })) {
       minimum = existingPlot;
     }
     return { newPlot, existingPlot, minimum };
@@ -5577,6 +5636,13 @@
     ghost.x = Math.round((x + dx) / 10) * 10;
     ghost.y = Math.round((y + dy) / 10) * 10;
     if (!ghost.crop) return;
+    const object = objectAt(sx + dx * cam.zoom, sy + dy * cam.zoom);
+    ghost.onGreenhouse = null;
+    ghost.onBed = null;
+    if (object && KINDS[object.kind].slots) {
+      ghost.onGreenhouse = object;
+      return;
+    }
     ghost.onBed = emptyBedAt(ghost.x, ghost.y);
     if (ghost.onBed) {
       ghost.x = ghost.onBed.x;
@@ -5777,7 +5843,12 @@
     aimCatalogPlacement(xCenter, yCenter);
   }
   function cropPlacementIssue() {
-    const { crop, kind, onBed } = ghost;
+    const { crop, kind, onBed, onGreenhouse } = ghost;
+    if (onGreenhouse) {
+      if (!state.objects.includes(onGreenhouse) || building(onGreenhouse)) return "Дождитесь завершения строительства или улучшения.";
+      if (CROPS[crop].tree) return "Саженец нужно посадить в лунку на огороде.";
+      if (!hasFreeGreenhouseSlot(onGreenhouse)) return "В этой постройке нет свободных грядок.";
+    }
     if (onBed && (onBed.crop || !state.objects.includes(onBed))) {
       return "Выберите свободное место или пустую грядку.";
     }
@@ -5785,8 +5856,9 @@
       if (CROPS[crop].tree) return "Для саженца нужна пустая лунка или свободный участок.";
       return "Для семян нужна пустая грядка или свободный участок.";
     }
+    if (onBed && placementHidesPlot(onBed, onBed.x, onBed.y)) return hiddenPlantingMessage;
     let plotPrice = 0;
-    if (!onBed) plotPrice = priceOf(kind);
+    if (!onBed && !onGreenhouse) plotPrice = priceOf(kind);
     const cost = cropPlantingCost(crop, plotPrice);
     if (state.gold >= cost) return "";
     if (!plotPrice) return `Не хватает золота на посадку. Нужно ${cost}.`;
@@ -5803,9 +5875,15 @@
     } else {
       const issue = cropPlacementIssue();
       if (issue) return issue;
-      if (ghost.onBed) return "";
+      if (ghost.onBed || ghost.onGreenhouse) return "";
     }
-    if (!fits(ghost, ghost.x, ghost.y)) return "Здесь мало места. Выберите свободный участок.";
+    if (!fits(ghost, ghost.x, ghost.y)) {
+      if (placementHidesPlot(ghost, ghost.x, ghost.y)) {
+        if (ghost.crop) return hiddenPlantingMessage;
+        return "Здесь постройка закроет грядку или лунку.";
+      }
+      return "Здесь мало места. Выберите свободный участок.";
+    }
     return "";
   }
   function catalogPlacementFits() {
@@ -5852,30 +5930,28 @@
     if (ghost?.catalog && catalogPlacementInView() && catalogPlacementFits()) placeAct("ok");
   };
   function placeCatalogCrop() {
-    const crop = ghost.crop;
-    const existing = ghost.onBed;
+    const { crop, onBed, onGreenhouse } = ghost;
+    const issue = catalogPlacementIssue();
+    if (issue) return say(issue);
     const needsSeed = !(state.seeds[crop] > 0);
-    if (existing) {
-      if (existing.crop || !state.objects.includes(existing) || !!CROPS[crop].tree !== !!existing.pit) {
-        return say("Выберите подходящую пустую грядку или свободное место.");
-      }
-    } else if (!fits(ghost, ghost.x, ghost.y)) {
-      return say("Здесь тесно. Выберите другое место.");
-    }
-    let bedPrice = 0;
-    if (!existing) bedPrice = priceOf(ghost.kind);
-    if (state.gold < cropPlantingCost(crop, bedPrice)) return say(cropPlacementIssue());
+    const newBed = !onBed && !onGreenhouse;
     if (needsSeed && !buySeed(crop)) return;
-    const bed = existing || { kind: "bed", pit: !!CROPS[crop].tree, x: ghost.x, y: ghost.y, crop: null, at: 0 };
     const freeBeds = state.freeBeds;
     const bedsBought = state.bedsBought;
-    if (!existing) {
+    let bed = onBed;
+    let bedPrice = 0;
+    if (newBed) {
+      bedPrice = priceOf(ghost.kind);
+      bed = { kind: "bed", pit: !!CROPS[crop].tree, x: ghost.x, y: ghost.y, crop: null, at: 0 };
       state.gold -= bedPrice;
       paidFor(ghost.kind);
       state.objects.push(bed);
     }
-    if (!sow(bed, crop)) {
-      if (!existing) {
+    let planted;
+    if (onGreenhouse) planted = sowSlot(onGreenhouse, slotsOf(onGreenhouse).find((slot) => !slot.crop), crop);
+    else planted = sow(bed, crop);
+    if (!planted) {
+      if (newBed) {
         state.objects.splice(state.objects.indexOf(bed), 1);
         state.freeBeds = freeBeds;
         state.bedsBought = bedsBought;
@@ -6589,7 +6665,7 @@
 
   function hint() {
     if (ghost?.catalog && ghost.crop) {
-      const issue = cropPlacementIssue();
+      const issue = catalogPlacementIssue();
       if (issue) return issue;
     }
     if (performance.now() < sayUntil) return sayText;
@@ -6601,7 +6677,7 @@
       if (!$("#placementChecks").hidden) {
         if (!catalogPlacementInView()) return "Коснитесь карты, чтобы выбрать новое место.";
         if (!$("#placementOkay").disabled) {
-          if (ghost.crop && !ghost.onBed) {
+          if (ghost.crop && !ghost.onBed && !ghost.onGreenhouse) {
             const price = priceOf(ghost.kind);
             if (price > 0) return `Новое место для посадки: ${price} золота. Подтвердите или передвиньте.`;
           }
