@@ -3324,19 +3324,25 @@
     const slots = object.slots || [];
     return slots.length < capacity || slots.some((slot, index) => index < capacity && !slot.crop);
   }
+  function greenhouseSpeed(o) {
+    if (works(o)) return KINDS[o.kind].speed;
+    return KINDS.greenhouse.speed;
+  }
   function sowSlot(o, sl, id) {
     if (!sl || sl.crop || building(o) || !CROPS[id] || CROPS[id].tree || !(state.seeds[id] > 0)) return false;
     state.seeds[id]--;
     bump("sow");
     sl.crop = id;
     sl.quick = false;
-    sl.at = state.time - CROPS[id].grow * MINUTE * (1 - 1 / (works(o) ? KINDS[o.kind].speed : KINDS.greenhouse.speed));
+    sl.at = state.time - CROPS[id].grow * MINUTE * (1 - 1 / greenhouseSpeed(o));
     sl.boost = 0;
     sl.fast = false;
     gain(4);
     return true;
   }
   let greenObj = null;
+  let displayedGreenhouse = null;
+  let selectedGreenhouseSlot = -1;
   let greenhouseTimer;
   function greenhouseCard() {
     clearTimeout(greenhouseTimer);
@@ -3348,44 +3354,64 @@
     }
     const k = KINDS[o.kind];
     const slots = slotsOf(o);
-    const seeds = Object.keys(CROPS).filter((id) => opened(id) && !CROPS[id].tree && state.seeds[id] > 0);
+    const speed = greenhouseSpeed(o);
+    const firstFree = slots.findIndex((slot) => !slot.crop);
+    if (displayedGreenhouse !== o || !slots[selectedGreenhouseSlot]) selectedGreenhouseSlot = Math.max(firstFree, 0);
+    displayedGreenhouse = o;
     const plots = slots.map((slot, index) => {
-      if (!slot.crop) {
-        let choices = seeds.map((id) => `<button type="button" class="garden-key greenhouse-seed" data-do="gsow" data-arg="${index}:${id}"
-          aria-label="${CROPS[id].name}, семян в запасе ${state.seeds[id]}">
-          ${faceImg(id)}<b>${state.seeds[id]}</b></button>`).join("");
-        if (!choices) choices = '<button type="button" class="garden-key greenhouse-collect" data-do="gseeds">Семена на рынке</button>';
-        return `<li class="greenhouse-plot">
-          <div class="greenhouse-plot-heading"><h4>Грядка ${index + 1}</h4><span>Свободна</span></div>
-          <div class="greenhouse-seeds">${choices}</div>
-        </li>`;
+      const selected = index === selectedGreenhouseSlot;
+      const ready = ripe(slot);
+      let label = "Свободна";
+      let badge = "";
+      if (slot.crop) {
+        label = CROPS[slot.crop].name;
+        if (ready) {
+          label += ", урожай готов";
+          badge = '<span class="greenhouse-slot-time">Готово</span>';
+        } else badge = `<span class="greenhouse-slot-time" data-slot-timer="${index}">${plantingDuration(left(slot))}</span>`;
       }
-      const crop = CROPS[slot.crop];
-      let progress = `<div class="greenhouse-growth" data-greenhouse-growing="${index}">
-        <progress max="1" value="${growth(slot)}" aria-label="Рост"></progress><span class="greenhouse-time">${clock(left(slot))}</span>
-      </div>`;
-      if (ripe(slot)) progress = `<button type="button" class="garden-key greenhouse-collect" data-do="gget" data-arg="${index}">Собрать</button>`;
-      return `<li class="greenhouse-plot greenhouse-plot-planted">
-        ${faceImg(slot.crop)}<div class="greenhouse-crop"><h4>${crop.name}</h4>${progress}</div>
-      </li>`;
+      return `<li><button type="button" class="garden-key greenhouse-slot" data-do="gslot" data-arg="${index}" aria-pressed="${selected}"
+        aria-label="Грядка ${index + 1}: ${label}">${plantingPlotPicture(slot)}${badge}${plantingCheck(selected)}</button></li>`;
     }).join("");
+    const selectedSlot = slots[selectedGreenhouseSlot];
+    let detailIndex = selectedGreenhouseSlot;
+    if (!selectedSlot.crop) detailIndex = slots.findIndex((slot) => slot.crop);
+    const detail = slots[detailIndex];
+    let progress = "";
+    if (detail) {
+      let status = `<div class="greenhouse-growth" data-greenhouse-growing="${detailIndex}">
+        <progress max="1" value="${growth(detail)}" aria-label="Рост"></progress><span class="greenhouse-time">${plantingDuration(left(detail))}</span>
+      </div>`;
+      if (ripe(detail)) status = `<button type="button" class="garden-key greenhouse-collect" data-do="gget" data-arg="${detailIndex}">Собрать</button>`;
+      progress = `<div class="greenhouse-plot-planted">${faceImg(detail.crop)}<div class="greenhouse-crop"><h4>${CROPS[detail.crop].name}</h4>${status}</div></div>`;
+    }
     let gatherAll = "";
     if (slots.some((slot) => ripe(slot))) {
       gatherAll = '<div class="object-card-actions"><button class="gb-primary" type="button" data-do="gall">Собрать всё</button></div>';
     }
+    let market = "";
+    if (firstFree >= 0) market = '<div class="object-card-actions"><button class="gb-primary" type="button" data-do="gseeds">Купить семена на рынке</button></div>';
+    let seeds = "";
+    if (!selectedSlot.crop) seeds = seedPicker({ slot: selectedGreenhouseSlot, speed });
+    else if (firstFree >= 0) seeds = '<p>Выберите свободную грядку, чтобы посадить семена.</p>';
     showObjectCard(k.name, objectPicture(k.pic), `Грядок под стеклом: ${slots.length}`,
-      `<p>Здесь всё растёт в ${String(k.speed).replace(".", ",")} раза быстрее и не просит воды. Урожай — бойцы в Сборный пункт.</p>
-      ${gatherAll}<ul class="greenhouse-plots" aria-label="Грядки">${plots}</ul>`, "greenhouse-card",
+      `<h4 class="planting-section-title">Место посадки</h4><ul class="greenhouse-plots" aria-label="Грядки">${plots}</ul>
+      ${progress}${gatherAll}${seeds}`, "planting-card greenhouse-card", market,
     );
-    const growing = $("#sheet").querySelectorAll("[data-greenhouse-growing]");
-    if (!growing.length) return;
+    const timers = $("#sheet").querySelectorAll("[data-slot-timer]");
+    const growing = $("#sheet [data-greenhouse-growing]");
+    if (!timers.length) return;
     const updateTimes = () => {
       if (panel !== greenhouseCard || o !== greenObj || $("#sheet").hidden) return;
-      for (const row of growing) {
-        const slot = slots[row.dataset.greenhouseGrowing];
+      for (const timer of timers) {
+        const slot = slots[timer.dataset.slotTimer];
         if (ripe(slot)) return greenhouseCard();
-        row.querySelector("progress").value = growth(slot);
-        row.querySelector(".greenhouse-time").textContent = clock(left(slot));
+        timer.textContent = plantingDuration(left(slot));
+      }
+      if (growing) {
+        const slot = slots[growing.dataset.greenhouseGrowing];
+        growing.querySelector("progress").value = growth(slot);
+        growing.querySelector(".greenhouse-time").textContent = plantingDuration(left(slot));
       }
       greenhouseTimer = setTimeout(updateTimes, 1000);
     };
@@ -4290,9 +4316,9 @@
     return `<header class="object-card-header"><div class="object-card-art">${picture}</div>
       <div><h3 id="${titleId}" tabindex="-1">${title}</h3><p class="object-card-status">${status}</p></div></header>`;
   }
-  function showObjectCard(title, picture, status, body, variant = "") {
+  function showObjectCard(title, picture, status, body, variant = "", footer = "") {
     show(objectCardHeader("gardenObjectTitle", title, picture, status) +
-      `<div class="object-card-body">${body}</div>`, "gardenObjectTitle", variant);
+      `<div class="object-card-body">${body}</div>`, "gardenObjectTitle", variant, "", footer);
   }
   function objectPicture(name) {
     return `<img src="/assets/garden/obj/${name}.png?v=${ASSET_V}" alt="">`;
@@ -4318,6 +4344,47 @@
     if (BED_CARD_PLOTS.has(bed.crop)) return `<img src="/assets/garden/plot-${bed.crop}.png" alt="">`;
     return `<div class="object-card-bed-art">${objectPicture(picOf(bed))}${faceImg(bed.crop)}</div>`;
   }
+  function plantingDuration(ms) {
+    const seconds = Math.max(0, Math.ceil(ms / 1000 / state.speed));
+    const minutes = Math.floor(seconds / 60);
+    const remainder = seconds % 60;
+    if (minutes >= 60 || !remainder) return catalogMinutes(minutes);
+    if (!minutes) return `${remainder} с`;
+    return `${minutes} мин ${remainder} с`;
+  }
+  function plantingPlotPicture(plot) {
+    return `<span class="planting-plot-art">${bedCardPicture({ ...plot, kind: "bed" })}</span>`;
+  }
+  function plantingCheck(selected) {
+    if (!selected) return "";
+    return '<img class="planting-check" src="/assets/ui/dashboard/hub-ok.png" alt="">';
+  }
+  function seedPicker({ pit = false, slot = null, speed = 1 } = {}) {
+    const tiles = Object.entries(CROPS).filter(([id, crop]) => opened(id) && Boolean(crop.tree) === pit).map(([id, crop]) => {
+      const count = state.seeds[id] || 0;
+      let action = "bed-sow";
+      let value = id;
+      if (slot !== null) {
+        action = "gsow";
+        value = `${slot}:${id}`;
+      }
+      let disabled = "";
+      if (!count) disabled = "disabled";
+      let fullTime = crop.grow * MINUTE;
+      if (slot === null && state.tut && !pit) fullTime = QUICK;
+      const duration = plantingDuration(fullTime / speed);
+      let fighters = `${crop.yield} бойцов`;
+      if (crop.yield === 1) fighters = `${crop.yield} боец`;
+      if (crop.yield >= 2 && crop.yield <= 4) fighters = `${crop.yield} бойца`;
+      if (pit) fighters = "1–4 бойца";
+      return `<button type="button" class="garden-key seed" data-do="${action}" data-arg="${value}" ${disabled}
+        aria-label="${crop.name}, в запасе ${count}, рост ${duration}, урожай ${fighters}">
+        ${faceImg(id)}<b>${count}</b><strong>${crop.name}</strong><small>${duration}</small><small>${fighters}</small></button>`;
+    });
+    let title = "Семена";
+    if (pit) title = "Саженцы";
+    return `<h4 class="planting-section-title planting-seeds-title">${title}</h4><div class="seeds">${tiles.join("")}</div>`;
+  }
   function bedCard() {
     clearTimeout(bedStatusTimer);
     const bed = cardBed;
@@ -4326,25 +4393,18 @@
     let emptyStatus = "Свободна";
     let plant = "семена";
     let remove = "грядку";
-    let sweep = "Проведите семенами по пустым грядкам, чтобы засеять сразу несколько.";
     if (bed.pit) {
       title = "Лунка";
       emptyStatus = "Свободна для саженца";
       plant = "саженцы";
       remove = "лунку";
-      sweep = "Проведите саженцем по свободным лункам, чтобы посадить сразу несколько.";
     }
     const picture = bedCardPicture(bed);
     if (!bed.crop) {
-      const seeds = Object.keys(CROPS).filter((id) => opened(id) && !!CROPS[id].tree === !!bed.pit).map((id) => {
-        const count = state.seeds[id] || 0;
-        let disabled = "";
-        if (!count) disabled = "disabled";
-        return `<button type="button" class="seed" data-do="bed-sow" data-arg="${id}" aria-label="${CROPS[id].name}, в запасе ${count}" ${disabled}>
-          ${faceImg(id)}<b>${count}</b><small>${clock(CROPS[id].grow * MINUTE)} → ${CROPS[id].yield}</small></button>`;
-      }).join("");
-      showObjectCard(title, picture, emptyStatus, `<p>Выберите ${plant}. ${sweep}</p>
-        <div class="seeds">${seeds}</div><div class="object-card-actions"><button class="gb-primary" data-do="bed-bazaar">Купить ${plant} на рынке</button>
+      showObjectCard(title, picture, emptyStatus, `<h4 class="planting-section-title">Место посадки</h4>
+        <div class="planting-outdoor"><div>${plantingPlotPicture(bed)}${plantingCheck(true)}</div><p class="object-card-status">${emptyStatus}</p></div>
+        ${seedPicker({ pit: Boolean(bed.pit) })}`, "planting-card",
+        `<div class="object-card-actions"><button class="gb-primary" data-do="bed-bazaar">Купить ${plant} на рынке</button>
         <button class="gb-back" data-do="bed-clear">Убрать ${remove}</button></div>`);
       return;
     }
@@ -5047,10 +5107,19 @@
       return show_(bazaarCard);
     }
     if (what === "gseeds") return goToBazaar();
+    if (what === "gslot" && panel === greenhouseCard) {
+      selectedGreenhouseSlot = Number(arg);
+      return greenhouseCard();
+    }
     if (what === "gsow" && greenObj) {
       if (!state.objects.includes(greenObj) || building(greenObj)) return greenhouseCard();
       const [i, id] = arg.split(":");
-      if (sowSlot(greenObj, slotsOf(greenObj)[+i], id)) save();
+      const slots = slotsOf(greenObj);
+      if (sowSlot(greenObj, slots[+i], id)) {
+        const firstFree = slots.findIndex((slot) => !slot.crop);
+        if (firstFree >= 0) selectedGreenhouseSlot = firstFree;
+        save();
+      }
       return show_(greenhouseCard);
     }
     if ((what === "gget" || what === "gall") && greenObj) {
