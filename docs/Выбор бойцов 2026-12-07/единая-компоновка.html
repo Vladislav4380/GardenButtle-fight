@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Выбор бойцов · единая компоновка</title>
+<style>
+  :root {
+    --ink:#381b08; --cream:#fff0d2; --edge:#9b6537; --olive:#40500c; --gold:#ffd56b;
+    --wood:#402717 url('../../src/assets/garden/garden-wood-grain.webp') center / 126px auto repeat;
+    --paper:#f4dbad url('../../src/assets/garden/garden-parchment-grain.webp') center / cover;
+    color-scheme:dark;
+    font:14px/1.25 system-ui,sans-serif;
+  }
+  * {box-sizing:border-box}
+  body {margin:0; color:var(--cream); background:linear-gradient(#28160d30,#28160d9a),var(--wood)}
+  button {color:inherit; cursor:pointer; font:inherit}
+  button:focus-visible, #fighters:focus-visible {outline:2px solid var(--gold); outline-offset:-2px}
+  [hidden] {display:none!important}
+  main {margin:auto; width:min(100%,1280px); height:100dvh; display:grid; grid-template-rows:auto auto auto minmax(0,1fr) auto; padding-top:env(safe-area-inset-top); overflow:hidden}
+  .heading, .squad, .groups, .catalog, footer {padding-inline:clamp(10px,2.2vw,28px)}
+  .heading {display:flex; justify-content:space-between; gap:8px; align-items:center; min-height:48px; padding-block:6px}
+  h1,h2,h3 {margin:0; font-family:Georgia,serif}
+  h1 {font-size:clamp(20px,2.4vw,29px); white-space:nowrap}
+  h1 strong {color:var(--gold); margin-left:.25em}
+  .modes {display:flex; gap:4px}
+  .wood {background:var(--wood); border:1px solid var(--edge); border-radius:7px; min-height:40px; padding:0 11px; font:700 14px Georgia,serif; box-shadow:inset 0 0 0 1px #ffc98322}
+  .wood[aria-pressed='true'] {background:#485810; border-color:#a0a350}
+  .squad {display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:6px; padding-bottom:7px}
+  .slot {display:flex; justify-content:center; align-items:center; position:relative; gap:5px; min-width:0; height:70px; padding:3px 5px; border:1px solid #bf925d; border-radius:8px; font:700 14px Georgia,serif; color:var(--ink); background:var(--paper); box-shadow:inset 0 0 0 1px #fff0c980}
+  .slot:not(.empty) {flex-direction:column; justify-content:space-between; gap:0}
+  .slot img {width:55px; height:44px; object-fit:contain; filter:drop-shadow(0 2px 2px #381b0866)}
+  .slot.empty {border-style:dashed; color:var(--gold); background:#21130788}
+  .slot .badge {position:absolute; top:4px; right:4px; width:30px; height:30px}
+  .slot .slot-name {min-width:0; text-align:center; white-space:nowrap}
+  .badge {display:inline-block; flex:none; width:21px; height:21px; background:url('../../src/assets/shared/badges/badges.png') var(--pos,0%) 50% / 600% 100% no-repeat; vertical-align:middle}
+  .groups {display:flex; align-items:center; gap:12px; padding-bottom:8px; border-bottom:1px solid #9b6537a0}
+  .group {display:flex; align-items:center; gap:4px; min-width:0}
+  .group-title {margin-right:4px; color:#edc992; font:700 13px Georgia,serif; white-space:nowrap}
+  .filter {min-height:28px; display:flex; align-items:center; gap:3px; border:1px solid var(--edge); border-radius:6px; background:#28180e; padding:1px 5px; white-space:nowrap; font-size:11px; font-weight:700}
+  .filter.active {background:var(--olive); border-color:#969a49}
+  .filter[aria-pressed='true'] {box-shadow:inset 0 0 0 1px var(--gold)}
+  .filter .badge {width:19px; height:19px}
+  .filter .short-name {display:none}
+  .catalog {display:grid; grid-template-rows:auto minmax(0,1fr); min-height:0}
+  .catalog-head {display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:34px}
+  .catalog-head h2 {font-size:18px}
+  .catalog-head span {color:#edc992; font-size:12px}
+  #fighters {overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#aa7948 #26160b; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); grid-auto-rows:92px; align-content:start; gap:7px; padding:2px 2px 8px 0; min-height:0}
+  .hero {position:relative; display:grid; grid-template-columns:minmax(38px,36%) minmax(0,1fr) 44px; align-items:center; grid-template-rows:minmax(0,1fr); min-width:0; padding:2px; border:1px solid #bf925d; border-radius:8px; background:var(--paper); color:var(--ink); box-shadow:inset 0 0 0 1px #fff0c980}
+  .hero.selected {border-color:#52640f; box-shadow:inset 0 0 0 2px #647522}
+  .add {grid-column:1 / 3; grid-row:1; display:grid; grid-template-columns:subgrid; align-items:center; gap:4px; width:100%; height:100%; padding:0; text-align:left; background:transparent; border:0; min-width:0}
+  .add > img {width:100%; height:100%; max-height:80px; object-fit:contain; filter:drop-shadow(0 2px 2px #381b0866)}
+  .metadata {display:flex; flex-direction:column; min-width:0; justify-content:center; gap:2px}
+  .metadata strong {font:700 16px Georgia,serif; white-space:nowrap}
+  .metadata small {font-size:12px; font-weight:700; line-height:1}
+  .metadata .stock {color:#624122; font-size:11px; font-weight:500}
+  .info {position:absolute; right:1px; top:1px; width:44px; height:44px; background:transparent; border:0; display:grid; place-items:center; padding:0; border-radius:7px}
+  .info .badge {width:34px; height:34px; pointer-events:none}
+  .info i {position:absolute; right:1px; bottom:2px; width:16px; height:16px; border:1px solid #b97e44; border-radius:50%; background:#533017; color:var(--cream); font:bold italic 12px/14px Georgia,serif; box-shadow:0 1px 2px #381b0870; pointer-events:none}
+  @media(hover:hover) {.info:hover .badge {filter:brightness(1.18)}}
+  footer {min-height:56px; display:flex; align-items:center; justify-content:space-between; gap:8px; padding-block:4px; border-top:1px solid var(--edge); background:var(--wood)}
+  .primary {min-height:44px; padding:0 26px; border:0; border-radius:9px; color:var(--cream); font:700 16px Georgia,serif; background:#35460c url('../../src/assets/garden/garden-object-card-action.webp') center / 100% 100% no-repeat}
+  .primary:disabled {opacity:.6; cursor:default}
+  dialog {width:min(440px,calc(100% - 24px)); color:var(--ink); background:var(--paper); border:1px solid #ae7332; border-radius:9px; padding:16px; box-shadow:0 6px 24px #241008aa}
+  dialog::backdrop {background:#1e110bbb}
+  dialog img {width:95px; height:95px; object-fit:contain; float:left; margin-right:12px}
+  dialog .wood {color:var(--cream)}
+  @media(max-width:1050px) {#fighters {grid-template-columns:repeat(4,minmax(0,1fr))} .group-title {display:none}}
+  @media(max-width:650px) and (orientation:portrait) {
+    main {padding-top:max(92px,env(safe-area-inset-top))}
+    .squad {grid-template-columns:repeat(3,minmax(0,1fr))}
+    .slot:not(.empty) {height:56px; padding:2px 3px 3px}
+    .slot img {width:42px; height:34px}
+    .slot .badge {width:25px;height:25px;right:3px;top:3px}
+    .slot .slot-name {font-size:12px}
+    .slot.empty {height:56px}
+    .groups {flex-direction:column; align-items:flex-start; gap:4px}
+    .group-title {display:block; margin-right:0; min-width:27px}
+    .filter {padding-inline:4px}
+    .filter .badge {width:15px;height:15px}
+    .group:last-child .badge {display:none}
+    .filter .long-name {display:none}
+    .filter .short-name {display:inline}
+    #fighters {grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:74px}
+    .hero {grid-template-columns:minmax(36px,29%) minmax(0,1fr) 44px}
+    .metadata strong {font-size:14px}
+    .metadata small {font-size:11px}
+    .primary {padding-inline:15px; font-size:15px}
+  }
+  @media(orientation:landscape) and (max-height:500px) {
+    .heading {min-height:41px; padding-block:2px}
+    .heading .wood {min-height:36px}
+    .slot {height:51px; font-size:clamp(11px,1.7vw,14px)}
+    .slot:not(.empty) {padding:2px 3px 3px}
+    .slot .badge {width:23px;height:23px;right:2px;top:2px}
+    .slot img {width:40px; height:29px}
+    .squad {padding-bottom:5px}
+    .groups {padding-bottom:5px; gap:7px}
+    .filter {min-height:25px}
+    .filter .badge {width:17px;height:17px}
+    .catalog-head {min-height:26px}
+    .catalog-head h2 {font-size:16px}
+    #fighters {grid-auto-rows:48px; gap:4px}
+    .hero {grid-template-columns:36px minmax(0,1fr) 44px; padding:1px 2px}
+    .add {gap:3px}
+    .add > img {height:43px}
+    .metadata {gap:1px}
+    .metadata strong {font-size:clamp(12px,1.8vw,15px)}
+    .metadata small {font-size:10px}
+    .metadata .stock {font-size:9px}
+    footer {min-height:50px; padding-block:2px}
+  }
+  @media(orientation:landscape) and (max-height:500px) and (max-width:760px) {
+    #fighters {grid-template-columns:repeat(3,minmax(0,1fr))}
+    .group {gap:3px}
+    .filter {padding-inline:3px;font-size:10px}
+  }
+  @media(max-width:350px) and (orientation:portrait) {
+    .group {gap:3px}
+    .filter {font-size:10px}
+    .hero {grid-template-columns:34px minmax(0,1fr) 44px}
+    .metadata strong {font-size:12px}
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="heading"><h1>Отряд <strong id="count"></strong></h1><div class="modes" aria-label="Режим боя"><button class="wood" aria-pressed="true" data-mode="clash">Стычка</button><button class="wood" aria-pressed="false" data-mode="tournament">Турнир</button></div></header>
+  <section class="squad" id="squad" aria-label="Состав отряда"></section>
+  <div class="groups" id="groups" aria-label="Синергии и фильтры"></div>
+  <section class="catalog" aria-labelledby="catalog-title"><header class="catalog-head"><h2 id="catalog-title">Бойцы</h2><span id="summary"></span></header><div id="fighters" tabindex="0" role="region" aria-labelledby="catalog-title"></div></section>
+  <footer><button class="wood" id="back">← Назад</button><button class="primary" id="continue">Расставить отряд →</button></footer>
+</main>
+<dialog id="details"><div id="details-body"></div><form method="dialog"><button class="wood">Закрыть</button></form></dialog>
+<script>
+  const heroes = [
+    ['tomato','Помидор','guard','fruit',7],['zucchini','Кабачок','guard','fruit',1],['carrot','Морковь','fighter','root',8],
+    ['beet','Свёкла','fighter','root',3],['pepper','Перец','shooter','fruit',5],['corn','Кукуруза','shooter','grain',3],
+    ['potato','Картофель','guard','root',4],['walnut','Орех','guard','grain',2],['peach','Персик','fighter','fruit',2],
+    ['onion','Лук','shooter','root',5],['eggplant','Баклажан','shooter','fruit',1],['cucumber','Огурец','fighter','fruit',4],
+    ['cabbage','Капуста','guard','greens',1],['grape','Виноград','guard','fruit',1],['pineapple','Ананас','guard','fruit',1],
+    ['banana','Банан','fighter','fruit',2],['cherry','Вишня','fighter','fruit',2],['parsley','Петрушка','fighter','greens',2],['dill','Укроп','fighter','greens',1],
+  ];
+  const traits = {
+    guard:['Стражи','страж',0,[2,4]], shooter:['Стрелки','стрелок',20,[2,4]], fighter:['Бойцы','боец',40,[3,5]],
+    fruit:['Плоды','плод',60,[2,4]], root:['Корнеплоды','корнеплод',80,[2,4]], grain:['Зёрна','зерно',100,[2]], greens:['Зелень','зелень',-1,[2,3]],
+  };
+  const byId = new Map(heroes.map(hero => [hero[0],hero]));
+  const initial = heroes.slice(0,6).map(hero=>hero[0]);
+  let squad = [...initial];
+  let filter = '';
+  const $ = id => document.getElementById(id);
+  const portrait = id => `../../src/assets/garden/portraits/${id}.webp`;
+  function badge(key) {
+    const [label,,position] = traits[key];
+    if (position < 0) return '';
+    return `<span aria-hidden="true" class="badge" title="${label}" style="--pos:${position}%"></span>`;
+  }
+  function copies(id) {return squad.filter(entry=>entry===id).length}
+  function render() {
+    const roster = $('fighters');
+    const top = roster.scrollTop;
+    $('count').textContent = `${squad.length}/6`;
+    $('squad').innerHTML = squad.map((id,index)=>{
+      const [,name,role] = byId.get(id);
+      return `<button class="slot" data-out="${index}" aria-label="Убрать из отряда: ${name}"><img src="${portrait(id)}" alt="">${badge(role)}<span class="slot-name">${name}</span></button>`;
+    }).join('') + '<span class="slot empty">+</span>'.repeat(6-squad.length);
+    function group(title,keys) {
+      return `<div class="group"><span class="group-title">${title}</span>${keys.map(key=>{
+        const [name,,,tiers]=traits[key];
+        const count=[...new Set(squad)].filter(id=>byId.get(id).slice(2,4).includes(key)).length;
+        const threshold=tiers.find(tier=>tier>count) || tiers.at(-1);
+        let style='filter';
+        if (count>=tiers[0]) style+=' active';
+        let label=name;
+        if (key==='root') label='<span class="long-name">Корнеплоды</span><span class="short-name">Корни</span>';
+        return `<button class="${style}" data-filter="${key}" aria-pressed="${filter===key}" aria-label="${name}, ${count} из ${threshold}">${badge(key)}${label} ${count}/${threshold}</button>`;
+      }).join('')}</div>`;
+    }
+    $('groups').innerHTML = group('Роли',['guard','shooter','fighter']) + group('Виды',['fruit','root','grain','greens']);
+    const visible = heroes.filter(hero=>!filter || hero.slice(2,4).includes(filter));
+    $('summary').textContent = `Виды бойцов · ${visible.length}`;
+    roster.innerHTML = visible.map(([id,name,role,kind,total])=>{
+      const left=total-copies(id);
+      let style='hero';
+      let status='';
+      if (copies(id)) {style+=' selected';status=' · в отряде';}
+      return `<article class="${style}"><button class="add" data-add="${id}" aria-label="Добавить: ${name}, ${traits[role][1]}${status}"><img src="${portrait(id)}" alt=""><span class="metadata"><strong>${name}</strong><small>${traits[kind][1]}</small><span class="stock">доступно ${left}</span></span></button><button class="info" data-info="${id}" aria-label="Подробнее: ${name}" title="Карточка бойца · ${traits[role][1]}">${badge(role)}<i aria-hidden="true">i</i></button></article>`;
+    }).join('');
+    roster.scrollTop=top;
+    $('continue').disabled=squad.length!==6;
+    $('continue').textContent='Расставить отряд →';
+    if (squad.length<6) $('continue').textContent=`Выберите ещё ${6-squad.length}`;
+  }
+  document.addEventListener('click',event=>{
+    const button=event.target.closest('button');
+    if (!button) return;
+    if (button.dataset.out!==undefined) {squad.splice(Number(button.dataset.out),1);render();return;}
+    if (button.dataset.filter) {
+      if (filter===button.dataset.filter) filter='';
+      else filter=button.dataset.filter;
+      $('fighters').scrollTop=0;render();return;
+    }
+    if (button.dataset.add) {
+      const id=button.dataset.add;
+      if (squad.length<6 && copies(id)<byId.get(id)[4]) {squad.push(id);render();}
+      return;
+    }
+    if (button.dataset.info) {
+      const [id,name,role,kind,total]=byId.get(button.dataset.info);
+      $('details-body').innerHTML=`<img src="${portrait(id)}" alt=""><h3>${name}</h3><p>${traits[role][1]} · ${traits[kind][1]}</p><p>Доступно ${total-copies(id)}</p>`;
+      $('details').showModal();return;
+    }
+    if (button.dataset.mode) {
+      document.querySelectorAll('[data-mode]').forEach(mode=>mode.setAttribute('aria-pressed',String(mode===button)));
+      return;
+    }
+    if (button.id==='back') {
+      $('details-body').innerHTML='<h3>Назад</h3><p>В игре эта кнопка возвращает к предыдущему экрану.</p>';
+      $('details').showModal();return;
+    }
+    if (button.id==='continue') {
+      $('details-body').innerHTML='<h3>Отряд готов</h3><p>В игре эта кнопка открывает расстановку на поле.</p>';
+      $('details').showModal();
+    }
+  });
+  render();
+</script>
+</body>
+</html>

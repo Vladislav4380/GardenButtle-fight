@@ -1,0 +1,91 @@
+/* Shared by the garden and arena character cards. */
+:is(#sheet .object-card,dialog.game-object-card[open]) {
+  position:relative;display:flex;flex-direction:column;width:min(460px,calc(100% - 20px));max-height:100%;padding:0;
+  color:#381b08;background:none;overflow:visible;border:1px solid transparent;font-size:16px;line-height:1.4;
+  border-image:url('/assets/garden/garden-object-card-frame.webp') 80 fill / 38px stretch;
+  filter:drop-shadow(0 7px 9px #1d100b8c);
+}
+.object-card-scroll {
+  min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  scrollbar-color:#9b612b transparent;margin:14px 12px 13px;padding:10px clamp(8px,2.8vw,18px) 12px;
+}
+:is(#sheet,dialog.game-object-card) .object-card-close {
+  position:absolute;top:-3px;right:-1px;z-index:2;width:52px;height:52px;
+  padding:0;border:0;background:none;box-shadow:none;border-radius:12px;
+  font:700 14px/1 Georgia,serif;
+}
+.object-card-close img {display:block;width:100%;height:100%;object-fit:contain}
+.object-card-close:focus-visible {outline:3px solid #713a16;outline-offset:2px}
+.object-card-header {
+  display:grid;grid-template-columns:minmax(80px,42%) minmax(0,1fr);align-items:center;gap:10px;
+  padding:0 24px 9px 0;margin-bottom:9px;border-bottom:1px solid #9b612b63;
+}
+.object-card-art {display:grid;place-items:center;height:clamp(94px,27dvh,164px);min-width:0;font-size:40px}
+.object-card-art img {width:100%;height:100%;min-height:0;object-fit:contain}
+.object-card-bed-art {position:relative;width:100%;height:100%}
+.object-card-bed-art > img:first-child {position:absolute;inset:22% 0 0;height:78%}
+.object-card-bed-art > img.face {position:absolute;left:24%;top:4%;width:52%;height:62%}
+.object-card-header h3 {
+  display:block;margin:0;font:800 clamp(23px,5vw,34px)/1.06 Georgia,serif;overflow-wrap:anywhere;
+}
+.object-card-header h3:focus {outline:none}
+.object-card-status {
+  width:fit-content;max-width:100%;margin:7px 0 0;padding:4px 9px;border-radius:14px;
+  color:#fff3cd;background:#40500c;font:700 clamp(13px,3.3vw,16px)/1.2 Georgia,serif;overflow-wrap:anywhere;
+}
+.object-card-body > p {margin:5px 0 8px}
+.object-card-body .object-card-timer {text-align:center;font:800 clamp(18px,4.8vw,23px)/1.25 Georgia,serif}
+.object-card-cost {display:flex;align-items:center;gap:5px;font-weight:700}
+.object-card-cost img {width:18px;height:18px;object-fit:contain}
+.object-card-facts {margin:0 0 8px;padding-inline-start:20px}
+.fighter-stats {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:6px 0 9px}
+.fighter-stat {
+  display:grid;grid-template-columns:24px minmax(0,1fr);gap:1px 4px;align-content:start;
+  min-width:0;padding:5px;border:1px solid #9b653750;border-radius:6px;background:#fff0c94d;
+}
+.fighter-stat svg {grid-row:1 / span 2;width:24px;height:24px;align-self:center;filter:drop-shadow(0 1px 1px #63350e54)}
+.fighter-stat dt {font-size:12px;font-weight:700;line-height:1.2;color:#643715}
+.fighter-stat dd {grid-column:2;margin:0;font-size:13px;font-weight:650;line-height:1.25;font-variant-numeric:tabular-nums}
+.fighter-mana {display:flex;align-items:center;gap:6px;margin:6px 0 8px;padding:4px 6px;border:1px solid #5d889482;border-radius:6px;background:#c5e1e9;color:#21445a;font-size:13px}
+.fighter-mana svg {flex:none;width:20px;height:20px}
+.fighter-mana b {margin-right:4px}
+.object-card-actions {display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:10px}
+.object-card-actions button {display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:6px 12px;font-weight:700}
+:is(#sheet .object-card,dialog.game-object-card) .object-card-actions .gb-primary,#sheet .garden-feed-action.gb-primary {
+  width:min(100%,350px);min-height:54px;padding:8px 16px;border:0;border-radius:12px;
+  background:#35460c url('/assets/garden/garden-object-card-action.webp') center / 100% 100% no-repeat;
+  color:#fff1c7;box-shadow:none;text-shadow:0 1px 2px #1a2305;font:800 clamp(16px,4vw,21px)/1.15 Georgia,serif;
+}
+:is(#sheet .object-card,dialog.game-object-card) .object-card-actions .gb-primary:disabled,#sheet .garden-feed-action:disabled {opacity:.55;cursor:not-allowed}
+
+:root dialog.game-object-card {
+  position:fixed;inset:var(--st,0px) var(--sr,0px) var(--sb,0px) var(--sl,0px);margin:auto;
+  width:min(460px,calc(100% - 20px - var(--sl,0px) - var(--sr,0px)));
+  max-height:calc(var(--visible-h,100dvh) - 24px - var(--st,0px) - var(--sb,0px));
+}
+:root dialog.game-object-card:not([open]),dialog.game-object-card .object-card-actions[hidden] {display:none}
+dialog.game-object-card::backdrop {background:#000a}
+
+@media (max-width:360px) {
+  .object-card-scroll {margin-inline:8px}
+  .object-card-header {padding-right:19px;gap:7px}
+}
+
+.catalog-prices {grid-column:1 / -1;margin:0 4px 1px;font:700 12px/1.15 var(--garden-serif, Georgia, "Noto Serif", serif)}
+.catalog-price-row {display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:26px}
+.plant-catalog-card .catalog-prices {margin-inline:2px;font-size:11px}
+.catalog-price-row + .catalog-price-row,.catalog-price-row:only-child {border-top:1px solid #9e622c75}
+.garden-inline-value {
+  display:inline-flex;flex:none;flex-direction:row-reverse;align-items:center;gap:5px;white-space:nowrap;
+  font:800 14px/1 var(--garden-serif, Georgia, "Noto Serif", serif);font-variant-numeric:lining-nums tabular-nums;
+}
+.garden-inline-value img {width:28px;height:28px;margin:-3px;object-fit:contain}
+dialog.game-object-card .catalog-prices {margin-block:8px;font-size:15px}
+dialog.game-object-card .garden-inline-value {font-size:17px}
+.garden-price {
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:26px;padding:2px 5px;
+  color:#482608;background:#ffedbf;border:1px solid #a77739;border-radius:6px;white-space:nowrap;
+  font:800 13px/1 var(--garden-serif, Georgia, "Noto Serif", serif);font-variant-numeric:lining-nums tabular-nums;
+}
+.garden-price img {display:block;width:26px;height:26px;margin:-3px;object-fit:contain}
+.plant-catalog-availability {grid-column:1 / -1;color:#77341e;font:700 11px/1.15 Georgia,serif}

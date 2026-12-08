@@ -165,6 +165,10 @@ console.log('PASS: phone board 6 × 6 per side');
  assert.equal(saved.lvlDone.wins, 12);
  assert.deepEqual(saved.lastBattle, { gold: 1000, glory: 30 });
  assert.equal(run("inBarn('pepper')"), 2);
+ const tourRoster = JSON.parse(run("JSON.stringify(tournamentRoster(['pepper', 'tomato', 'tomato', 'tomato', 'tomato', 'tomato']))"));
+ assert.equal(tourRoster.length, 12);
+ assert.equal(tourRoster.filter(unit => unit.hero === 'pepper').length, 2);
+ assert.equal(tourRoster[0].hero, 'pepper');
  assert.equal(JSON.parse(storage.get('garden-barn')).pepper, 2);
  console.log('PASS: skirmish cap and tournament reward reach the garden save without changing its roster');
 }

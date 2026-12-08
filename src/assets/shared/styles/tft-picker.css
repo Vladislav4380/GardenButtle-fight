@@ -1,0 +1,221 @@
+/* Garden materials for the existing 6×6 picker and arena windows. */
+.app {
+  --arena-wood: #402717 url('/assets/garden/garden-wood-grain.webp') center / 126px auto repeat;
+  --arena-paper: #f4dbad url('/assets/garden/garden-parchment-grain.webp') center / cover no-repeat;
+  --arena-frame: url('/assets/garden/garden-object-card-frame.webp') 80 fill / 30px stretch;
+  --arena-action: #35460c url('/assets/garden/garden-object-card-action.webp') center / 100% 100% no-repeat;
+  --arena-serif: Georgia, "Noto Serif", serif;
+  --arena-cream: #fff0d2;
+  --arena-ink: #381b08;
+  --arena-edge: #9b6537;
+}
+
+#picker {
+  --picker-gutter: clamp(10px, 2.2vw, 28px);
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  color: var(--arena-cream);
+  background: linear-gradient(#26170d47, #26170db8), var(--arena-wood);
+}
+#picker:not([hidden]) { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+#picker :is(.pk-head, .pk-body, .pick-go) { width: min(100%, 1280px); margin-inline: auto; }
+#picker :is(.pk-head, .pk-team, .pk-roster, .pick-go) { padding-inline: var(--picker-gutter); }
+#picker :is(h2, h3, .pk-slot, .pk-tile b, .pk-q, .gb-back, .gb-primary) { font-family: var(--arena-serif); }
+#picker .pk-head { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: center; min-height: 48px; gap: 8px; padding-block: 4px; }
+#picker .pk-head h2 { margin: 0; font-size: clamp(19px, 2.4vw, 29px); line-height: 1.15; }
+#picker :is(.pk-links, .pk-modes) { display: flex; align-items: center; gap: 4px; }
+#picker .pk-q { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding-inline: 10px; font-size: 14px; font-weight: 700; white-space: nowrap; }
+#picker .pk-body { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; overflow: clip; }
+#picker .pk-team { min-width: 0; border-bottom: 1px solid #9b6537a0; padding-bottom: 8px; }
+#picker .pk-squad { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+#picker :is(.pk-slot:not(.empty), .pk-tile) { border: 1px solid #bf925d; border-radius: 8px; color: var(--arena-ink); background: var(--arena-paper); box-shadow: inset 0 0 0 1px #fff0c9a0; }
+#picker .pk-slot { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; height: 70px; min-width: 0; padding: 3px 3px 4px; font-size: 14px; font-weight: 700; }
+#picker .pk-slot-portrait { width: 55px; height: 44px; object-fit: contain; }
+#picker .pk-slot-name { max-width: 100%; text-align: center; }
+#picker .pk-slot-role { position: absolute; top: 4px; right: 4px; width: 30px; height: 30px; line-height: 0; }
+#picker .pk-slot-role .ti { width: 100%; height: 100%; }
+#picker .pk-slot .lock { position: absolute; top: 2px; left: 3px; font-style: normal; }
+#picker .pk-slot.locked { opacity: .68; }
+#picker .pk-slot.idle { border-color: #a9722e; }
+#picker .pk-slot.hl { outline: 2px solid #ffd56b; outline-offset: -2px; }
+#picker .pk-slot.empty { justify-content: center; color: #e6bf8d; background: #2a1a0e70; border: 1px dashed var(--arena-edge); border-radius: 8px; }
+#picker .pk-bonus { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 12px; padding-top: 6px; }
+#picker .pk-bonus-group { display: flex; align-items: center; gap: 4px; }
+#picker .pk-bonus-label { color: #edc992; font: 700 13px var(--arena-serif); white-space: nowrap; }
+#picker .pk-pill { display: inline-flex; align-items: center; gap: 3px; min-height: 28px; padding: 1px 5px; border-radius: 6px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+#picker .pk-pill .ti { width: 19px; height: 19px; }
+#picker .pk-pill.zero { opacity: .68; }
+#picker .pk-pill[aria-pressed='true'] { outline: 2px solid var(--arena-cream); outline-offset: -2px; }
+#picker .pk-filter-short { display: none; }
+#picker .pk-roster { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+#picker .pk-catalog-head > div { display: flex; align-items: center; justify-content: space-between; min-height: 34px; gap: 8px; }
+#picker .pk-catalog-head h3 { margin: 0; font-size: 18px; }
+#picker .pk-catalog-head span { color: #edc992; font-size: 12px; }
+#picker :is(.pk-heroes, .pk-card) { scrollbar-width: thin; scrollbar-color: #a17a4a #2b2016; }
+#picker .pk-heroes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: 92px; align-content: start; gap: 7px; min-height: 0; padding: 2px 2px 8px 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+#picker .pk-heroes > .pk-note { grid-column: 1 / -1; }
+#picker .pk-tile { position: relative; min-width: 0; }
+#picker .pk-tile.in { border-color: #40500c; box-shadow: inset 0 0 0 2px #40500c, inset 0 0 0 4px #aabb62; }
+#picker :is(.pk-add, .pk-i) { padding: 0; border: 0; background: transparent; color: inherit; box-shadow: none; text-shadow: none; }
+#picker :is(.pk-add, .pk-i, button.pk-slot, .pk-q, .pk-pill) { cursor: pointer; }
+#picker .pk-add { display: grid; grid-template-columns: minmax(38px, 36%) minmax(0, 1fr); align-items: center; gap: 4px; width: calc(100% - 44px); height: 100%; padding-inline: 3px; border-radius: 7px; text-align: left; }
+#picker .pk-tile-portrait { width: 100%; height: 100%; max-height: 80px; object-fit: contain; }
+#picker .pk-tile-text { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; }
+#picker .pk-tile-text b { font-size: 16px; line-height: 1.05; }
+#picker .pk-tile-text small { font: 700 12px/1.15 system-ui; }
+#picker .pk-tile-footer { display: flex; align-items: center; gap: 3px; min-height: 13px; }
+#picker .pk-i { position: absolute; top: 1px; right: 1px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 7px; }
+#picker .pk-i .ti { width: 34px; height: 34px; }
+#picker .pk-i span { position: absolute; right: 1px; bottom: 2px; display: grid; place-items: center; width: 16px; height: 16px; border: 1px solid #b97e44; border-radius: 50%; background: #533017; color: var(--arena-cream); font: italic 700 12px/1 var(--arena-serif); box-shadow: 0 1px 2px #381b0870; }
+#picker :is(.pk-slot-portrait, .pk-tile-portrait) { filter: drop-shadow(0 2px 3px #502a1266); }
+#picker .pk-stock { color: #603d1d; font: 500 11px/1.1 system-ui; white-space: nowrap; }
+#picker .pk-gain { position: absolute; right: 4px; bottom: 5px; display: inline-flex; align-items: center; gap: 1px; color: #40500c; font: 800 12px/1 system-ui; }
+#picker .pk-gain .ti { width: 16px; height: 16px; }
+#picker :is(.pk-q, .pk-pill, .gb-back) { color: var(--arena-cream); background: var(--arena-wood); border-color: var(--arena-edge); }
+#picker :is(.pk-q[aria-pressed='true'], .pk-pill.on) { color: #fff3cd; background: #40500c; border-color: #a7a450; }
+#picker .pk-pill.max { color: #381b08; background: #ffd56b; border-color: #d18a22; }
+#picker .pk-note { margin: 0 0 4px; color: var(--arena-cream); font-size: 12px; line-height: 1.25; }
+#picker .pk-note.warn { color: #ffcf9e; }
+#picker .pick-go { justify-content: space-between; align-items: center; min-height: 56px; padding-block: 4px; border-color: var(--arena-edge); background: var(--arena-wood); }
+#picker .pick-go button { min-height: 44px; padding: 0 18px; font-size: 16px; font-weight: 700; }
+#picker .gb-primary { color: #fff1c7; background: var(--arena-action); border: 0; box-shadow: none; text-shadow: 0 1px 2px #1a2305; }
+
+@media (hover: hover) {
+  #picker .pk-i:hover .ti { filter: brightness(1.18); }
+}
+@media (max-width: 1050px) {
+  #picker .pk-heroes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #picker .pk-bonus-label { display: none; }
+}
+@media (max-width: 650px) and (orientation: portrait) {
+  #picker .pk-head h2 { font-size: 19px; }
+  #picker .pk-q { padding-inline: 6px; font-size: 13px; }
+  #picker .pk-squad { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #picker .pk-slot { height: 56px; padding-block: 2px 3px; font-size: 12px; }
+  #picker .pk-slot-portrait { width: 42px; height: 34px; }
+  #picker .pk-slot-role { width: 25px; height: 25px; right: 3px; top: 3px; }
+  #picker .pk-bonus { flex-direction: column; align-items: flex-start; gap: 4px; }
+  #picker .pk-bonus-label { display: block; min-width: 27px; }
+  #picker .pk-pill { padding-inline: 4px; }
+  #picker .pk-pill .ti { width: 15px; height: 15px; }
+  #picker .pk-bonus-group:last-child .ti,
+  #picker .pk-filter-full { display: none; }
+  #picker .pk-filter-short { display: inline; }
+  #picker .pk-heroes { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 74px; }
+  #picker .pk-add { grid-template-columns: 38px minmax(0, 1fr); }
+  #picker .pk-tile-text b { font-size: 14px; }
+  #picker .pk-tile-text small { font-size: 11px; }
+  #picker .pick-go button { padding-inline: 14px; font-size: 15px; }
+}
+@media (max-width: 350px) and (orientation: portrait) {
+  #picker .pk-bonus-group { gap: 3px; }
+  #picker .pk-pill { font-size: 10px; }
+  #picker .pk-add { grid-template-columns: 32px minmax(0, 1fr); }
+  #picker .pk-tile-text b { font-size: 12px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #picker .pk-head { min-height: 41px; padding-block: 2px; }
+  #picker .pk-head h2 { font-size: 20px; }
+  #picker .pk-q { min-height: 36px; }
+  #picker .pk-slot { height: 51px; padding-block: 2px 3px; font-size: clamp(11px, 1.7vw, 14px); }
+  #picker .pk-slot-portrait { width: 40px; height: 29px; }
+  #picker .pk-slot-role { width: 23px; height: 23px; right: 2px; top: 2px; }
+  #picker .pk-team { padding-bottom: 5px; }
+  #picker .pk-bonus { gap: 5px 7px; padding-top: 5px; }
+  #picker .pk-pill { min-height: 25px; }
+  #picker .pk-pill .ti { width: 17px; height: 17px; }
+  #picker .pk-catalog-head > div { min-height: 26px; }
+  #picker .pk-catalog-head h3 { font-size: 16px; }
+  #picker .pk-heroes { grid-auto-rows: 48px; gap: 4px; }
+  #picker .pk-add { grid-template-columns: 36px minmax(0, 1fr); }
+  #picker .pk-tile-portrait { max-height: 43px; }
+  #picker .pk-tile-text { gap: 1px; }
+  #picker .pk-tile-text b { font-size: clamp(12px, 1.8vw, 15px); }
+  #picker .pk-tile-text small { font-size: 10px; }
+  #picker .pk-stock { font-size: 9px; }
+  #picker .pk-gain { position: static; }
+  #picker .pk-gain .ti { width: 12px; height: 12px; }
+  #picker .pick-go { min-height: 50px; padding-block: 2px; }
+}
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 760px) {
+  #picker .pk-heroes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #picker .pk-bonus-group { gap: 3px; }
+  #picker .pk-pill { padding-inline: 3px; font-size: 10px; }
+}
+
+#picker .pk-sheet .pk-card {
+  color: var(--arena-ink);
+  background: none;
+  border: 1px solid transparent;
+  border-image: var(--arena-frame);
+  border-radius: 0;
+  padding: 18px 18px 16px;
+  box-shadow: none;
+}
+#picker :is(.pk-card .pick-traits, .pk-card .pick-traits small) { color: #603d1d; }
+#picker :is(.pk-card .pick-traits .on, .pk-card .pick-traits .on b) { color: #40500c; }
+#picker .pk-foot.gb-footer {
+  bottom: -16px;
+  margin: 10px 0 0;
+  padding: 8px 0 16px;
+  background: var(--arena-paper);
+}
+#picker .pk-card .pk-foot p { color: #842c22; }
+#picker .pk-card .gb-back:focus-visible { outline-color: #713a16; }
+
+.app > :is(.top, .bottom) { color: var(--arena-cream); background: var(--arena-wood); }
+.app > .top {
+  border-bottom: 1px solid var(--arena-edge);
+  box-shadow: 0 2px 6px #301b13a6;
+}
+.app > .bottom { border-top: 1px solid var(--arena-edge); }
+.app > .top :is(.team, .timer, #round), .app .actions :is(.gb-back, .ghost) { font-family: var(--arena-serif); }
+.app .top .timer { border: 1px solid var(--arena-edge); background: #26170ce0; }
+.app .top .bar { height: 7px; outline: 1px solid #c3955e80; background: #241508; }
+.app .top #hp0 { background: #a6ce61; }
+.app .top #hp1 { background: #ed7556; }
+.app .top #round { padding: 2px 7px; border-radius: 5px; background: #40500c; color: #fff3cd; }
+.app .top .hint {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-top: 5px;
+  border-top: 1px solid #9b653780;
+  font-size: 12px;
+  text-align: center;
+}
+.app .actions :is(.gb-back, .ghost) {
+  border: 1px solid var(--arena-edge);
+  border-radius: 8px;
+  background: var(--arena-wood);
+  color: var(--arena-cream);
+  box-shadow: inset 0 0 0 1px #e4b98030, 0 2px 4px #20100866;
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  .app .bottom .actions { grid-template-columns: minmax(88px, 1fr) minmax(0, 2fr); }
+}
+@media (orientation: landscape) and (max-height: 760px) {
+  .app > .bottom { border-top: 0; border-right: 1px solid var(--arena-edge); }
+}
+.app #energy { color: #ffd56b; }
+.app .actions #start {
+  color: #fff1c7;
+  background: var(--arena-action);
+  border: 0;
+  box-shadow: none;
+  text-shadow: 0 1px 2px #1a2305;
+  font-family: var(--arena-serif);
+}
+.field > .info,
+.field .after .result {
+  color: var(--arena-ink);
+  background: none;
+  border: 1px solid transparent;
+  border-image: var(--arena-frame);
+  box-shadow: none;
+}
+.field :is(.info h3, .result strong) { font-family: var(--arena-serif); }
+.field :is(.info p.on, .info .bonus) { color: #40500c; }
+.field :is(.info .close, .result span) { color: #603d1d; }
+.field .info .gb-back { color: var(--arena-cream); background: var(--arena-wood); border-color: var(--arena-edge); font-family: var(--arena-serif); }

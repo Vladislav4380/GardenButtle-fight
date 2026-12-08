@@ -15,7 +15,7 @@ const TEAM_SIZE = 6,
   SKIRMISH_TARGET = 30,
   SKIRMISH_OVERTIME_STEP = 5,
   BODY = 0.36, // body radius in hexes, used for drawing only
-  TEAM_COLORS = ["#62e26f", "#ff5a4a"];
+  TEAM_COLORS = ["#a6ce61", "#ed7556"];
 
 // TFT-style units. range: hexes; attackSpeed: attacks per second; step: seconds per hex; mana: start / max.
 // Board size: 7 columns × 4 rows per side as in TFT on a wide screen; a tall phone screen gets 6 columns and as many
@@ -170,11 +170,20 @@ if (GARDEN_BARN) {
 const MATCH_ROUNDS = 3,
   MATCH_WINS = 2,
   MATCH_SWAPS = 2,
+  TOURNAMENT_MIN_FIGHTERS = 12,
   PLACEMENT_SECONDS = 30;
 
 // A roster slot represents one fighter, including when multiple fighters share a culture.
 function rosterOf(heroes) {
   return heroes.map((hero) => ({ hero, eliminated: false }));
+}
+function tournamentRoster(heroes) {
+  if (!GARDEN_BARN) return rosterOf([...heroes, ...CHARACTERS]);
+  const bench = CHARACTERS.flatMap((hero) => {
+    const count = Math.max(0, Math.floor(inBarn(hero)) - heroes.filter((selected) => selected === hero).length);
+    return Array(count).fill(hero);
+  });
+  return rosterOf([...heroes, ...bench]);
 }
 function selectRosterUnits(roster, preferred, heroes) {
   const available = [...preferred, ...roster.filter((unit) => !preferred.includes(unit))]
@@ -347,7 +356,6 @@ const TRAITS = {
 // The icon is read at drawing time: the painted badges replace the vector ones once their picture is loaded.
 for (const id of Object.keys(TRAITS)) Object.defineProperty(TRAITS[id], "icon", { get: () => TRAIT_ICONS[id] });
 // Painted badges: one row of 112 px cells in the order below, cleaned by tools/cut-sheets.cjs.
-// The same badges as canvases, for drawing over the heroes on the board.
 const BADGE_CANVAS = {};
 async function loadBadges() {
   const image = await loadImage("/assets/shared/badges/badges.png");
@@ -952,7 +960,7 @@ function layoutView(W, H, top, bottom) {
   }
   // Above the far row only its heroes' heads and bars stand out: about 0.6 of a cell, not a fixed share of the screen,
   // so the board takes all the height it can.
-  const HEAD = 0.6,
+  const HEAD = 0.7,
     wide = (W * 0.98) / BOARD_W,
     // The board is seen at about 50° (depth on screen ~0.62 of its width); on a tall screen the camera looks down
     // more steeply so the board fills the height instead of leaving empty space.
@@ -1001,7 +1009,9 @@ function poseImage(f, viewName) {
 }
 // On a narrow phone screen the hexes are small, so the fighters stand a bit taller than one hex.
 function fighterHeight(s) {
-  return view.cell * (view.W < 600 ? 1.15 : 1) * s;
+  let scale = 1.12;
+  if (view.W < 600) scale *= 1.15;
+  return view.cell * scale * s;
 }
 function drawSheetFighter(g, f, p, frames) {
   const t = f.target && f.target.hp > 0 ? f.target : null,
@@ -1096,17 +1106,21 @@ function drawHealth(g, f) {
     h = Math.max(4, view.cell * 0.07),
     y = p.y - fighterHeight(p.s) * ((characterProfiles[f.character]?.scale || 1) * 1.02 + (f.lift || 0) * JUMP_HEIGHT) - h,
     badge = BADGE_CANVAS[HERO_TAGS[f.character]?.[0]];
-  // During placement the role badge (guard, shooter, fighter) stands over the hero instead of the bars, so the
-  // front and the back line are planned at a glance; the bars come with the battle.
-  if (!battleStarted && badge) {
-    const size = Math.max(26, view.cell * 0.46 * p.s);
-    // A soft glow round the badge, so it reads over a busy board.
+  if (badge) {
+    let size = Math.max(26, view.cell * 0.46 * p.s);
+    let badgeX = p.x - size / 2;
+    let badgeY = y + h - size * 0.8;
+    if (battleStarted) {
+      size = Math.max(18, view.cell * 0.34 * p.s);
+      badgeX = Math.max(0, p.x - w / 2 - size - 2);
+      badgeY = y + h - size / 2;
+    }
     g.save();
     g.shadowColor = "rgba(255,225,130,0.85)";
-    g.shadowBlur = size * 0.4;
-    g.drawImage(badge, p.x - size / 2, y + h - size * 0.8, size, size);
+    g.shadowBlur = size * 0.18;
+    g.drawImage(badge, badgeX, badgeY, size, size);
     g.restore();
-    return;
+    if (!battleStarted) return;
   }
   g.fillStyle = "#000b";
   g.fillRect(p.x - w / 2 - 1, y - 1, w + 2, h + 2);
@@ -1148,10 +1162,14 @@ function drawBoard(g, dragHex) {
     for (let col = 0; col < COLS; col++) {
       hexPath(g, col, row);
       const mine = row >= ROWS_PER_SIDE;
-      g.fillStyle = mine ? (!battleStarted ? "#9be08a33" : "#9be08a14") : "#ff8a7a14";
+      g.fillStyle = "#952e191a";
+      if (mine) {
+        g.fillStyle = "#526c1918";
+        if (!battleStarted) g.fillStyle = "#526c193b";
+      }
       if (dragHex && dragHex.col === col && dragHex.row === row) g.fillStyle = "#ffe36b88";
       g.fill();
-      g.strokeStyle = "#fff4d266";
+      g.strokeStyle = "#fff0c454";
       g.lineWidth = Math.max(1, view.cell * 0.025);
       g.stroke();
     }
@@ -1526,7 +1544,7 @@ function initPage() {
     const upright = globalThis.innerHeight > globalThis.innerWidth && globalThis.innerWidth < 600;
     if (!upright) return { cols: 7, rows: 4, far: 0.74 };
     const cell = (w * 0.98) / 6.5,
-      depth = (h - cell * 0.6 - 8) / (cell * PHONE_TILT),
+      depth = (h - cell * 0.7 - 8) / (cell * PHONE_TILT),
       rows = Math.floor((depth - 2 * HEX) / ROW_STEP) + 1;
     return { cols: 6, rows: Math.max(4, Math.min(7, Math.floor(rows / 2))), far: 0.88 };
   }
@@ -1562,7 +1580,9 @@ function initPage() {
       renderSlots();
     }
     // Room above the board for the far row, whose bodies stand up over its edge.
-    layoutView(r.width, r.height, FAR > 0.8 ? ((r.width * 0.98) / BOARD_W) * 0.6 : 4, 8 + controlsHeight());
+    let top = 4;
+    if (FAR > 0.8) top = ((r.width * 0.98) / BOARD_W) * 1.05;
+    layoutView(r.width, r.height, top, 8 + controlsHeight());
   }
   // The player's synergies: active ones lit, each with its count of different heroes.
   function renderTraits() {
@@ -1635,12 +1655,9 @@ function initPage() {
   let draft = fitToBarn(lineup);
   // The group whose heroes the list shows (null: all heroes).
   let pickFilter = null;
-  // The idle frame facing the camera; empty until the sheet has loaded.
   function portraitUrl(c) {
-    return sheetFrames[c]?.portrait || BLANK_PICTURE;
+    return `/assets/garden/portraits/${c}.webp`;
   }
-  // A hero's role and kind in words ("страж · плод").
-  const ONE = { guard: "страж", shooter: "стрелок", fighter: "боец", fruit: "плод", root: "корнеплод", grain: "зерно", greens: "зелень" };
   let mode = "skirmish";
   let backPath = "/main";
   let backLabel = "Назад на главную";
@@ -1652,16 +1669,14 @@ function initPage() {
   battleBack.href = backPath;
   battleBack.setAttribute("aria-label", backLabel);
   let match = null;
-  let reserveDraft = false;
-  let starters = [];
   let placementDeadline = 0;
   let nextSkirmishDraft = [...draft];
 
-  function newMatch(reserves = []) {
+  function newMatch() {
     const enemy = enemyLineup();
     match = { mode, round: 1, wins: [0, 0], enemy, base: [], over: false };
     if (mode === "tournament") {
-      match.rosters = [rosterOf([...lineup, ...reserves]), rosterOf([...enemy, ...enemyLineup()])];
+      match.rosters = [tournamentRoster(lineup), rosterOf([...enemy, ...enemyLineup()])];
       match.active = match.rosters.map((roster) => roster.slice(0, TEAM_SIZE));
     } else {
       nextSkirmishDraft = [...lineup];
@@ -1729,11 +1744,13 @@ function initPage() {
     if (match && !match.over && match.mode === "tournament") {
       match.round++;
       match.base = match.active[0].filter((unit) => !unit.eliminated).map((unit) => unit.hero);
-      draft = nextRosterRound(match.rosters[0], match.active[0]).map((unit) => unit.hero);
+      draft = match.active[0].map((unit) => {
+        if (unit.eliminated) return null;
+        return unit.hero;
+      });
       while (draft.length < TEAM_SIZE) draft.push(null);
     } else {
       match = null;
-      reserveDraft = false;
       draft = fitToBarn(nextSkirmishDraft);
     }
     $("#picker").hidden = false;
@@ -1758,7 +1775,6 @@ function initPage() {
     if (swapping() && match.mode === "tournament") {
       return match.rosters[0].filter((unit) => unit.hero === hero && !unit.eliminated).length;
     }
-    if (reserveDraft) return inBarn(hero) - starters.filter((c) => c === hero).length;
     return inBarn(hero);
   }
   // The replacement budget counts only fighters who survived the previous round.
@@ -1813,11 +1829,19 @@ function initPage() {
   }
   // A hero of the squad whose groups have no bonus on yet: the first one to think of replacing.
   const idle = (c, t) => !(HERO_TAGS[c] || []).some((id) => t[id].tier);
-  // Picker state besides the draft: a short message after a tap that could not be done, the hero whose details are
-  // open, and whether the rules are open.
-  let pickNote = "",
-    pickInfo = null,
-    pickHelp = false;
+  // Picker state besides the draft: a short message after a failed tap and the rules overlay.
+  let pickNote = "";
+  let pickHelp = false;
+  const heroCard = $("#pickerHeroCard");
+  const heroCardActions = heroCard.querySelector(".object-card-actions");
+  const heroCardAction = heroCardActions.querySelector("button");
+  heroCard.addEventListener("click", (event) => {
+    if (event.target !== heroCard) return;
+    const rect = heroCard.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) {
+      heroCard.close();
+    }
+  });
   function renderPicker() {
     const box = $("#picker");
     if (!box || box.hidden) return;
@@ -1830,55 +1854,71 @@ function initPage() {
       // used up, so the squad can always be filled again. A hero put back counts as kept, whatever place it took.
       kept = keptPlaces(draft),
       left = MATCH_SWAPS - ((match?.base.length || 0) - kept.filter(Boolean).length),
-      locked = (i) => swapping() && kept[i] && left <= 0,
-      words = (c) => (HERO_TAGS[c] || []).map((id) => ONE[id]).join(" · ");
+      locked = (i) => swapping() && kept[i] && left <= 0;
     let title = `Отряд ${chosen.length}/${size}`;
     let modeControls = "";
     let rosterStatus = "";
-    let back = `<a class="gb-back" href="${backPath}" target="_top" aria-label="${backLabel}">← Назад</a>`;
-    if (reserveDraft) {
-      title = `Запас ${chosen.length}/${size}`;
-      back = '<button class="gb-back" type="button" data-back-to-starters aria-label="Назад к основному отряду">← Назад</button>';
-    }
-    else if (swapping()) {
+    const back = `<a class="gb-back" href="${backPath}" target="_top" aria-label="${backLabel}">← Назад</a>`;
+    const barracksCount = CHARACTERS.reduce((total, hero) => total + inBarn(hero), 0);
+    if (swapping()) {
       title = `Реванш · замен осталось ${Math.max(0, left)}`;
       if (match.mode === "tournament") {
         title = `Раунд ${match.round}/${MATCH_ROUNDS} · замен осталось ${Math.max(0, left)}`;
         const gone = match.rosters[0].filter((unit) => unit.eliminated).map((unit) => unit.hero);
-        const bench = [];
-        for (const hero of CHARACTERS) {
-          const copies = availableCopies(hero) - chosen.filter((c) => c === hero).length;
-          for (let i = 0; i < copies; i++) bench.push(hero);
-        }
-        rosterStatus = `<p class="pk-note">В строю — ${chosen.length}<br>В запасе — ${listNames(bench) || "нет"}<br>Выбыли — ${listNames(gone) || "никто"}</p>`;
+        const available = match.rosters[0].length - gone.length - chosen.length;
+        rosterStatus = `<p class="pk-note">В строю ${chosen.length}/${size} · В запасе ${available} · Выбыли: ${listNames(gone) || "никто"}</p>`;
       }
     } else {
-      modeControls = `<div class="pk-modes" aria-label="Режим боя"><button class="pk-q" data-mode="skirmish" aria-pressed="${mode === "skirmish"}">Стычка</button><button class="pk-q" data-mode="tournament" aria-pressed="${mode === "tournament"}">Турнир · 12 бойцов</button></div>`;
+      let tournamentDisabled = "";
+      let tournamentLabel = "Турнир";
+      if (barracksCount < TOURNAMENT_MIN_FIGHTERS) {
+        tournamentDisabled = "disabled";
+        tournamentLabel += ` · ${TOURNAMENT_MIN_FIGHTERS}+`;
+      }
+      modeControls = `<div class="pk-modes" role="group" aria-label="Режим боя"><button class="pk-q" data-mode="skirmish" aria-pressed="${mode === "skirmish"}">Стычка</button><button class="pk-q" data-mode="tournament" aria-pressed="${mode === "tournament"}" title="Нужно от ${TOURNAMENT_MIN_FIGHTERS} бойцов" ${tournamentDisabled}>${tournamentLabel}</button></div>`;
     }
-    const head = `<header class="pk-head"><h2>${title}</h2><div class="pk-links"><details class="pk-tools"><summary class="pk-q">Ещё</summary><div class="pk-tool-menu"><a class="pk-glory" href="/glory?tab=battle" target="_top">⚔ ${battleGlory()} · ${battleTitle(battleGlory())}</a><button type="button" data-help>Правила</button><a href="/scenes/garden/recovery.html" target="_top">Сброс игры</a></div></details></div></header>`;
-    // The squad: a tap anywhere on a hero takes it out (the ✕ in its corner only says so); a locked one opens its
-    // details instead.
+    const head = `<header class="pk-head"><h2>${title}</h2><div class="pk-links">${modeControls}<details class="pk-tools"><summary class="pk-q">Ещё</summary><div class="pk-tool-menu"><a class="pk-glory" href="/glory?tab=battle" target="_top">⚔ ${battleGlory()} · ${battleTitle(battleGlory())}</a><button type="button" data-help>Правила</button><a href="/scenes/garden/recovery.html" target="_top">Сброс игры</a></div></details></div></header>`;
+    // Tapping a selected fighter takes it out. A locked fighter opens its details.
     const squad = Array.from({ length: TEAM_SIZE }, (_, i) => {
       const c = draft[i];
       if (!c) return `<div class="pk-slot empty">пусто</div>`;
       // A second copy adds nothing to the groups: it is marked like a hero without a bonus.
       const cls = [locked(i) && "locked", (idle(c, t) || draft.indexOf(c) < i) && "idle", pickFilter && HERO_TAGS[c]?.includes(pickFilter) && "hl"].filter(Boolean).join(" ");
-      return `<div class="pk-slot ${cls}" ${locked(i) ? `data-info="${c}"` : `data-out="${i}" role="button" aria-label="убрать ${TFT_NAMES[c]}"`}><img src="${portraitUrl(c)}" alt=""><span>${TFT_NAMES[c]}</span>${
-        locked(i) ? '<i class="lock">🔒</i>' : '<i class="x">✕</i>'
-      }</div>`;
+      const role = HERO_TAGS[c][0];
+      let action = `data-out="${i}"`;
+      let label = `Убрать: ${TFT_NAMES[c]}`;
+      let lock = "";
+      if (locked(i)) {
+        action = `data-info="${c}"`;
+        label = `Подробнее: ${TFT_NAMES[c]}`;
+        lock = '<i class="lock" aria-hidden="true">🔒</i>';
+      }
+      return `<button type="button" class="pk-slot ${cls}" ${action} aria-label="${label}" title="${label} · ${TRAITS[role].name}">
+        <img class="pk-slot-portrait" src="${portraitUrl(c)}" alt=""><span class="pk-slot-name">${TFT_NAMES[c]}</span>
+        <span class="pk-slot-role" data-role="${role}" aria-hidden="true">${TRAITS[role].icon}</span>${lock}</button>`;
     }).join("");
     // The bonus row: every group with its progress; grey without a bonus, green with one, gold at the top step.
-    const bonus = Object.entries(TRAITS)
-      .map(([id, tr]) => {
-        const { count, tier } = t[id],
-          state = !count ? "zero" : tier === tr.tiers.length ? "max" : tier ? "on" : "off";
-        return `<button class="pk-pill ${state}${pickFilter === id ? " sel" : ""}" data-f="${id}">${tr.icon}${tr.name} ${progress(id, t)}</button>`;
-      })
-      .join("");
+    function bonusGroup(title, ids) {
+      const buttons = ids.map((id) => {
+        const tr = TRAITS[id];
+        const { count, tier } = t[id];
+        let state = "off";
+        if (!count) state = "zero";
+        else if (tier === tr.tiers.length) state = "max";
+        else if (tier) state = "on";
+        const selected = pickFilter === id;
+        const amount = progress(id, t);
+        let name = tr.name;
+        if (id === "root") name = '<span class="pk-filter-full">Корнеплоды</span><span class="pk-filter-short">Корни</span>';
+        return `<button type="button" class="pk-pill ${state}" data-f="${id}" aria-pressed="${selected}" aria-label="${tr.name} ${amount}">${tr.icon}${name} ${amount}</button>`;
+      }).join("");
+      return `<div class="pk-bonus-group" role="group" aria-label="${title}"><span class="pk-bonus-label" aria-hidden="true">${title}</span>${buttons}</div>`;
+    }
+    const bonus = bonusGroup("Роли", ["guard", "shooter", "fighter"]) + bonusGroup("Виды", ["fruit", "root", "grain", "greens"]);
     // From the garden with too few grown to fill the squad: say how many more to grow, with the way back.
     const grownLeft = CHARACTERS.reduce((n, c) => n + Math.max(0, availableCopies(c) - draft.filter((x) => x === c).length), 0);
     let required = size;
-    if (!swapping() && !reserveDraft && mode === "tournament") required += TEAM_SIZE;
+    if (!swapping() && mode === "tournament") required = TOURNAMENT_MIN_FIGHTERS;
     const short = required - chosen.length - grownLeft;
     let note = "";
     if (pickNote) note = `<p class="pk-note warn" role="status">${pickNote}</p>`;
@@ -1890,49 +1930,32 @@ function initPage() {
       .map((c) => {
         const g = full ? [] : gainsOf(c, chosen, t),
           copies = draft.filter((x) => x === c).length,
-          // A hero may be taken more than once; another copy adds nothing to the groups.
-          ribbon = copies ? `<em class="rb in">в отряде${copies > 1 ? " ×" + copies : ""}</em>` : g.length ? `<em class="rb gain">+ ${g.map((id) => TRAITS[id].name).join(", ")}</em>` : "",
           // From the garden: how many of this hero are still in the barn, not yet taken.
           stockLeft = availableCopies(c) - copies;
+        let gain = "";
+        if (!copies && g.length) {
+          const label = `Усилит: ${g.map((id) => TRAITS[id].name).join(", ")}`;
+          gain = `<span class="pk-gain" role="img" aria-label="${label}" title="${label}"><span aria-hidden="true">+</span>${g.map((id) => TRAITS[id].icon).join("")}</span>`;
+        }
         let stock = "";
         if (Number.isFinite(stockLeft)) stock = `<i class="pk-stock">доступно ${stockLeft}</i>`;
         let stateClass = "";
         if (copies) stateClass = " in";
-        else if (g.length) stateClass = " gain";
-        else if (!full) stateClass = " dull";
-        return `<div class="pk-tile${stateClass}" data-add="${c}"><div class="pk-card-head">${ribbon}<button class="pk-i" type="button" data-info="${c}" aria-label="Подробнее: ${TFT_NAMES[c]}">i</button></div><img src="${portraitUrl(c)}" alt=""><b>${TFT_NAMES[c]}</b><small>${words(c)}</small>${stock}</div>`;
+        const role = HERO_TAGS[c][0];
+        return `<article class="pk-tile${stateClass}">
+          <button class="pk-add" type="button" data-add="${c}" aria-label="Добавить: ${TFT_NAMES[c]}">
+            <img class="pk-tile-portrait" src="${portraitUrl(c)}" alt="">
+            <span class="pk-tile-text"><b>${TFT_NAMES[c]}</b><small>${fighterKind(c)}</small><span class="pk-tile-footer">${stock}${gain}</span></span>
+          </button>
+          <button class="pk-i" type="button" data-info="${c}" data-role="${role}" aria-label="Подробнее: ${TFT_NAMES[c]}" title="Карточка бойца · ${fighterTagLabels[role]}">${TRAITS[role].icon}<span aria-hidden="true">i</span></button>
+        </article>`;
       })
       .join("");
-    // The details of one hero, over the list: groups in words, numbers, ability, and the button to take it (a hero
-    // leaves the squad only by its ✕ in the squad row).
-    let info = "";
-    if (pickInfo) {
-      const c = pickInfo,
-        st = TFT_SPECS[c],
-        i = draft.indexOf(c),
-        action =
-          i >= 0
-            ? full
-              ? ""
-              : `<button class="pk-act" data-add="${c}">+ Взять ещё одного</button>`
-            : full
-              ? "<p>Отряд полон — сначала уберите героя (✕).</p>"
-              : `<button class="pk-act" data-add="${c}">Добавить в отряд</button>`;
-      // The whole screen: the hero large on top, its description under it.
-      info = `<div class="pk-sheet hero" data-close><div class="pk-card gb-window">
-        <img class="pk-big" src="${portraitUrl(c)}" alt=""><h3>${TFT_NAMES[c]}</h3><p class="pk-words">${words(c)}</p>
-        ${(HERO_TAGS[c] || []).map((id, k) => `<p>${k ? "Вид" : "Роль"}: ${TRAITS[id].icon}<b>${TRAITS[id].name}</b> — ${TRAITS[id].text}.</p>`).join("")}
-        <p>❤️ здоровье ${st.max} · ⚔️ урон ${st.ad} · 🛡 броня ${st.armor} · 🎯 дальность ${st.range} кл.</p>
-        <p><b>Умение</b> (когда наберётся мана): ${TFT_ABILITIES[c]}</p>
-        ${roleCounterNote(c)}
-        ${heroMatchupNotes(c)}
-        <div class="pk-foot gb-footer gb-sticky-footer">${action}<button class="gb-back" type="button" data-close aria-label="Назад к выбору">← Назад</button></div></div></div>`;
-    }
     // The rules and every group in full, behind the "?".
     const help = pickHelp
       ? `<div class="pk-sheet" data-close><div class="pk-card gb-window"><h3>Как собрать отряд</h3>
         <p>Стычка — один бой до победы над всеми бойцами соперника. Целевая длительность — около 30 секунд. В затяжном бою урон растёт. За победу начисляется 400 золота, за поражение или ничью — 100. В огороде оплачиваются первые 10 стычек за день. Реванш с ботом тренировочный, состав можно поменять на ${MATCH_SWAPS} бойцов.</p>
-        <p>Турнир проходит до ${MATCH_WINS} побед, максимум ${MATCH_ROUNDS} раунда. Павший боец выбывает до конца матча. Места павших пополняются из запаса без расхода замен. Между раундами можно добровольно заменить до ${MATCH_SWAPS} выживших.</p>
+        <p>Турнир проходит до ${MATCH_WINS} побед, максимум ${MATCH_ROUNDS} раунда. Для входа нужно не меньше ${TOURNAMENT_MIN_FIGHTERS} бойцов в Сборном пункте. Выберите шестерых на первый раунд. Павший боец выбывает до конца матча. Между раундами свободные места можно заполнить в Сборном пункте и дополнительно заменить до ${MATCH_SWAPS} выживших.</p>
         <p>У каждого героя есть <b>роль</b> (страж, боец, стрелок) и <b>вид</b> (плод, корнеплод, зерно, зелень). Когда в отряде
         2 разных героя одной группы, включается её бонус; у многих групп при 4 он сильнее. Один герой может включить сразу две группы.</p>
         <p>Стражи сильнее против бойцов ближнего боя, бойцы — против стрелков, стрелки — против стражей. При преимуществе роли урон увеличивается на ${ROLE_COUNTER_PERCENT}%.</p>
@@ -1942,39 +1965,65 @@ function initPage() {
           .map(([id, tr]) => `<div class="${t[id].tier ? "on" : ""}">${tr.icon} <b>${tr.name}</b> ${steps(id, t[id].count)}<br><small>бонус при ${tr.tiers.join(" и ")} разных · всего в игре ${inGroup(id)}<br>${tr.text}</small></div>`)
           .join("")}</div><div class="pk-foot gb-footer gb-sticky-footer"><button class="gb-back" type="button" data-close aria-label="Назад к выбору">← Назад</button></div></div></div>`
       : "";
-    const scrollRegions = [".pk-body", ".pk-team", ".pk-roster"];
-    const scrolled = scrollRegions.map((selector) => box.querySelector(selector)?.scrollTop || 0);
+    const rosterScroll = box.querySelector(".pk-heroes")?.scrollTop || 0;
     const canContinue = full && short <= 0;
     let goText = "Расставить отряд →";
     let goDisabled = "";
     if (!canContinue) goDisabled = "disabled";
     if (!full) goText = "Выберите ещё " + (size - chosen.length);
-    else if (!swapping() && !reserveDraft && mode === "tournament") goText = "Выбрать запас →";
     box.innerHTML = `${head}<div class="pk-body">
-      <section class="pk-team" aria-label="Состав и бонусы">${modeControls}<div class="pk-squad">${squad}</div><div class="pk-bonus" aria-label="Бонусы отряда">${bonus}</div>${note}${rosterStatus}</section>
-      <section class="pk-roster" aria-labelledby="pk-roster-title"><h3 id="pk-roster-title">Бойцы</h3><div class="pk-heroes">${tiles || '<p class="pk-note">Доступных бойцов нет.</p>'}</div></section>
-      </div><footer class="pick-go gb-footer">${back}<button class="gb-primary" id="pickGo" ${goDisabled}>${goText}</button></footer>${info}${help}`;
-    scrollRegions.forEach((selector, index) => { box.querySelector(selector).scrollTop = scrolled[index]; });
+      <section class="pk-team" aria-label="Состав и бонусы"><div class="pk-squad">${squad}</div><div class="pk-bonus" aria-label="Бонусы отряда">${bonus}</div></section>
+      <section class="pk-roster" aria-labelledby="pk-roster-title"><header class="pk-catalog-head"><div><h3 id="pk-roster-title">Бойцы</h3><span>Виды бойцов · ${shown.length}</span></div>${note}${rosterStatus}</header><div class="pk-heroes" tabindex="0" role="region" aria-labelledby="pk-roster-title">${tiles || '<p class="pk-note">Доступных бойцов нет.</p>'}</div></section>
+      </div><footer class="pick-go gb-footer">${back}<button class="gb-primary" id="pickGo" ${goDisabled}>${goText}</button></footer>${help}`;
+    box.querySelector(".pk-heroes").scrollTop = rosterScroll;
     pickNote = "";
     const on = (sel, fn) => box.querySelectorAll(sel).forEach((b) => (b.onclick = (e) => (e.stopPropagation(), fn(b), renderPicker())));
-    on("[data-f]", (b) => (pickFilter = pickFilter === b.dataset.f ? null : b.dataset.f));
-    on("[data-info]", (b) => (pickInfo = b.dataset.info));
-    on("[data-mode]", (b) => (mode = b.dataset.mode));
-    on("[data-back-to-starters]", () => {
-      draft = [...starters];
-      reserveDraft = false;
-      pickFilter = null;
+    on("[data-f]", (b) => {
+      if (pickFilter === b.dataset.f) pickFilter = null;
+      else pickFilter = b.dataset.f;
+      box.querySelector(".pk-heroes").scrollTop = 0;
     });
-    on("[data-help]", () => (pickHelp = true));
-    on("[data-close]", () => ((pickInfo = null), (pickHelp = false)));
-    box.querySelectorAll(".pk-card").forEach((b) => (b.onclick = (e) => e.stopPropagation()));
-    on("[data-out]", (b) => ((draft[+b.dataset.out] = null), (pickInfo = null)));
-    on("[data-add]", (b) => {
-      const c = b.dataset.add;
-      if (full) pickNote = "Отряд полон — уберите героя кнопкой ✕ сверху.";
+    function addHero(c) {
+      if (full) pickNote = "Отряд полон — нажмите на бойца в составе, чтобы освободить место.";
       else if (draft.filter((x) => x === c).length >= availableCopies(c)) pickNote = `${TFT_NAMES[c]}: все доступные бойцы уже в отряде.`;
-      else (draft[draft.findIndex((x) => !x)] = c), (pickInfo = null);
-    });
+      else draft[draft.findIndex((x) => !x)] = c;
+    }
+    for (const opener of box.querySelectorAll("[data-info]")) {
+      opener.onclick = (event) => {
+        event.stopPropagation();
+        const c = opener.dataset.info;
+        const available = availableCopies(c) - chosen.filter((hero) => hero === c).length;
+        let status = "";
+        if (Number.isFinite(available)) status = `Доступно: ${Math.max(0, available)}`;
+        const picture = `<img class="face" src="${portraitUrl(c)}" alt="">`;
+        fillObjectCard(heroCard, TFT_NAMES[c], picture, status, fighterCardDetails(c));
+        heroCardActions.hidden = false;
+        heroCardAction.disabled = full || available <= 0;
+        heroCardAction.textContent = "Добавить в отряд";
+        heroCardAction.onclick = () => {
+          heroCard.close();
+          addHero(c);
+          renderPicker();
+          box.querySelector(`button[data-info="${c}"]`)?.focus({ preventScroll: true });
+        };
+        heroCard.showModal();
+        heroCard.querySelector(".object-card-scroll").scrollTop = 0;
+        $("#pickerHeroTitle").focus({ preventScroll: true });
+      };
+    }
+    on("[data-mode]", (b) => (mode = b.dataset.mode));
+    on("[data-help]", () => (pickHelp = true));
+    on("[data-close]", () => (pickHelp = false));
+    box.querySelectorAll(".pk-card").forEach((b) => (b.onclick = (e) => e.stopPropagation()));
+    on("[data-out]", (b) => { draft[+b.dataset.out] = null; });
+    for (const button of box.querySelectorAll("[data-add]")) {
+      button.onclick = (event) => {
+        const c = button.dataset.add;
+        addHero(c);
+        renderPicker();
+        if (event.detail === 0) box.querySelector(`[data-add="${c}"]`)?.focus({ preventScroll: true });
+      };
+    }
     $("#pickGo").onclick = () => {
       if (!canContinue) return;
       if (swapping()) {
@@ -1986,17 +2035,6 @@ function initPage() {
         }
         newBattle(true, match.enemy, match.mode);
         beginPlacement();
-      } else if (mode === "tournament" && !reserveDraft) {
-        starters = [...draft];
-        reserveDraft = true;
-        pickFilter = null;
-        draft = Array(TEAM_SIZE).fill(null);
-        renderPicker();
-        return;
-      } else if (reserveDraft) {
-        lineup = starters;
-        newMatch(draft);
-        reserveDraft = false;
       } else {
         lineup = [...draft];
         newMatch();
@@ -2018,7 +2056,7 @@ function initPage() {
         if (e.touches.length !== 1) return;
         let region = e.target;
         while (region && region !== box) {
-          if (region.matches?.(".pk-body, .pk-team, .pk-roster, .pk-card") && region.scrollHeight > region.clientHeight + 1) break;
+          if (region.matches?.(".pk-heroes, .pk-card") && region.scrollHeight > region.clientHeight + 1) break;
           region = region.parentElement;
         }
         if (!region || region === box) {

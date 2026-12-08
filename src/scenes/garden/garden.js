@@ -10,35 +10,7 @@
   let g = canvas.getContext("2d");
 
   // ---------- Rules ----------
-  // grow: game minutes from sowing to ripe; yield: fighters gathered from one bed.
-  // Each crop: grow time (minutes), fighters per seed, and the price of one seed at the bazaar. A seed is used up by
-  // one sowing. Time and yield belong to the crop, not to when it was opened; any bed gives about as many fighters an
-  // hour. Seed prices (chosen here) make a grown fighter cost 30–37 gold, against about 100 at the bazaar.
-  // boost: how many more fighters the harvest fertilizer gives on this crop (shown on the seed's card).
-  const CROPS = {
-    tomato: { name: "Помидор", words: "страж · плод", grow: 15, yield: 2, seed: 60, boost: 1 },
-    carrot: { name: "Морковь", words: "боец · корнеплод", grow: 20, yield: 2, seed: 70, boost: 1 },
-    potato: { name: "Картофель", words: "страж · корнеплод", grow: 30, yield: 3, seed: 90, boost: 1 },
-    peach: { name: "Персик", words: "боец · плод", grow: 45, yield: 3, seed: 110, boost: 1, tree: true },
-    onion: { name: "Лук", words: "стрелок · корнеплод", grow: 60, yield: 4, seed: 120, boost: 2 },
-    corn: { name: "Кукуруза", words: "стрелок · зерно", grow: 90, yield: 5, seed: 150, boost: 2 },
-    // The other heroes of the battle: opened only in the laboratory (locked). Time and yield follow the same rule:
-    // about as many fighters an hour as any other crop. No growing pictures yet: drawn as their mark (emoji).
-    // The sixth starting crop (27.11.2026, in the peach's place: a battle hero of the tomato > carrot > pepper ring).
-    pepper: { name: "Перец", words: "стрелок · плод", grow: 30, yield: 3, seed: 90, boost: 1 }, // growing pictures drawn 26.11.2026
-    beet: { name: "Свёкла", words: "боец · корнеплод", grow: 20, yield: 2, seed: 70, boost: 1, locked: true }, // growing pictures: sheet 20
-    zucchini: { name: "Кабачок", words: "страж · плод", grow: 45, yield: 3, seed: 110, boost: 1, locked: true }, // growing pictures drawn 26.11.2026
-    walnut: { name: "Орех", words: "страж · зерно", grow: 90, yield: 5, seed: 150, boost: 2, locked: true, emoji: "🌰", tree: true },
-    eggplant: { name: "Баклажан", words: "стрелок · плод", grow: 60, yield: 4, seed: 120, boost: 2, locked: true }, // growing pictures drawn 26.11.2026
-    cucumber: { name: "Огурец", words: "боец · плод", grow: 20, yield: 2, seed: 70, boost: 1, locked: true }, // growing pictures: sheet 19
-    cabbage: { name: "Капуста", words: "страж · зелень", grow: 45, yield: 3, seed: 110, boost: 1, locked: true }, // growing pictures: sheet 24
-    grape: { name: "Виноград", words: "страж · плод", grow: 60, yield: 4, seed: 120, boost: 2, locked: true, emoji: "🍇", tree: true },
-    pineapple: { name: "Ананас", words: "страж · плод", grow: 90, yield: 5, seed: 150, boost: 2, locked: true, emoji: "🍍", tree: true },
-    banana: { name: "Банан", words: "боец · плод", grow: 60, yield: 4, seed: 120, boost: 2, locked: true, emoji: "🍌", tree: true },
-    cherry: { name: "Вишня", words: "боец · плод", grow: 30, yield: 3, seed: 90, boost: 1, locked: true, emoji: "🍒", tree: true },
-    parsley: { name: "Петрушка", words: "боец · зелень", grow: 15, yield: 2, seed: 60, boost: 1, locked: true }, // growing pictures: sheet 21
-    dill: { name: "Укроп", words: "боец · зелень", grow: 15, yield: 2, seed: 60, boost: 1, locked: true }, // growing pictures: sheet 22
-  };
+  const CROPS = GARDEN_CROPS;
   // The starting crops are vegetables (Vlad, 26.11.2026: no tree for a newcomer — a tree is slow); the trees open from
   // TREE_LEVEL on (with the fruit nursery), the peach first, the others in the laboratory.
   const TREE_LEVEL = 2;
@@ -66,7 +38,7 @@
   // warriors, badge, the basket) goes with it.
   const BED_K = 0.67;
   // TEST: the test version — everything open (crops, seeds, gold, no level locks) and the test shelf. false for release.
-  const TEST = true;
+  const TEST = GARDEN_TEST_MODE;
   const KINDS = {
     // The bed's picture is turned at an angle now (03.12.2026): its soil is a slanted shape with empty corners, so a
     // box as big as the picture left wide paths between beds. The footprint is the soil's middle; neighbours' corners
@@ -127,8 +99,8 @@
     "well-pump": { name: "Колодец с насосом", pic: "well-pump", sc: 0.836, pour: 650, foot: [124, 56], price: 300, level: 5, fixed: true },
     "water-tower": { name: "Водонапорная башня", pic: "water-tower", sc: 0.674, pour: 850, foot: [160, 101], price: 600, level: 8, fixed: true },
     "drip-irrigation": { name: "Капельный полив", pic: "drip-irrigation", sc: 0.677, pour: 1050, foot: [224, 101], price: 1000, level: 10, fixed: true },
-    "greenhouse-heated": { name: "Отапливаемая теплица", pic: "greenhouse-heated-v2", sc: 0.722, slots: 6, speed: 1.35, opens: "greenhouse", beds: [[135, 230, 76], [253, 221, 58], [409, 204, 74], [148, 298, 80], [259, 281, 66], [420, 262, 82]], foot: [230, 84], price: 1500, level: 7, fixed: true },
-    "orangery": { name: "Оранжерея", pic: "orangery-v2", sc: 0.745, slots: 8, speed: 1.6, opens: "greenhouse", beds: [[169, 236, 100], [307, 220, 100], [505, 201, 93], [665, 181, 99], [215, 331, 105], [333, 316, 103], [596, 293, 99], [710, 280, 101]], foot: [348, 65], price: 2500, level: 12, fixed: true },
+    "greenhouse-heated": { name: "Отапливаемая теплица", pic: "greenhouse-heated-v2", sc: 0.722, slots: GARDEN_GREENHOUSE_CAPACITY["greenhouse-heated"], speed: 1.35, opens: "greenhouse", beds: [[135, 230, 76], [253, 221, 58], [409, 204, 74], [148, 298, 80], [259, 281, 66], [420, 262, 82]], foot: [230, 84], price: 1500, level: 7, fixed: true },
+    "orangery": { name: "Оранжерея", pic: "orangery-v2", sc: 0.745, slots: GARDEN_GREENHOUSE_CAPACITY.orangery, speed: 1.6, opens: "greenhouse", beds: [[169, 236, 100], [307, 220, 100], [505, 201, 93], [665, 181, 99], [215, 331, 105], [333, 316, 103], [596, 293, 99], [710, 280, 101]], foot: [348, 65], price: 2500, level: 12, fixed: true },
     "compost-pit": { name: "Компостная яма", pic: "compost-pit-v2", sc: 0.458, foot: [215, 250], price: 80, level: 1, fixed: true },
     "compost-yard": { name: "Компостная площадка", pic: "compost-yard-v2", sc: 0.377, foot: [600, 300], price: 300, level: 6, fixed: true },
     "fertilizer-shop": { name: "Малый цех удобрений", pic: "fertilizer-shop", sc: 0.716, foot: [176, 92], price: 800, level: 8, fixed: true },
@@ -171,7 +143,7 @@
     "tree-grape": { name: "Виноградная лоза", pic: "t-grape-1", sc: 1.05, foot: [70, 35], price: 0, fixed: true, tree: "grape" },
     // A pit for a tree (Vlad, 26.11.2026): bought and placed like a bed, one price; set out it is a bed marked `pit`:
     // saplings only (beds take seeds only). Its pictures: pit-empty/dry/watered/fertilized (26.11.2026).
-    pit: { name: "Лунка под дерево", pic: "pit-empty", sc: BED_K, foot: [200, 235], price: 50, fixed: true },
+    pit: { name: "Лунка под дерево", pic: "pit-empty", sc: BED_K, foot: [200, 235], price: GARDEN_PIT_PRICE, fixed: true },
     "order-board": { name: "Доска задач", pic: "order-board", foot: [70, 30], price: 0, unique: true, fixed: true, opens: "level-tasks" },
     // The gardener's dwelling, better with the gardener's glory: one on the plot, a new one replaces the old.
     "home-1": { name: "Палатка", emoji: "⛺", box: "#8a6d3b", foot: [90, 60], price: 0, dwelling: 1, size: [190, 160] },
@@ -180,7 +152,7 @@
     "home-4": { name: "Каменный дом", emoji: "🏡", box: "#6b6b70", foot: [130, 90], price: 0, dwelling: 4, size: [260, 220] },
     "home-5": { name: "Замок", emoji: "🏰", box: "#5a5f7a", foot: [150, 110], price: 0, dwelling: 5, size: [300, 260] },
     // Greenhouses hold their own beds (slots), sown in their window; under glass a crop grows `speed` times faster.
-    greenhouse: { name: "Теплица", pic: "greenhouse-v2", sc: 0.759, foot: [156, 67], price: 800, fixed: true, max: 2, level: 4, slots: 4, speed: 1.2, opens: "greenhouse",
+    greenhouse: { name: "Теплица", pic: "greenhouse-v2", sc: 0.759, foot: [156, 67], price: 800, fixed: true, max: 2, level: 4, slots: GARDEN_GREENHOUSE_CAPACITY.greenhouse, speed: 1.2, opens: "greenhouse",
       // The beds drawn inside the picture, a slot each: [x of the middle, y of the front edge, width] in its pixels.
       beds: [[154, 204, 48], [243, 195, 82], [170, 263, 76], [263, 249, 78]] },
   };
@@ -487,8 +459,8 @@
     // every start; no level locks. The Laboratory still works. Switch TEST off before release.
     if (TEST) {
       for (const id of Object.keys(CROPS)) if (CROPS[id].locked && !state.lab.opened.includes(id)) state.lab.opened.push(id);
-      for (const id of Object.keys(CROPS)) state.seeds[id] = Math.max(state.seeds[id] || 0, 99);
-      state.gold = Math.max(state.gold, 1000000);
+      for (const id of Object.keys(CROPS)) state.seeds[id] = Math.max(state.seeds[id] || 0, GARDEN_TEST_SEEDS);
+      state.gold = Math.max(state.gold, GARDEN_TEST_GOLD);
     }
     state.pests ||= [];
     state.harvestedTrees ||= {};
@@ -3318,12 +3290,6 @@
     for (const sl of o.slots) (sl.x = o.x), (sl.y = o.y + 20), (sl.wet = true);
     return o.slots;
   }
-  function hasFreeGreenhouseSlot(object) {
-    const capacity = KINDS[object.kind].slots;
-    if (!capacity) return false;
-    const slots = object.slots || [];
-    return slots.length < capacity || slots.some((slot, index) => index < capacity && !slot.crop);
-  }
   function greenhouseSpeed(o) {
     if (works(o)) return KINDS[o.kind].speed;
     return KINDS.greenhouse.speed;
@@ -4144,7 +4110,10 @@
   // What a bed costs now: free while a level's gift lasts, else 500 and 100 more for each bed bought before.
   // TEST: the buildings cost nothing (to set out and look at); for real, each its one price.
   const priceOf = (kind) => (TEST && TEST_KINDS.includes(kind) ? 0 : priceOf0(kind));
-  const priceOf0 = (kind) => (kind === "bed" ? (state.freeBeds > 0 ? 0 : 500 + 100 * (state.bedsBought || 0)) : KINDS[kind].price);
+  function priceOf0(kind) {
+    if (kind === "bed") return gardenBedPrice(state);
+    return KINDS[kind].price;
+  }
   function paidFor(kind) {
     if (kind !== "bed") return;
     if (state.freeBeds > 0) state.freeBeds--;
@@ -4311,10 +4280,6 @@
     let status = "Начнёт работать по завершении.";
     if (o.upgradingFrom) status = `До завершения действует ступень «${KINDS[o.upgradingFrom].name}».`;
     return `<p><em>Идёт стройка: ещё ${clock(o.buildUntil - state.time)}. ${status}</em></p>`;
-  }
-  function objectCardHeader(titleId, title, picture, status) {
-    return `<header class="object-card-header"><div class="object-card-art">${picture}</div>
-      <div><h3 id="${titleId}" tabindex="-1">${title}</h3><p class="object-card-status">${status}</p></div></header>`;
   }
   function showObjectCard(title, picture, status, body, variant = "", footer = "") {
     show(objectCardHeader("gardenObjectTitle", title, picture, status) +
@@ -4559,10 +4524,6 @@
       (sameAction || box.querySelector("#" + titleId))?.focus({ preventScroll: true });
     }
   }
-  const goldTag = (n) => `<img src="/assets/ui/hud/hud-coin.png" alt="">${n}`;
-  const priceTag = (n, label = `${n} золота`) => `<span class="garden-price" aria-label="${label}">${goldTag(n)}</span>`;
-  const inlineValue = (content, label) => `<strong class="garden-inline-value" aria-label="${label}">${content}</strong>`;
-  const inlinePrice = (amount) => inlineValue(goldTag(amount), `${amount} золота`);
   // The Сборный пункт (25.11.2026, no barn): the harvest comes here as fighters, one crop — one fighter. They wait
   // for battle, as many as there are; any of them can be sold here at the merchant's price.
   const fighterCost = () => 1;
@@ -5327,11 +5288,6 @@
     state.seeds[id] = Math.max(0, (state.seeds[id] || 0) - 1);
     lvl().buy = Math.max(0, lvl().buy - 1);
   }
-  // «1 семя», «2 семени», «5 семян» (a tree: «1 саженец», «2 саженца», «5 саженцев»).
-  function seedsWord(n, tree) {
-    const f = n % 10 === 1 && n % 100 !== 11 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 1 : 2;
-    return `${n} ${(tree ? ["саженец", "саженца", "саженцев"] : ["семя", "семени", "семян"])[f]}`;
-  }
   function catalogGroup(title, cards) {
     if (!cards.length) return "";
     return `<section class="catalog-group"><h3>${title}</h3><div class="catalog-cards">${cards.join("")}</div></section>`;
@@ -5340,93 +5296,32 @@
     if (UPGRADE_SOURCE.has(kind)) return "Где улучшить";
     return "Где построить";
   }
-  function cropBattleDetails(id) {
-    if (typeof TFT_SPECS === "undefined" || !TFT_SPECS[id]) return "";
-    const stats = TFT_SPECS[id];
-    return `<p><b>${stats.role}</b> · ${stats.max} здоровья · ${stats.armor} брони</p>
-      <p>Урон ${stats.ad} · дальность ${stats.range} кл. · ${stats.attackSpeed} уд./с · шаг ${stats.step} с</p>
-      <p>Мана ${stats.manaStart}/${stats.mana} · <b>Умение</b> ${TFT_ABILITIES[id]}</p>
-      ${roleCounterNote(id)}${heroMatchupNotes(id)}`;
-  }
-  function catalogMinutes(minutes) {
-    if (minutes < 60) return `${minutes} мин`;
-    const hours = Math.floor(minutes / 60);
-    const rest = minutes % 60;
-    if (rest) return `${hours} ч ${rest} мин`;
-    return `${hours} ч`;
-  }
   function cropPlotKind(id) {
     if (CROPS[id].tree) return "pit";
     return "bed";
   }
-  function cropPlantingCost(id, plotPrice) {
-    if (state.seeds[id] > 0) return plotPrice;
-    return plotPrice + CROPS[id].seed;
-  }
-  function cropCatalogPrices(id) {
-    const newPlot = cropPlantingCost(id, priceOf(cropPlotKind(id)));
-    const existingPlot = cropPlantingCost(id, 0);
-    let minimum = newPlot;
-    if (state.gold < newPlot && state.objects.some((object) => {
-      if (object.kind === "bed") return !object.crop && !!object.pit === !!CROPS[id].tree;
-      return !CROPS[id].tree && !building(object) && hasFreeGreenhouseSlot(object);
-    })) {
-      minimum = existingPlot;
-    }
-    return { newPlot, existingPlot, minimum };
-  }
-  function catalogPriceRow(label, amount) {
-    return `<div class="catalog-price-row"><span>${label}</span>${inlinePrice(amount)}</div>`;
-  }
+  const cropPlantingCost = (id, plotPrice) => gardenPlantingCost(state, id, plotPrice);
+  const cropCatalogPrices = (id) => gardenCropPrices(state, id);
   function cropCard(id) {
-    const crop = CROPS[id];
     const cropOpen = opened(id);
-    const have = state.seeds[id] || 0;
-    const duration = catalogMinutes(crop.grow);
-    let detail = `Рост ${duration} · урожай ${crop.yield} · с удобрением +${crop.boost}`;
-    if (crop.tree) detail = `Плоды каждые ${duration} · 1–4 бойца за сбор · живёт ${catalogMinutes(crop.grow * 10)}`;
-    let status = priceTag(crop.seed);
-    if (have > 0) status = `У вас ${seedsWord(have, crop.tree)}`;
-    const prices = cropCatalogPrices(id);
-    let existingLabel = "На грядку";
-    let newLabel = "С грядкой";
-    if (crop.tree) {
-      existingLabel = "В лунку";
-      newLabel = "С лункой";
-    }
-    const priceRows = `<div class="catalog-prices">
-      ${catalogPriceRow(existingLabel, prices.existingPlot)}
-      ${catalogPriceRow(newLabel, prices.newPlot)}
-    </div>`;
-    let availability = "";
+    let way = null;
+    if (!cropOpen) way = cropWay(id);
+    const card = plantingCardContent(id, state, way?.text ?? null);
     let panelAction = "";
+    if (way?.where) panelAction = `<button type="button" class="gb-primary" data-towhere="${way.where}">${catalogWhereLabel(way.where)}</button>`;
+    if (way?.lab) panelAction = '<button type="button" class="gb-primary" data-tolab>В лабораторию</button>';
+    if (panelAction) panelAction = `<div class="object-card-actions">${panelAction}</div>`;
     let locked = "";
-    if (!cropOpen) {
-      const way = cropWay(id);
-      status = way.text;
-      availability = `<small class="plant-catalog-availability">${way.text}</small>`;
-      if (way.where) panelAction = `<button type="button" class="gb-primary" data-towhere="${way.where}">${catalogWhereLabel(way.where)}</button>`;
-      if (way.lab) panelAction = '<button type="button" class="gb-primary" data-tolab>В лабораторию</button>';
-      if (panelAction) panelAction = `<div class="object-card-actions">${panelAction}</div>`;
-    } else if (state.gold < prices.minimum) {
-      availability = '<small class="plant-catalog-availability short">Не хватает золота</small>';
-    } else if (state.gold < prices.newPlot) {
-      availability = '<small class="plant-catalog-availability">Только на готовое место</small>';
-    }
-    if (!cropOpen || state.gold < prices.minimum) locked = "data-catalog-locked";
-    const portrait = faceImg(id);
-    const details = `${fighterCardDetails(id)}<p>${detail}</p>`;
-    let detailAvailability = "";
-    if (cropOpen) detailAvailability = availability;
+    if (!cropOpen || state.gold < card.prices.minimum) locked = "data-catalog-locked";
     return `<article class="item crop-card plant-catalog-card" tabindex="0" role="button" aria-haspopup="dialog"
-      aria-label="${crop.name}: ${existingLabel.toLowerCase()} ${prices.existingPlot}, ${newLabel.toLowerCase()} ${prices.newPlot}" data-kind="crop:${id}" data-select-kind="crop:${id}" data-action-label="Посадить" ${locked}>
-      <div class="catalog-art">${portrait}</div>
-      <h4>${crop.name}</h4>
-      ${priceRows}${availability}
+      aria-label="${card.title}: ${card.existingLabel.toLowerCase()} ${card.prices.existingPlot}, ${card.newLabel.toLowerCase()} ${card.prices.newPlot}" data-kind="crop:${id}" data-select-kind="crop:${id}" data-action-label="Посадить" ${locked}>
+      <div class="catalog-art">${card.picture}</div>
+      <h4>${card.title}</h4>
+      ${card.priceRows}${card.availability}
       <template>
-        <div data-detail-art>${portrait}</div>
-        <div data-detail-status>${status}</div>
-        <div data-detail-body>${details}${priceRows}${detailAvailability}${panelAction}</div>
+        <div data-detail-art>${card.picture}</div>
+        <div data-detail-status>${card.status}</div>
+        <div data-detail-body>${card.body}${panelAction}</div>
       </template>
     </article>`;
   }
@@ -5565,16 +5460,12 @@
     state.catalogPositions = { ...state.catalogPositions, [drawerMode]: readCatalogPosition() };
   }
   function showDetails(title, picture, status, body, opener) {
-    $("#catalogDetailsHeader").innerHTML = objectCardHeader("catalogDetailsTitle", title, picture, status);
-    $("#catalogDetailsBody").innerHTML = body;
+    fillObjectCard(catalogDetails, title, picture, status, body);
     opener.focus({ preventScroll: true });
     $("#catalogDetails .object-card-status").classList.toggle("short", status.startsWith("Не хватает золота"));
     catalogDetails.showModal();
     catalogDetails.querySelector(".object-card-scroll").scrollTop = 0;
     $("#catalogDetailsTitle").focus({ preventScroll: true });
-  }
-  function fighterCardDetails(id) {
-    return `<p>${CROPS[id].words}</p>${cropBattleDetails(id)}`;
   }
   function showBazaarFighter(id, opener) {
     const crop = CROPS[id];

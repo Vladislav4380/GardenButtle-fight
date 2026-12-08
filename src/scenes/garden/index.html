@@ -291,6 +291,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 </style>
 <script>/* The height the browser really shows. */(function(){function f(){var v=window.visualViewport;document.documentElement.style.setProperty("--visible-h",Math.round(v?v.height:innerHeight)+"px")}f();addEventListener("resize",f);if(window.visualViewport)visualViewport.addEventListener("resize",f)})()</script>
 <link rel="stylesheet" href="/assets/shared/game-interface.css">
+<link rel="stylesheet" href="/assets/shared/styles/game-object-card.css?v=20261208-mana">
 <style>
   .drawer.gb-window {border-radius:0}
   #dockDetails.gb-window,#menu.gb-window {
@@ -358,52 +359,6 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   .drawer .gb-footer {padding-bottom:max(8px,var(--sb,0px))}
   .drawer .gb-back {width:min(100%,320px);align-self:center}
   #sheet:has(.object-card) {align-items:center;padding-block:calc(var(--st,0px) + 12px) calc(var(--sb,0px) + 12px)}
-  :is(#sheet .object-card,#catalogDetails) {
-    position:relative;display:flex;flex-direction:column;width:min(460px,calc(100% - 20px));max-height:100%;padding:0;
-    color:#381b08;background:none;overflow:visible;border:1px solid transparent;font-size:16px;line-height:1.4;
-    border-image:url('/assets/garden/garden-object-card-frame.webp') 80 fill / 38px stretch;
-    filter:drop-shadow(0 7px 9px #1d100b8c);
-  }
-  .object-card-scroll {
-    min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
-    scrollbar-color:#9b612b transparent;margin:14px 12px 13px;padding:10px clamp(8px,2.8vw,18px) 12px;
-  }
-  :is(#sheet,#catalogDetails) .object-card-close {
-    position:absolute;top:-3px;right:-1px;z-index:2;width:52px;height:52px;
-    padding:0;border:0;background:none;box-shadow:none;border-radius:12px;
-  }
-  .object-card-close img {display:block;width:100%;height:100%;object-fit:contain}
-  .object-card-close:focus-visible {outline:3px solid #713a16;outline-offset:2px}
-  .object-card-header {
-    display:grid;grid-template-columns:minmax(80px,42%) minmax(0,1fr);align-items:center;gap:10px;
-    padding:0 24px 9px 0;margin-bottom:9px;border-bottom:1px solid #9b612b63;
-  }
-  .object-card-art {display:grid;place-items:center;height:clamp(94px,27dvh,164px);min-width:0;font-size:40px}
-  .object-card-art img {width:100%;height:100%;min-height:0;object-fit:contain}
-  .object-card-bed-art {position:relative;width:100%;height:100%}
-  .object-card-bed-art > img:first-child {position:absolute;inset:22% 0 0;height:78%}
-  .object-card-bed-art > img.face {position:absolute;left:24%;top:4%;width:52%;height:62%}
-  .object-card-header h3 {
-    display:block;margin:0;font:800 clamp(23px,5vw,34px)/1.06 Georgia,serif;overflow-wrap:anywhere;
-  }
-  .object-card-header h3:focus {outline:none}
-  .object-card-status {
-    width:fit-content;max-width:100%;margin:7px 0 0;padding:4px 9px;border-radius:14px;
-    color:#fff3cd;background:#40500c;font:700 clamp(13px,3.3vw,16px)/1.2 Georgia,serif;overflow-wrap:anywhere;
-  }
-  .object-card-body > p {margin:5px 0 8px}
-  .object-card-body .object-card-timer {text-align:center;font:800 clamp(18px,4.8vw,23px)/1.25 Georgia,serif}
-  .object-card-cost {display:flex;align-items:center;gap:5px;font-weight:700}
-  .object-card-cost img {width:18px;height:18px;object-fit:contain}
-  .object-card-facts {margin:0 0 8px;padding-inline-start:20px}
-  .object-card-actions {display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:10px}
-  .object-card-actions button {display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:6px 12px;font-weight:700}
-  :is(#sheet .object-card,#catalogDetails) .object-card-actions .gb-primary,#sheet .garden-feed-action.gb-primary {
-    width:min(100%,350px);min-height:54px;padding:8px 16px;border:0;border-radius:12px;
-    background:#35460c url('/assets/garden/garden-object-card-action.webp') center / 100% 100% no-repeat;
-    color:#fff1c7;box-shadow:none;text-shadow:0 1px 2px #1a2305;font:800 clamp(16px,4vw,21px)/1.15 Georgia,serif;
-  }
-  :is(#sheet .object-card,#catalogDetails) .object-card-actions .gb-primary:disabled,#sheet .garden-feed-action:disabled {opacity:.55;cursor:not-allowed}
   #sheet .garden-feed-action.gb-primary {
     width:100%;min-width:0;min-height:44px;padding:4px 3px;border-radius:7px;
     font:800 clamp(12px,3.5vw,14px)/1.1 var(--garden-serif);white-space:normal;
@@ -590,10 +545,6 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   .lab-screen .garden-feed-entry {grid-template-columns:clamp(42px,15vw,64px) minmax(0,1fr) clamp(75px,24vw,105px)}
   #sheet .away-card .object-card-header {grid-template-columns:72px minmax(0,1fr)}
   .away-card .object-card-art {height:72px}
-  @media (max-width:360px) {
-    .object-card-scroll {margin-inline:8px}
-    .object-card-header {padding-right:19px;gap:7px}
-  }
   .garden-hud-left .garden-home {width:auto;min-width:116px;min-height:44px;margin-top:5px;justify-content:center;font-size:14px}
   .garden-home img {width:22px;height:22px}
   #catalogBackdrop {position:absolute;inset:0;z-index:6}
@@ -649,13 +600,6 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
     border:0;background:none;box-shadow:none;color:#ffe2a5;font:700 12px system-ui;
   }
   .garden-catalog .catalog-details-button:active {box-shadow:none;background:#f0c17b24}
-  :root #catalogDetails {
-    position:fixed;inset:var(--st,0px) var(--sr,0px) var(--sb,0px) var(--sl,0px);margin:auto;
-    width:min(460px,calc(100% - 20px - var(--sl,0px) - var(--sr,0px)));
-    max-height:calc(var(--visible-h,100dvh) - 24px - var(--st,0px) - var(--sb,0px));
-  }
-  :root #catalogDetails:not([open]),#catalogDetails .object-card-actions[hidden] {display:none}
-  #catalogDetails::backdrop {background:#000a}
   #catalogDetails .object-card-art:has(img[src^="/assets/garden/garden-item-"]) {
     padding:5px;border:1px solid #ad8050;border-radius:8px;background:var(--garden-building-card-bg);
   }
@@ -789,24 +733,6 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
   }
   :is(#drawer[data-mode="build"],#gardenFertPicker) .item button:focus-visible {outline:2px solid #713a16;outline-offset:-2px}
   :is(#drawer[data-mode="build"],#gardenFertPicker) .item .catalog-details-button:active {background:#a36b3425}
-  .catalog-prices {grid-column:1 / -1;margin:0 4px 1px;font:700 12px/1.15 var(--garden-serif)}
-  .catalog-price-row {display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:26px}
-  .plant-catalog-card .catalog-prices {margin-inline:2px;font-size:11px}
-  .catalog-price-row + .catalog-price-row,.catalog-price-row:only-child {border-top:1px solid #9e622c75}
-  .garden-inline-value {
-    display:inline-flex;flex:none;flex-direction:row-reverse;align-items:center;gap:5px;white-space:nowrap;
-    font:800 14px/1 var(--garden-serif);font-variant-numeric:lining-nums tabular-nums;
-  }
-  .garden-inline-value img {width:28px;height:28px;margin:-3px;object-fit:contain}
-  #catalogDetails .catalog-prices {margin-block:8px;font-size:15px}
-  #catalogDetails .garden-inline-value {font-size:17px}
-  .garden-price {
-    display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:26px;padding:2px 5px;
-    color:#482608;background:#ffedbf;border:1px solid #a77739;border-radius:6px;white-space:nowrap;
-    font:800 13px/1 var(--garden-serif);font-variant-numeric:lining-nums tabular-nums;
-  }
-  .garden-price img {display:block;width:26px;height:26px;margin:-3px;object-fit:contain}
-  .plant-catalog-availability {grid-column:1 / -1;color:#77341e;font:700 11px/1.15 Georgia,serif}
   :is(#bazaarPage,.barracks-screen,.task-board-card) .bazaar-copy {min-width:0;line-height:1.12;overflow-wrap:break-word}
   :is(#bazaarPage,.barracks-screen,.task-board-card) .bazaar-copy b {display:block;font:800 clamp(15px,4.8vw,19px)/1 Georgia,serif}
   :is(#bazaarPage,.barracks-screen,.task-board-card) .bazaar-copy small {display:block;margin-top:4px;color:#2b1b0a;font:700 clamp(11px,3.7vw,14px)/1.07 Georgia,serif}
@@ -1109,13 +1035,13 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
     </div>
   </footer>
 </main>
-<dialog id="catalogDetails" aria-labelledby="catalogDetailsTitle">
+<dialog id="catalogDetails" class="game-object-card" aria-labelledby="catalogDetailsTitle">
   <form method="dialog">
     <button class="garden-key object-card-close" type="submit" aria-label="Закрыть"><img src="/assets/garden/garden-object-card-close.webp" alt=""></button>
   </form>
   <div class="object-card-scroll">
-    <div id="catalogDetailsHeader"></div>
-    <div id="catalogDetailsBody" class="object-card-body"></div>
+    <div id="catalogDetailsHeader" data-object-card-header></div>
+    <div id="catalogDetailsBody" class="object-card-body" data-object-card-body></div>
     <div class="object-card-actions" hidden><button class="gb-primary" id="catalogDetailsAction" type="button"></button></div>
   </div>
   <div class="garden-notices" id="detailNotices"><p class="garden-notice" role="alert"></p><p class="garden-notice" role="status"></p></div>
@@ -1137,6 +1063,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
 })();
 </script>
 <script src="/assets/shared/runtime/tft-hero-data.js?v=20261128"></script>
+<script src="/assets/shared/runtime/game-object-card.js?v=20261208-mana"></script>
+<script src="/assets/shared/runtime/garden-planting-card.js"></script>
 <script>/* Always the newest code: a Telegram or phone webview keeps an old garden.js in its cache and has no hard reload. */document.write('<script src="garden.js?v='+Date.now()+'"><\/script>')</script>
 </body>
 </html>
