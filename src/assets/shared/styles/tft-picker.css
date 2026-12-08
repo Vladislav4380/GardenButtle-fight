@@ -17,9 +17,13 @@
   z-index: 20;
   overflow: hidden;
   color: var(--arena-cream);
-  background: linear-gradient(#26170d47, #26170db8), var(--arena-wood);
+  background: var(--gb-arena-backdrop);
 }
 #picker:not([hidden]) { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+/* The scene host paints one continuous backdrop across the viewport and its safe areas. */
+:root:has(#picker:not([hidden])),
+:root:has(#picker:not([hidden])) :is(body, #picker) { background: transparent; }
+.app:has(#picker:not([hidden])) > :is(.top, .field, .bottom) { visibility: hidden; }
 #picker :is(.pk-head, .pk-body, .pick-go) { width: min(100%, 1280px); margin-inline: auto; }
 #picker :is(.pk-head, .pk-team, .pk-roster, .pick-go) { padding-inline: var(--picker-gutter); }
 #picker :is(h2, h3, .pk-slot, .pk-tile b, .pk-q, .gb-back, .gb-primary) { font-family: var(--arena-serif); }
@@ -78,7 +82,7 @@
 #picker .pk-pill.max { color: #381b08; background: #ffd56b; border-color: #d18a22; }
 #picker .pk-note { margin: 0 0 4px; color: var(--arena-cream); font-size: 12px; line-height: 1.25; }
 #picker .pk-note.warn { color: #ffcf9e; }
-#picker .pick-go { justify-content: space-between; align-items: center; min-height: 56px; padding-block: 4px; border-color: var(--arena-edge); background: var(--arena-wood); }
+#picker .pick-go { justify-content: space-between; align-items: center; min-height: 56px; padding-block: 4px; border-color: var(--arena-edge); background: #26170d70; }
 #picker .pick-go button { min-height: 44px; padding: 0 18px; font-size: 16px; font-weight: 700; }
 #picker .gb-primary { color: #fff1c7; background: var(--arena-action); border: 0; box-shadow: none; text-shadow: 0 1px 2px #1a2305; }
 
