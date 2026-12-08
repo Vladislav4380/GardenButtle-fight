@@ -958,13 +958,14 @@ function layoutView(W, H, top, bottom) {
     view.y1 = top + BOARD_D * tilt * cell;
     return;
   }
-  // Above the far row only its heroes' heads and bars stand out: about 0.6 of a cell, not a fixed share of the screen,
-  // so the board takes all the height it can.
-  const HEAD = 0.7,
+  // Give the far row room for both the heroes and the role emblems.
+  let maxTilt = 1;
+  if (H > W) maxTilt = 1.15;
+  const HEAD = 0.85,
     wide = (W * 0.98) / BOARD_W,
     // The board is seen at about 50° (depth on screen ~0.62 of its width); on a tall screen the camera looks down
     // more steeply so the board fills the height instead of leaving empty space.
-    tilt = Math.max(0.62, Math.min(1, (H - top - bottom - HEAD * wide) / (BOARD_D * wide))),
+    tilt = Math.max(0.62, Math.min(maxTilt, (H - top - bottom - HEAD * wide) / (BOARD_D * wide))),
     cell = Math.max(1, Math.min(wide, (H - top - bottom) / (BOARD_D * tilt + HEAD))),
     boardH = BOARD_D * tilt * cell,
     spare = H - top - bottom - HEAD * cell - boardH;
@@ -1143,21 +1144,11 @@ function hexPath(g, col, row, inset = 0.94) {
   }
   g.closePath();
 }
-// The ground is the garden arena of the 3×3 battle.
-const arenaImage = typeof Image === "function" ? Object.assign(new Image(), { src: "/assets/shared/backgrounds/garden-arena.png" }) : null;
-function drawBoard(g, dragHex) {
-  const { W, H } = view;
-  g.fillStyle = "#3b2a17";
-  g.fillRect(0, 0, W, H);
-  if (arenaImage?.complete && arenaImage.naturalWidth) {
-    // Only the open ground: the picture is enlarged and shifted up so the fence and the houses at its top stay
-    // above the screen and nobody walks over the fence. The point at 62% of the picture's height is the screen centre.
-    const zoom = 1.6,
-      k = Math.max(W / arenaImage.naturalWidth, H / arenaImage.naturalHeight) * zoom,
-      w = arenaImage.naturalWidth * k,
-      h = arenaImage.naturalHeight * k;
-    g.drawImage(arenaImage, (W - w) / 2, Math.min(0, Math.max(H - h, H / 2 - h * 0.62)), w, h);
-  }
+function drawBoard(g, dragHex, selected) {
+  g.clearRect(0, 0, view.W, view.H);
+  const nearby = selected && neighbors(selected.col, selected.row).filter((hex) =>
+    hex.row >= ROWS_PER_SIDE && !F.some((f) => f.col === hex.col && f.row === hex.row),
+  );
   for (let row = 0; row < ROWS; row++)
     for (let col = 0; col < COLS; col++) {
       hexPath(g, col, row);
@@ -1167,11 +1158,22 @@ function drawBoard(g, dragHex) {
         g.fillStyle = "#526c1918";
         if (!battleStarted) g.fillStyle = "#526c193b";
       }
-      if (dragHex && dragHex.col === col && dragHex.row === row) g.fillStyle = "#ffe36b88";
+      const focused = (selected?.col === col && selected.row === row) || (dragHex?.col === col && dragHex.row === row);
+      if (nearby?.some((hex) => hex.col === col && hex.row === row)) g.fillStyle = "#d4cf4275";
+      if (focused) g.fillStyle = "#ffe36b62";
       g.fill();
       g.strokeStyle = "#fff0c454";
       g.lineWidth = Math.max(1, view.cell * 0.025);
       g.stroke();
+      if (focused) {
+        g.save();
+        g.strokeStyle = "#ffdf7b";
+        g.lineWidth = Math.max(2, view.cell * 0.032);
+        g.shadowColor = "#ffc02e";
+        g.shadowBlur = 10;
+        g.stroke();
+        g.restore();
+      }
     }
 }
 // A streak behind every shot, so a small arrow or tomato is easy to follow on a phone: a glowing line that thins
@@ -1510,8 +1512,8 @@ function drawFloaters(g) {
   }
   g.globalAlpha = 1;
 }
-function render(g, dragHex) {
-  drawBoard(g, dragHex);
+function render(g, dragHex, selected) {
+  drawBoard(g, dragHex, selected);
   const live = F.filter((f) => f.hp > 0).sort((a, b) => a.y - b.y);
   drawTrails(g);
   for (const f of live) drawFighter(g, f);
@@ -1529,16 +1531,18 @@ function formatTime(t) {
 function initPage() {
   const canvas = document.querySelector("#cv");
   if (!canvas) return;
+  const scorePanel = document.querySelector(".top");
+  const actionPanel = document.querySelector(".bottom");
+  const placementNote = document.querySelector("#placementNote");
+  let placementHero = null;
   // A tall phone screen: 6 columns and as many rows as fit the height (the board fills the screen to the edges);
   // a wide screen: the TFT board, 7 × 4 per side. Chosen again when the phone is turned, while nobody fights yet.
-  // The buttons stand on the field over its bottom edge (a phone held upright, a big screen): the board keeps clear
-  // of them. Sideways they are in a column of their own and take nothing from the field.
-  function controlsHeight() {
-    const box = document.querySelector(".bottom");
-    return box && getComputedStyle(box).position === "absolute" ? box.getBoundingClientRect().height : 0;
+  function boardInsets(height) {
+    return { top: scorePanel.offsetTop + scorePanel.offsetHeight + 8, bottom: height - actionPanel.offsetTop + 8 };
   }
   function boardFor(w, h) {
-    h -= controlsHeight();
+    const insets = boardInsets(h);
+    h -= insets.top + insets.bottom;
     // The deep phone board for a phone held upright (decided by the screen, not by the field, whose height changes
     // with the panels around it); a phone turned sideways and any big screen get the TFT board.
     const upright = globalThis.innerHeight > globalThis.innerWidth && globalThis.innerWidth < 600;
@@ -1580,9 +1584,43 @@ function initPage() {
       renderSlots();
     }
     // Room above the board for the far row, whose bodies stand up over its edge.
-    let top = 4;
-    if (FAR > 0.8) top = ((r.width * 0.98) / BOARD_W) * 1.05;
-    layoutView(r.width, r.height, top, 8 + controlsHeight());
+    const insets = boardInsets(r.height);
+    let top = insets.top;
+    if (FAR > 0.8) top = Math.max(top + Math.min(52, ((r.width * 0.98) / BOARD_W) * 0.85), r.height * 0.235);
+    layoutView(r.width, r.height, top, insets.bottom);
+    positionPlacementNote();
+  }
+  function positionPlacementNote() {
+    if (!placementHero) return;
+    const { x, y, s } = project(placementHero.x, placementHero.y);
+    const { top, bottom } = boardInsets(view.H);
+    const width = placementNote.offsetWidth;
+    const height = placementNote.offsetHeight;
+    const boardLeft = project(0, placementHero.y).x;
+    const boardRight = project(BOARD_W, placementHero.y).x;
+    let left = x - width / 2;
+    let noteTop = y + view.cell * 0.48;
+    if (boardLeft > width + 20 && x <= view.W / 2) {
+      left = boardLeft - width - 12;
+      noteTop = y - height * 0.75;
+    } else if (view.W - boardRight > width + 20 && x > view.W / 2) {
+      left = boardRight + 12;
+      noteTop = y - height * 0.75;
+    } else if (noteTop + height > view.H - bottom) {
+      noteTop = y - fighterHeight(s) - height - 10;
+      if (x <= view.W / 2) left = x + 24;
+      else left = x - width - 24;
+    }
+    placementNote.style.left = `${Math.max(8, Math.min(left, view.W - width - 8))}px`;
+    placementNote.style.top = `${Math.max(top, Math.min(noteTop, view.H - bottom - height))}px`;
+  }
+  function selectPlacementHero(hero) {
+    placementHero = hero;
+    placementNote.hidden = !hero;
+    if (!hero) return;
+    $("#placementName").textContent = TFT_NAMES[hero.character];
+    $("#placementPortrait").src = portraitUrl(hero.character);
+    positionPlacementNote();
   }
   // The player's synergies: active ones lit, each with its count of different heroes.
   function renderTraits() {
@@ -1686,6 +1724,7 @@ function initPage() {
   }
   function beginPlacement() {
     placementDeadline = performance.now() + PLACEMENT_SECONDS * 1000;
+    selectPlacementHero(null);
     $("#team").hidden = true;
   }
   function confirmPlacement() {
@@ -1693,6 +1732,7 @@ function initPage() {
     if (drag) placeOnHex(drag.f, drag.from.col, drag.from.row);
     drag = null;
     press = null;
+    selectPlacementHero(null);
     $("#info").hidden = true;
     placementDeadline = 0;
     startBattle();
@@ -2104,9 +2144,6 @@ function initPage() {
     if (match?.rematch) stage = "Бот принял реванш";
     if (match?.mode === "tournament") stage = `Раунд ${match.round}/${MATCH_ROUNDS} · ${match.wins.join(":")}`;
     $("#round").textContent = stage;
-    const hint = $("#hint");
-    hint.hidden = !placementDeadline;
-    if (placementDeadline) hint.textContent = `Соперник (бот) — ${listNames(match.enemy)}`;
   }
   // The result comes RESULT_DELAY ms after the last blow: the falls and the last numbers are seen first, then the
   // field dims and the panel rises in (see .result in the page's styles). The buttons are hidden while heroes fight
@@ -2174,11 +2211,35 @@ function initPage() {
     const r = canvas.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   };
+  function tappedHex(point) {
+    const ground = unproject(point.x, point.y);
+    const hex = hexAt(ground.x, ground.y);
+    const center = hexCenter(hex.col, hex.row);
+    const dx = Math.abs(ground.x - center.x);
+    if (dx > 0.5 || Math.abs(ground.y - center.y) > HEX * (1 - dx)) return null;
+    return hex;
+  }
+  function movePlacementHero(hero, spot, from) {
+    if (!spot || spot.row < ROWS_PER_SIDE) {
+      placeOnHex(hero, from.col, from.row);
+      return false;
+    }
+    const other = F.find((f) => f !== hero && f.team === 0 && f.col === spot.col && f.row === spot.row);
+    if (other) placeOnHex(other, from.col, from.row);
+    placeOnHex(hero, spot.col, spot.row);
+    return true;
+  }
+  $("#placementClose").onclick = () => selectPlacementHero(null);
+  $("#placementDetails").onclick = () => {
+    if (!placementHero) return;
+    showHero(placementHero);
+    selectPlacementHero(null);
+  };
   let press = null;
   canvas.addEventListener("pointerdown", (e) => {
+    if (!e.isPrimary || e.button !== 0) return;
     const m = point(e);
-    // Pick the fighter whose body is under the pointer (nearest to the camera first). A tap shows its card;
-    // before the battle the player's own fighters can also be dragged.
+    // Start with the nearest body so the player can grab a fighter in a dense formation.
     const hit = F.filter((f) => f.hp > 0)
       .sort((a, b) => b.y - a.y)
       .find((f) => {
@@ -2186,45 +2247,66 @@ function initPage() {
           h = fighterHeight(p.s);
         return Math.abs(m.x - p.x) < h * 0.45 && m.y < p.y + h * 0.3 && m.y > p.y - h * 1.1;
       });
-    if (!hit) return;
+    if (!hit && !placementHero) return;
     press = { f: hit, x: m.x, y: m.y, moved: false };
-    if (battleStarted || hit.team !== 0) return;
+    if (!placementDeadline || hit?.team !== 0) return;
     const p = project(hit.x, hit.y);
     drag = { f: hit, dx: p.x - m.x, dy: p.y - m.y, from: { col: hit.col, row: hit.row } };
     canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener("pointermove", (e) => {
-    if (press && Math.hypot(point(e).x - press.x, point(e).y - press.y) > 8) press.moved = true;
-    if (!drag) return;
+    if (!e.isPrimary || !press) return;
     const m = point(e),
-      q = unproject(m.x + drag.dx, m.y + drag.dy);
+      moved = Math.hypot(m.x - press.x, m.y - press.y) > 8;
+    if (moved && !press.moved) {
+      press.moved = true;
+      selectPlacementHero(null);
+    }
+    if (!drag || !press.moved) return;
+    const q = unproject(m.x + drag.dx, m.y + drag.dy);
     drag.f.x = Math.max(0, Math.min(BOARD_W, q.x));
     drag.f.y = Math.max(0, Math.min(BOARD_D, q.y));
   });
-  canvas.addEventListener("pointerup", () => {
-    const tap = press && !press.moved ? press.f : null;
+  canvas.addEventListener("pointerup", (e) => {
+    if (!e.isPrimary || !press) return;
+    const { moved, f: tap } = press;
     press = null;
-    if (tap) {
-      // A tap without moving: put the fighter back on its hex and show its card.
-      if (drag) placeOnHex(drag.f, drag.from.col, drag.from.row);
+    if (moved && drag) {
+      const { f, from } = drag;
+      movePlacementHero(f, hexAt(f.x, f.y), from);
       drag = null;
-      showHero(tap);
       return;
     }
-    if (!drag) return;
-    const f = drag.f,
-      spot = hexAt(f.x, f.y),
-      own = ownRows(0).includes(spot.row),
-      other = own && F.find((q) => q !== f && q.team === 0 && q.col === spot.col && q.row === spot.row);
-    if (!own) placeOnHex(f, drag.from.col, drag.from.row);
-    else {
-      // Dropping on a mate swaps the two.
-      if (other) placeOnHex(other, drag.from.col, drag.from.row);
-      placeOnHex(f, spot.col, spot.row);
+    drag = null;
+    if (moved) return;
+    if (placementDeadline && placementHero) {
+      if (tap === placementHero) {
+        selectPlacementHero(null);
+        return;
+      }
+      let spot = tappedHex(point(e));
+      if (tap?.team === 0) spot = tap;
+      if (spot?.row >= ROWS_PER_SIDE && movePlacementHero(placementHero, spot, placementHero)) {
+        selectPlacementHero(null);
+        return;
+      }
     }
+    if (placementDeadline && tap?.team === 0) selectPlacementHero(tap);
+    else if (tap) {
+      selectPlacementHero(null);
+      showHero(tap);
+    }
+  });
+  canvas.addEventListener("pointercancel", (e) => {
+    if (!e.isPrimary) return;
+    if (drag) placeOnHex(drag.f, drag.from.col, drag.from.row);
+    press = null;
     drag = null;
   });
   addEventListener("resize", resize);
+  const panelObserver = new ResizeObserver(resize);
+  panelObserver.observe(scorePanel);
+  panelObserver.observe(actionPanel);
   // Some phones report the new size only after the turn has finished.
   addEventListener("orientationchange", () => setTimeout(resize, 250));
   resize();
@@ -2286,8 +2368,12 @@ function initPage() {
     }
     // Death effects play on even when the battle has just ended.
     stepDeaths(dt * rate);
-    const dragHex = drag && ownRows(0).includes(hexAt(drag.f.x, drag.f.y).row) ? hexAt(drag.f.x, drag.f.y) : null;
-    render(g, dragHex);
+    let dragHex = null;
+    if (drag && press?.moved) {
+      const hex = hexAt(drag.f.x, drag.f.y);
+      if (hex.row >= ROWS_PER_SIDE) dragHex = hex;
+    }
+    render(g, dragHex, placementHero);
     hud();
     nextFrame(frame);
   }

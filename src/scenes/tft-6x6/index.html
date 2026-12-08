@@ -6,13 +6,13 @@
 <title>Огородная арена · 6×6</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%;height:100%;background:#0b1710;color:#f5f2df;font-family:Inter,system-ui,sans-serif;overflow:hidden}
-.app{position:relative;display:flex;flex-direction:column;height:var(--visible-h,100dvh);max-width:1400px;margin:auto;padding:0px 0px 0px 0px}
+.app{position:relative;height:var(--visible-h,100dvh);margin:auto}
 .top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:8px 12px;background:#0b1710e6;z-index:2}
 .team{font:800 14px system-ui}.team.enemy{text-align:right}
 .bar{height:8px;margin-top:4px;border-radius:4px;background:#0006;overflow:hidden}.bar i{display:block;height:100%;width:100%}
 #hp0{background:#62e26f}#hp1{background:#ff5a4a;margin-left:auto}
 .timer{font:900 20px system-ui;padding:2px 10px;border-radius:8px;background:#000a}.mid{display:flex;flex-direction:column;align-items:center;gap:2px}.clock{display:flex;align-items:center;gap:4px}.sound{width:36px;height:36px;padding:0;border:0;border-radius:8px;background:#000a;font-size:18px;line-height:1;cursor:pointer}#round{font:800 12px system-ui;color:#ffd56b;white-space:nowrap}
-.field{position:relative;flex:1;min-height:0}
+.field{position:absolute;inset:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .sfxlog{position:absolute;right:6px;top:84px;z-index:5;padding:8px 10px;border-radius:8px;background:#000d;font:14px/1.5 ui-monospace,monospace;color:#ffe9b0;white-space:nowrap;cursor:pointer}.sfxlog b{color:#9bd96b}
 .traits:not([hidden]){display:flex}.traits{flex-wrap:wrap;align-items:center;gap:3px 12px;padding:5px 10px;background:#122a1c;border-top:1px solid #2b4634;border-bottom:1px solid #2b4634;z-index:2}.traits[hidden]{display:none}.traits>b{font:800 11px system-ui;color:#9fb3a3;text-transform:uppercase;letter-spacing:.05em}.chip{min-height:44px;padding:4px 2px;border:0;background:none;color:#a9bdaf;font:600 14px system-ui;text-align:left;cursor:pointer}.chip b{color:#d8e8d0}.chip.on,.chip.on b{color:#ffd56b}.info{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92%,420px);z-index:5;padding:12px 14px;border-radius:14px;background:#0b1710f2;border:1px solid #9bd96b;font-size:16px;line-height:1.4}.info{box-sizing:border-box;max-height:calc(100% - 16px);overflow:auto}.info h3{margin:0 0 6px;font-size:19px}.info p{margin:4px 0}.info p.on{color:#ffe36b}.info .bonus{color:#9bd96b;font-weight:700}.info .close{margin-top:8px;font-size:11px;color:#8fa596;text-align:center}
@@ -29,10 +29,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .result strong{animation:result-pop .5s .25s ease-out both}
 @keyframes result-in{from{opacity:0;transform:translateY(40px) scale(.8)}to{opacity:1;transform:none}}
 @keyframes result-pop{from{opacity:0;transform:scale(1.4)}to{opacity:1;transform:scale(1)}}.result span{font-size:13px;color:#cfe3c4;white-space:pre-line}
-/* The buttons stand on the field itself, over its bottom edge (the board keeps clear of them, see controlsHeight),
-   kept to the left and raised over the free host's banner, which sits in the bottom right corner (about 60 px). Styled as game buttons: a gold one for
-   the battle and a wooden one for the squad, both raised and pressed down when tapped. */
-.bottom{position:absolute;left:0;right:0;bottom:0;z-index:4;display:flex;flex-direction:column;padding:6px 12px calc(max(12px,0px) + 60px) max(12px,0px);pointer-events:none}
+.bottom{position:absolute;left:50%;bottom:clamp(8px,3dvh,30px);transform:translateX(-50%);z-index:4;width:min(440px,calc(100% - 20px))}
 .actions{display:flex;gap:10px;align-items:center}
 .actions button{pointer-events:auto;white-space:nowrap;height:58px;min-width:58px;padding:0 20px;border:3px solid #6b3f08;border-radius:16px;font:900 18px system-ui;letter-spacing:.01em;color:#3a1d00;text-shadow:0 1px 0 #fff7;background:linear-gradient(#ffe794,#f6b638 55%,#d98a12);box-shadow:inset 0 2px 0 #fff8,0 4px 0 #5a3407,0 8px 16px #000a;cursor:pointer;transition:transform .06s,box-shadow .06s}
 .actions button:active{transform:translateY(3px);box-shadow:inset 0 2px 0 #fff8,0 1px 0 #5a3407,0 4px 10px #000a}
@@ -83,15 +80,6 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
    (the free host shows its banner in the bottom right corner):
    the main button on top, the small ones under it. */
 @media (orientation:landscape) and (max-height:760px){
-.app{display:grid;grid-template-columns:128px 1fr;grid-template-rows:auto 1fr;max-width:none}
-.top{grid-column:1/3;padding:2px 10px}.top .bar{margin-top:2px}.timer{font-size:16px}
-.field{grid-column:2;grid-row:2}
-.bottom{position:static;pointer-events:auto;background:#0b1710e6;grid-column:1;grid-row:2;justify-content:center;gap:0;padding:8px 4px max(8px,0px) max(8px,0px)}
-.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.actions #energy{display:none}
-.actions #start{grid-column:1/3;order:-1;height:64px;font-size:16px;line-height:1.1;white-space:normal}
-.actions #team{grid-column:1/3}
-.actions button{height:52px;padding:0 6px;font-size:15px;line-height:1.1;white-space:normal}
 /* Between rounds and after the match sideways: the result on the left, the buttons beside it, all inside the field. */
 .after{flex-direction:row;align-items:center;gap:14px;padding:8px 12px max(8px,0px);overflow-y:auto}
 .result{width:min(340px,56%);max-height:100%;overflow-y:auto;padding:12px 16px}.result strong{font-size:22px}
@@ -107,21 +95,22 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
   .actions .gb-back {pointer-events:auto}
   .actions:has(.gb-back) {grid-template-columns:minmax(88px,auto) 1fr 1fr}
   .after .actions .gb-back {width:100%}
-  @media (orientation:landscape) and (max-height:760px) {
-    .bottom .actions {grid-template-columns:1fr}
-  }
 </style>
-<link rel="stylesheet" href="/assets/shared/styles/tft-picker.css?v=20261208-arena-wood">
+<link rel="stylesheet" href="/assets/shared/styles/tft-picker.css?v=20261208-carved-score">
 </head>
 <body><main class="app">
 <header class="top">
 <div class="team">Ваш отряд<div class="bar"><i id="hp0"></i></div></div>
 <div class="mid"><div class="clock"><div class="timer" id="timer">01:00</div><button class="sound" id="sound" aria-label="Выключить звук">🔊</button></div><small id="round"></small></div>
 <div class="team enemy">Соперник<div class="bar"><i id="hp1"></i></div></div>
-<p class="hint" id="hint" hidden></p>
 </header>
 <section class="field">
 <canvas id="cv" role="img" aria-label="Игровое поле: ваш отряд внизу, соперник вверху"></canvas>
+<aside class="placement-note" id="placementNote" aria-labelledby="placementName" hidden>
+  <img id="placementPortrait" alt="">
+  <div><strong id="placementName"></strong><span>Выберите клетку</span><button type="button" id="placementDetails">Подробнее</button></div>
+  <button type="button" class="garden-key" id="placementClose" aria-label="Снять выделение"><img src="/assets/garden/garden-object-card-close.webp" alt=""></button>
+</aside>
 <div class="info gb-window" id="info" hidden></div>
 <div class="after" id="after" hidden><div class="result gb-window" id="result"><strong id="resultText"></strong><span id="resultDetail"></span></div></div>
 </section>
@@ -162,5 +151,5 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 <script src="/assets/shared/runtime/battle-sfx.js"></script>
 <script src="/assets/shared/runtime/tft-hero-data.js?v=20261128"></script>
 <script src="/assets/shared/runtime/game-object-card.js?v=20261208-mana"></script>
-<script src="/assets/shared/runtime/tft-battle.js?v=20261208-battle-card"></script>
+<script src="/assets/shared/runtime/tft-battle.js?v=20261209-arena-layout"></script>
 </body></html>
