@@ -425,23 +425,32 @@ function chooseTarget(f) {
 // At the start the assassin runs for the enemy farthest from it (the back line), faster than its normal step and
 // around the enemy squad, through free hexes only. When no way is left, it fights the first enemy it reached.
 const HUNT_STEP = 0.6;
-function startHunt(f) {
-  const foes = alive(1 - f.team);
-  if (!foes.length) return;
+function findHunt(origin, foes, isOccupied) {
   // The leap reaches JUMP_RANGE hexes: the assassin lands next to the farthest enemy it can reach, on that enemy's far
   // side if there is room. So where it stands matters: from the back it may reach only the front line.
   let quarry = null,
     spot = null;
-  for (const q of [...foes].sort((a, b) => hexDist(f, b) - hexDist(f, a))) {
+  for (const q of [...foes].sort((a, b) => hexDist(origin, b) - hexDist(origin, a))) {
     spot = neighbors(q.col, q.row)
-      .filter((n) => !occupied(n.col, n.row, f) && hexDist(n, f) <= JUMP_RANGE)
-      .reduce((b, n) => (!b || hexDist(n, f) > hexDist(b, f) ? n : b), null);
+      .filter((n) => !isOccupied(n) && hexDist(n, origin) <= JUMP_RANGE)
+      .reduce((best, n) => {
+        if (!best || hexDist(n, origin) > hexDist(best, origin)) return n;
+        return best;
+      }, null);
     if (spot) {
       quarry = q;
       break;
     }
   }
-  if (!quarry) quarry = foes.reduce((b, q) => (hexDist(f, q) > hexDist(f, b) ? q : b));
+  if (!quarry) quarry = foes.reduce((best, q) => {
+    if (!best || hexDist(origin, q) > hexDist(origin, best)) return q;
+    return best;
+  }, null);
+  return { quarry, spot };
+}
+function startHunt(f) {
+  const { quarry, spot } = findHunt(f, alive(1 - f.team), (n) => occupied(n.col, n.row, f));
+  if (!quarry) return;
   f.target = quarry;
   if (spot) {
     const c = hexCenter(spot.col, spot.row);
@@ -653,6 +662,26 @@ function attack(f, t, mult = 1, big = false) {
   f.cool = 1 / (f.stats.attackSpeed * (f.rage > 0 ? 1.5 : 1));
   f.pending = { to: t, mult, big, t: f.stats.range <= 1 ? 0.2 : 0.16 };
 }
+const CASTER_EFFECT_RADIUS = { tomato: 2, potato: 0, walnut: 1, peach: 1, grape: 2, beet: 1, parsley: 1, cabbage: 1 };
+const TARGET_SPLASH_RADIUS = { pepper: 1, banana: 1 };
+const VOLLEY_EXTRA_TARGETS = 2;
+const CASTER_EFFECT_HINT = {
+  tomato: "По союзникам",
+  walnut: "По союзникам",
+  peach: "По союзникам",
+  grape: "Себе и раненому союзнику",
+  beet: "По врагам",
+  parsley: "По врагам",
+  cabbage: "Щит себе, оглушение врагам",
+};
+
+function volleyTargets(target) {
+  return alive(target.team)
+    .filter((q) => q !== target)
+    .sort((a, b) => hexDist(a, target) - hexDist(b, target))
+    .slice(0, VOLLEY_EXTRA_TARGETS);
+}
+
 function releasePending(f, dt) {
   const p = f.pending;
   if (!p) return;
@@ -662,7 +691,7 @@ function releasePending(f, dt) {
   if (f.hp <= 0 || p.to.hp <= 0) return;
   if (f.stats.range <= 1) {
     // Melee: the beet's whirl hits every enemy next to it, any other blow hits the target if it is still there.
-    if (p.whirl) for (const q of alive(1 - f.team)) hexDist(f, q) <= 1 && (impact(q, f, true), hurt(q, f.stats.ad * p.mult, f));
+    if (p.whirl) for (const q of alive(1 - f.team)) hexDist(f, q) <= CASTER_EFFECT_RADIUS[f.character] && (impact(q, f, true), hurt(q, f.stats.ad * p.mult, f));
     else if (hexDist(f, p.to) <= f.stats.range) {
       impact(p.to, f, p.big);
       const before = p.to.hp;
@@ -670,7 +699,7 @@ function releasePending(f, dt) {
       // The zucchini's mace stuns: the target neither moves nor attacks for a moment.
       if (p.stun && p.to.hp > 0) p.to.stun = p.stun;
       // The banana's cut: half of the blow to every enemy next to the target.
-      if (p.cleave) for (const q of alive(1 - f.team)) q !== p.to && hexDist(p.to, q) <= 1 && (impact(q, f, false), hurt(q, (f.stats.ad * p.mult) / 2, f));
+      if (p.cleave) for (const q of alive(1 - f.team)) q !== p.to && hexDist(p.to, q) <= TARGET_SPLASH_RADIUS.banana && (impact(q, f, false), hurt(q, (f.stats.ad * p.mult) / 2, f));
       // The dill's fresh cut heals it by half the damage done.
       if (p.drain) f.hp = Math.min(f.max, f.hp + (before - Math.max(0, p.to.hp)) / 2);
     }
@@ -688,17 +717,13 @@ function releasePending(f, dt) {
   if (WEAPON[f.character] === "arrow") sfx("shoot", { kind: "arrow", who: f.character });
   // The onion's volley: one more arrow at each of the two enemies closest to its target.
   if (p.volley)
-    alive(1 - f.team)
-      .filter((q) => q !== p.to)
-      .sort((a, b) => hexDist(a, p.to) - hexDist(b, p.to))
-      .slice(0, 2)
-      .forEach((q) => shots.push({ x, y, to: q, from: f, kind: f.character, raw: f.stats.ad, speed }));
+    for (const q of volleyTargets(p.to)) shots.push({ x, y, to: q, from: f, kind: f.character, raw: f.stats.ad, speed });
 }
 // Full mana: the unit casts its ability instead of the next attack; mana starts again from zero.
 function castAbility(f, t) {
   f.mana = 0;
   if (f.character === "tomato") {
-    for (const q of alive(f.team)) if (hexDist(f, q) <= 2) q.shield = 4;
+    for (const q of alive(f.team)) if (hexDist(f, q) <= CASTER_EFFECT_RADIUS.tomato) q.shield = 4;
     f.cast = 0.42;
     f.cool = 1 / f.stats.attackSpeed;
     say(f, "Щит отряда");
@@ -728,7 +753,7 @@ function castAbility(f, t) {
   }
   if (f.character === "potato" || f.character === "walnut" || f.character === "peach") {
     // Defensive casts: no blow, only the effect around the caster.
-    const near = alive(f.team).filter((q) => q === f || hexDist(f, q) <= 1);
+    const near = alive(f.team).filter((q) => hexDist(f, q) <= CASTER_EFFECT_RADIUS[f.character]);
     if (f.character === "potato") {
       f.shield = 4;
       f.hp = Math.min(f.max, f.hp + f.max * 0.1);
@@ -764,7 +789,7 @@ function castAbility(f, t) {
   }
   if (f.character === "cabbage") {
     f.shield = 3;
-    for (const q of alive(1 - f.team)) if (hexDist(f, q) <= 1) q.stun = 1;
+    for (const q of alive(1 - f.team)) if (hexDist(f, q) <= CASTER_EFFECT_RADIUS.cabbage) q.stun = 1;
     f.cast = 0.42;
     f.cool = 1 / f.stats.attackSpeed;
     say(f, "Кочан");
@@ -772,7 +797,7 @@ function castAbility(f, t) {
   }
   if (f.character === "grape") {
     const hurtMost = alive(f.team)
-      .filter((q) => q !== f && hexDist(f, q) <= 2)
+      .filter((q) => q !== f && hexDist(f, q) <= CASTER_EFFECT_RADIUS.grape)
       .sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
     f.shield = 4;
     if (hurtMost) hurtMost.shield = 4;
@@ -892,7 +917,7 @@ function updateShots(dt) {
       s.dead = true;
       if (s.big && s.kind === "pepper") {
         blasts.push({ x: s.to.x, y: s.to.y, t: 0.45, life: 0.45, r: 1.2 });
-        for (const q of alive(s.to.team)) if (q !== s.to && hexDist(q, s.to) <= 1) hurt(q, s.raw / 2, s.from);
+        for (const q of alive(s.to.team)) if (q !== s.to && hexDist(q, s.to) <= TARGET_SPLASH_RADIUS.pepper) hurt(q, s.raw / 2, s.from);
       }
       impact(s.to, s.from, s.big);
       const before = s.to.hp;
@@ -1144,8 +1169,102 @@ function hexPath(g, col, row, inset = 0.94) {
   }
   g.closePath();
 }
-function drawBoard(g, dragHex, selected) {
+function placementCoverage(hero, origin) {
+  const { character, stats, team } = hero;
+  const coverage = { origin, attackOrigin: origin, range: stats.range, ability: TFT_ABILITIES[character]?.split(":")[0], hint: "" };
+  const radius = CASTER_EFFECT_RADIUS[character];
+  if (character === "carrot") {
+    const swap = alive(team).find((f) => f !== hero && hexDist(origin, f) === 0);
+    const { quarry, spot } = findHunt(origin, alive(1 - team), (cell) => {
+      return hexDist(cell, origin) === 0 || (swap && hexDist(cell, hero) === 0) ||
+        F.some((f) => f !== hero && f !== swap && f.hp > 0 && hexDist(cell, f) === 0);
+    });
+    coverage.offense = true;
+    if (spot) {
+      coverage.attackOrigin = spot;
+      coverage.target = quarry;
+      coverage.landing = spot;
+    } else {
+      coverage.hint = "Прыжок недоступен · рывок в тыл";
+    }
+  } else if (radius) {
+    coverage.hint = CASTER_EFFECT_HINT[character];
+    if (character === "beet" || character === "parsley" || character === "cabbage") {
+      coverage.offense = true;
+      coverage.offenseCovers = (cell) => {
+        const distance = hexDist(origin, cell);
+        return distance > 0 && distance <= radius;
+      };
+      if (character === "cabbage") coverage.supportCovers = (cell) => hexDist(origin, cell) === 0;
+    } else {
+      coverage.supportCovers = (cell) => hexDist(origin, cell) <= radius;
+      coverage.teamSupport = true;
+    }
+  } else if (character === "potato" || character === "pineapple") {
+    coverage.supportCovers = (cell) => hexDist(origin, cell) === 0;
+    coverage.hint = "На себя";
+  } else {
+    coverage.offense = true;
+    const target = closestFoe({ ...hexCenter(origin.col, origin.row), ...origin, team });
+    if (target && hexDist(origin, target) <= stats.range) {
+      coverage.target = target;
+      coverage.hint = "По ближайшей цели";
+      if (character === "onion") {
+        const targets = [target, ...volleyTargets(target)];
+        coverage.offenseCovers = (cell) => targets.some((foe) => hexDist(foe, cell) === 0);
+      } else if (TARGET_SPLASH_RADIUS[character]) {
+        coverage.offenseCovers = (cell) => hexDist(target, cell) <= TARGET_SPLASH_RADIUS[character];
+      }
+    } else {
+      coverage.hint = "Нет цели в радиусе";
+    }
+  }
+  return coverage;
+}
+
+const COVERAGE_COLORS = {
+  attack: { fill: "#ffca5266", edge: "#ffdc83" },
+  support: { fill: "#5bd77299", edge: "#b1ff9e" },
+  offense: { fill: "#ed525b99", edge: "#ffaab1" },
+  jump: { fill: "#55c7ff88", edge: "#a4e4ff" },
+};
+
+function drawCoverageHex(g, cell, inset, colors, lineWidth) {
+  hexPath(g, cell.col, cell.row, inset);
+  g.fillStyle = colors.fill;
+  g.fill();
+  g.strokeStyle = colors.edge;
+  g.lineWidth = lineWidth;
+  g.stroke();
+}
+
+function drawJumpPreview(g, origin, landing) {
+  const start = hexCenter(origin.col, origin.row), end = hexCenter(landing.col, landing.row);
+  const from = project(start.x, start.y), to = project(end.x, end.y);
+  const angle = Math.atan2(to.y - from.y, to.x - from.x), tip = Math.max(7, view.cell * 0.23);
+  g.save();
+  g.strokeStyle = COVERAGE_COLORS.jump.edge;
+  g.lineWidth = Math.max(2, view.cell * 0.055);
+  g.shadowColor = "#1b4564";
+  g.shadowBlur = 5;
+  g.setLineDash([tip * 0.72, tip * 0.45]);
+  g.beginPath();
+  g.moveTo(from.x, from.y);
+  g.lineTo(to.x, to.y);
+  g.stroke();
+  g.setLineDash([]);
+  g.beginPath();
+  for (const side of [-0.55, 0.55]) {
+    g.moveTo(to.x - tip * Math.cos(angle + side), to.y - tip * Math.sin(angle + side));
+    g.lineTo(to.x, to.y);
+  }
+  g.stroke();
+  g.restore();
+}
+
+function drawBoard(g, coverage, selected) {
   g.clearRect(0, 0, view.W, view.H);
+  const origin = coverage?.origin;
   const nearby = selected && neighbors(selected.col, selected.row).filter((hex) =>
     hex.row >= ROWS_PER_SIDE && !F.some((f) => f.col === hex.col && f.row === hex.row),
   );
@@ -1158,14 +1277,35 @@ function drawBoard(g, dragHex, selected) {
         g.fillStyle = "#526c1918";
         if (!battleStarted) g.fillStyle = "#526c193b";
       }
-      const focused = (selected?.col === col && selected.row === row) || (dragHex?.col === col && dragHex.row === row);
+      const focused = (selected?.col === col && selected.row === row) || (origin?.col === col && origin.row === row);
       if (nearby?.some((hex) => hex.col === col && hex.row === row)) g.fillStyle = "#d4cf4275";
       if (focused) g.fillStyle = "#ffe36b62";
       g.fill();
       g.strokeStyle = "#fff0c454";
       g.lineWidth = Math.max(1, view.cell * 0.025);
       g.stroke();
+      if (coverage) {
+        const cell = { col, row };
+        const distance = hexDist(coverage.attackOrigin, cell);
+        const attack = distance > 0 && distance <= coverage.range;
+        const effect = coverage.offenseCovers?.(cell) || coverage.supportCovers?.(cell);
+        const line = Math.max(1.3, view.cell * 0.031);
+        if (attack) drawCoverageHex(g, cell, 0.9, COVERAGE_COLORS.attack, line);
+        let effectInset = 0.88;
+        if (attack) effectInset = 0.67;
+        if (coverage.supportCovers?.(cell)) drawCoverageHex(g, cell, effectInset, COVERAGE_COLORS.support, line);
+        if (coverage.offenseCovers?.(cell)) drawCoverageHex(g, cell, effectInset, COVERAGE_COLORS.offense, line);
+        if (coverage.target?.col === col && coverage.target.row === row) {
+          let targetInset = 0.61;
+          if (effect && attack) targetInset = 0.52;
+          drawCoverageHex(g, cell, targetInset, COVERAGE_COLORS.offense, Math.max(2, line * 1.8));
+        }
+        if (coverage.landing?.col === col && coverage.landing.row === row) {
+          drawCoverageHex(g, cell, 0.88, COVERAGE_COLORS.jump, Math.max(2, line * 1.8));
+        }
+      }
       if (focused) {
+        hexPath(g, col, row);
         g.save();
         g.strokeStyle = "#ffdf7b";
         g.lineWidth = Math.max(2, view.cell * 0.032);
@@ -1175,6 +1315,7 @@ function drawBoard(g, dragHex, selected) {
         g.restore();
       }
     }
+  if (coverage?.landing) drawJumpPreview(g, origin, coverage.landing);
 }
 // A streak behind every shot, so a small arrow or tomato is easy to follow on a phone: a glowing line that thins
 // and fades toward its tail, in the shot's own colour.
@@ -1512,8 +1653,8 @@ function drawFloaters(g) {
   }
   g.globalAlpha = 1;
 }
-function render(g, dragHex, selected) {
-  drawBoard(g, dragHex, selected);
+function render(g, coverage, selected) {
+  drawBoard(g, coverage, selected);
   const live = F.filter((f) => f.hp > 0).sort((a, b) => a.y - b.y);
   drawTrails(g);
   for (const f of live) drawFighter(g, f);
@@ -1534,6 +1675,10 @@ function initPage() {
   const scorePanel = document.querySelector(".top");
   const actionPanel = document.querySelector(".bottom");
   const placementNote = document.querySelector("#placementNote");
+  const coverageKey = document.querySelector("#placementCoverage");
+  const coverageAttack = document.querySelector("#coverageAttack");
+  const coverageAbility = document.querySelector("#coverageAbility");
+  const coverageHint = document.querySelector("#coverageHint");
   let placementHero = null;
   // A tall phone screen: 6 columns and as many rows as fit the height (the board fills the screen to the edges);
   // a wide screen: the TFT board, 7 × 4 per side. Chosen again when the phone is turned, while nobody fights yet.
@@ -2354,6 +2499,24 @@ function initPage() {
   const query = new URLSearchParams(location.search),
     nextFrame = query.get("loop") === "timer" ? (cb) => setTimeout(() => cb(performance.now()), 16) : requestAnimationFrame;
   if (+query.get("rate") > 0) rate = +query.get("rate");
+  let coverage = null;
+  function updateDragCoverage() {
+    let cell;
+    if (placementDeadline && drag && press?.moved) cell = hexAt(drag.f.x, drag.f.y);
+    if (!cell || cell.row < ROWS_PER_SIDE) {
+      if (coverage) coverageKey.hidden = true;
+      coverage = null;
+      return;
+    }
+    if (coverage?.origin.col === cell.col && coverage.origin.row === cell.row && coverage.hero === drag.f) return;
+    coverage = placementCoverage(drag.f, cell);
+    coverage.hero = drag.f;
+    coverageAttack.textContent = `Атака · ${coverage.range} кл.`;
+    coverageAbility.textContent = coverage.ability;
+    coverageHint.textContent = coverage.hint;
+    coverageHint.hidden = !coverage.hint;
+    coverageKey.hidden = false;
+  }
   function frame(now) {
     // The layout may settle after the first frame (iframe, fonts): follow the canvas size.
     const box = canvas.getBoundingClientRect();
@@ -2368,12 +2531,8 @@ function initPage() {
     }
     // Death effects play on even when the battle has just ended.
     stepDeaths(dt * rate);
-    let dragHex = null;
-    if (drag && press?.moved) {
-      const hex = hexAt(drag.f.x, drag.f.y);
-      if (hex.row >= ROWS_PER_SIDE) dragHex = hex;
-    }
-    render(g, dragHex, placementHero);
+    updateDragCoverage();
+    render(g, coverage, placementHero);
     hud();
     nextFrame(frame);
   }

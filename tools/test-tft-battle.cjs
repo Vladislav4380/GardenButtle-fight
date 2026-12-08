@@ -50,6 +50,30 @@ console.log('PASS: phone board 6 × 6 per side');
 }
 {
  const run=context();
+ run(setup([['t',0,'tomato',3,6],['p',1,'pepper',0,6],['a',6,'tomato',3,3],['b',7,'tomato',3,2],['c',8,'tomato',5,2]]));
+ assert(run(`(() => {
+   const preview = placementCoverage(t, {col:3,row:4});
+   return preview.range === t.stats.range &&
+     preview.skillCovers({col:3,row:4}) &&
+     preview.skillCovers({col:3,row:2}) &&
+     !preview.skillCovers({col:3,row:1}) &&
+     t.row === 6;
+ })()`),'the shield follows the proposed cell and includes the caster without moving it');
+ assert(run(`(() => {
+   const preview = placementCoverage(p, {col:3,row:4});
+   return preview.target === a && preview.skillCovers(b) && !preview.skillCovers(c) &&
+     !placementCoverage(p, {col:0,row:7}).skillCovers;
+ })()`),'the fireball splashes around the nearest in-range enemy and needs a target');
+ run(setup([['o',0,'onion',3,6],['a',6,'tomato',3,3],['b',7,'tomato',3,2],['c',8,'tomato',5,2],['d',9,'tomato',0,0]]));
+ assert(run(`(() => {
+   const preview = placementCoverage(o, {col:3,row:4});
+   return preview.target === a && preview.skillCovers(a) && preview.skillCovers(b) &&
+     preview.skillCovers(c) && !preview.skillCovers(d);
+ })()`),'the volley marks exactly the main target and its two closest enemies');
+ console.log('PASS: drag coverage follows the proposed cell and targeted abilities follow the combat rules');
+}
+{
+ const run=context();
  run(setup([['p',0,'pepper',3,6],['a',6,'tomato',3,3]]));
  run('p.cool=0;step(1/60)');
  assert.equal(run('p.mana'),10,'each attack gives 10 mana');

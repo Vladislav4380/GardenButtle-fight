@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:375px;height:812px;overflow:hidden;font-family:Inter,system-ui,sans-serif}
+.phone{position:relative;width:375px;height:812px;overflow:hidden;color:#fff0d2;
+  background:linear-gradient(#26170d55,#26170dcc),url('http://127.0.0.1:4210/assets/garden/garden-wood-grain.webp') center/140px auto repeat #402717}
+.tg{position:absolute;left:0;right:0;top:0;height:92px;z-index:50;background:repeating-linear-gradient(135deg,#ff3b3b1c 0 8px,#0000 8px 16px);border-bottom:2px dashed #ff5b5bbb;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px;font:700 10px/1 Inter;color:#ffd7d7}
+.head{position:absolute;top:96px;left:10px;right:10px;display:flex;align-items:center;gap:8px}
+.head h1{margin:0;font:800 22px/1 Georgia,serif;text-shadow:0 2px 3px #0009}
+.mode{padding:4px 9px;border-radius:12px;background:#40500c;color:#fff3cd;font:700 12px/1.2 Georgia,serif}
+.count{margin-left:auto;font:800 20px/1 Georgia,serif;color:#ffd56b}
+/* synergy strip */
+.syn{position:absolute;left:8px;right:8px;top:130px;padding:6px 6px 5px;border-radius:12px;border:2px solid #9b6537;background:#2a190d}
+.syn .row{display:flex;justify-content:space-between}
+.b{display:flex;flex-direction:column;align-items:center;width:47px;font:800 11px/1.1 Georgia,serif;color:#a88a66}
+.b .ic{width:34px;height:34px;border-radius:50%;filter:grayscale(1) brightness(.6);background-size:204px 34px}
+.b.on{color:#ffe7a8}.b.on .ic{filter:none;box-shadow:0 0 0 2px #ffd56b,0 0 10px #ffd56b88}
+.b.next .ic{filter:grayscale(.3)}
+.b .pips{display:flex;gap:2px;margin-top:2px}.b .pips i{width:7px;height:4px;border-radius:2px;background:#5b4029}.b .pips i.f{background:#ffd56b}
+.syn .sum{margin-top:5px;padding-top:5px;border-top:1px solid #9b653766;font:12px/1.3 Inter;color:#f3dfb8}
+.syn .sum b{color:#bde27a}
+/* squad slots */
+.lbl{position:absolute;left:12px;font:800 13px/1 Georgia,serif;color:#ffd56b;letter-spacing:.05em;text-transform:uppercase}
+.slots{position:absolute;left:8px;right:8px;display:grid;gap:6px}
+.slot{position:relative;border-radius:10px;border:1px solid #c18a49;color:#3b2614;text-align:center;
+  background:linear-gradient(#fff4da61,#fff1d14d),url('http://127.0.0.1:4210/assets/garden/garden-parchment-grain.webp') center/150px auto #f4dbad;box-shadow:0 2px 5px #0008}
+.slot{min-width:0;overflow:hidden}.slot img.p{display:block;margin:2px auto 0;object-fit:contain}
+.slot .n{font:800 10.5px/1.1 Georgia,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
+.slot .tg2{display:flex;justify-content:center;gap:2px;margin:2px 0 3px}
+.mini{width:16px;height:16px;border-radius:50%;background-size:96px 16px}
+.slot.empty{background:#0003;border:2px dashed #c18a4999;color:#e8c99a;display:grid;place-items:center;font:800 30px/1 Georgia,serif}
+.slot.sel{outline:3px solid #ffd56b}
+/* roster */
+.filters{position:absolute;left:8px;right:8px;display:flex;gap:4px;overflow:hidden}
+.filters span{flex:none;padding:5px 8px;border-radius:8px;border:1px solid #9b6537;font:700 11px/1 Georgia,serif;color:#fff0d2;background:#0003}
+.filters span.on{background:linear-gradient(#ffe19b,#dfa542);color:#3b2614}
+.roster{position:absolute;left:8px;right:8px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.rc{position:relative;border-radius:10px;border:1px solid #c18a49;color:#3b2614;padding:3px 4px 4px;
+  background:linear-gradient(#fff4da61,#fff1d14d),url('http://127.0.0.1:4210/assets/garden/garden-parchment-grain.webp') center/150px auto #f4dbad;box-shadow:0 2px 5px #0008}
+.rc img.p{display:block;width:54px;height:54px;margin:0 auto;object-fit:contain}
+.rc .n{text-align:center;font:800 12px/1.1 Georgia,serif}
+.rc .have{position:absolute;top:3px;right:4px;font:800 11px/1 Georgia,serif;color:#6a4a2a}
+.d{display:flex;align-items:center;gap:3px;margin-top:2px;padding:2px 4px;border-radius:6px;font:700 10.5px/1.15 Inter}
+.d.star{background:#40500c;color:#fff3cd}
+.d.up{background:#e9d3a0;color:#40500c}
+.d.no{background:#d9c39a;color:#8a6d4b}
+.rc.dup{opacity:.7}
+/* bottom bar */
+.bar{position:absolute;left:0;right:0;bottom:0;height:78px;display:flex;align-items:center;gap:6px;padding:8px 8px 14px;
+  border-top:2px solid #9b6537;background:#2c1a0e url('http://127.0.0.1:4210/assets/garden/garden-wood-grain.webp') center/56px 24px repeat}
+.btn{display:flex;align-items:center;justify-content:center;gap:4px;height:52px;padding:0 10px;border-radius:10px;font:800 14px/1.05 Georgia,serif;color:#fff0d2;text-align:center;
+  border:2px solid #9b6537;background:#402717 url('http://127.0.0.1:4210/assets/garden/garden-wood-grain.webp') center/56px 24px repeat;box-shadow:0 3px 6px #0009}
+.go{flex:1;border:0;color:#fff1c7;font-size:17px;text-shadow:0 1px 2px #1a2305;background:#35460c url('http://127.0.0.1:4210/assets/garden/garden-object-card-action.webp') center/100% 100% no-repeat}
+.ann{position:absolute;z-index:60;padding:4px 7px;border-radius:7px;background:#d1392bdd;color:#fff;font:700 10.5px/1.25 Inter;box-shadow:0 2px 5px #0008;max-width:170px}
+.ann::before{content:attr(data-n);display:inline-block;width:16px;height:16px;margin-right:4px;border-radius:50%;background:#fff;color:#d1392b;text-align:center;font:900 11px/16px Inter}
+/* card */
+.dim{position:absolute;inset:0;background:#0d0804b0;z-index:20}
+.card{position:absolute;left:8px;right:8px;bottom:84px;z-index:21;color:#381b08;padding:20px 20px 16px;
+  border:1px solid transparent;border-image:url('http://127.0.0.1:4210/assets/garden/garden-object-card-frame.webp') 80 fill / 30px stretch;filter:drop-shadow(0 7px 9px #1d100b8c)}
+.card .x{position:absolute;top:-4px;right:-2px;width:46px;height:46px}.card .x img{width:100%}
+.card .hd{display:grid;grid-template-columns:96px 1fr;gap:10px;align-items:center;padding-bottom:8px;border-bottom:1px solid #9b612b63}
+.card .hd img{width:96px;height:96px;object-fit:contain}
+.card h3{margin:0;font:800 25px/1 Georgia,serif}
+.pill{display:inline-block;margin-top:6px;padding:3px 9px;border-radius:12px;background:#40500c;color:#fff3cd;font:700 12px/1.2 Georgia,serif}
+.card h4{margin:9px 0 4px;font:800 15px/1 Georgia,serif}
+.line{display:flex;gap:6px;align-items:center;margin:4px 0;font-size:13px;line-height:1.3}
+.line .mini{flex:none;width:22px;height:22px;background-size:132px 22px}
+.tag{flex:none;padding:2px 6px;border-radius:6px;font:800 11px/1.2 Georgia,serif}
+.tag.star{background:#40500c;color:#fff3cd}.tag.up{background:#c9b27a;color:#3b2614}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px}
+.vs div{padding:5px 6px;border-radius:8px;background:#e9d3a0}
+.vs img{width:22px;height:22px;vertical-align:middle}
+.card .acts{display:flex;gap:8px;margin-top:10px}
+/* stacks (24x24) */
+.stack{display:grid;grid-template-columns:44px 1fr auto;gap:6px;align-items:center;padding:3px 6px;border-radius:10px;border:1px solid #c18a49;color:#3b2614;
+  background:linear-gradient(#fff4da61,#fff1d14d),url('http://127.0.0.1:4210/assets/garden/garden-parchment-grain.webp') center/150px auto #f4dbad}
+.stack img{width:44px;height:44px;object-fit:contain}
+.stack .n{font:800 13px/1.05 Georgia,serif}.stack small{font-size:10.5px;color:#6a4a2a}
+.step{display:flex;align-items:center;gap:4px}
+.step i{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font:900 18px/1 Georgia;font-style:normal;color:#fff0d2;border:1px solid #9b6537;background:#402717}
+.step b{min-width:22px;text-align:center;font:800 17px/1 Georgia,serif}
+.stack.zero{opacity:.6}
+.tabs{position:absolute;left:8px;right:8px;display:flex;gap:4px}
+.tabs span{flex:1;text-align:center;padding:9px 0;border-radius:9px;border:1px solid #9b6537;font:800 14px/1 Georgia,serif;color:#fff0d2;background:#0003}
+.tabs span.on{background:linear-gradient(#ffe19b,#dfa542);color:#3b2614}
+/* mode sheet */
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:21;padding:14px 12px 16px;border-top:2px solid #9b6537;border-radius:16px 16px 0 0;
+  background:#402717 url('http://127.0.0.1:4210/assets/garden/garden-wood-grain.webp') center/140px auto repeat;box-shadow:0 -6px 16px #000a}
+.sheet h2{margin:0 0 8px;font:800 21px/1 Georgia,serif}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.mt{padding:7px 5px;border-radius:10px;border:1px solid #c18a49;color:#3b2614;text-align:center;
+  background:linear-gradient(#fff4da61,#fff1d14d),url('http://127.0.0.1:4210/assets/garden/garden-parchment-grain.webp') center/150px auto #f4dbad}
+.mt b{display:block;font:800 19px/1 Georgia,serif}.mt small{display:block;margin-top:3px;font:11px/1.25 Inter;color:#6a4a2a}
+.mt.on{outline:3px solid #ffd56b}.mt.lock{filter:grayscale(.7);opacity:.6}
+.rowl{margin:8px 0 5px;font:800 13px/1 Georgia,serif;color:#ffd56b;text-transform:uppercase;letter-spacing:.05em}
+.v{display:none}.v:target{display:block}
+.cap{position:absolute;left:6px;bottom:80px;z-index:70;padding:3px 7px;border-radius:6px;background:#000c;color:#fff;font:700 11px/1.2 Inter}
+</style></head><body>
+<section class="v" id="a"><div class="phone" id="A"></div></section>
+<section class="v" id="b"><div class="phone" id="B"></div></section>
+<section class="v" id="c"><div class="phone" id="C"></div></section>
+<section class="v" id="d"><div class="phone" id="D"></div></section>
+<section class="v" id="e"><div class="phone" id="E"></div></section>
+<script>
+const A='http://127.0.0.1:4210/assets';
+const NAMES={tomato:'Помидор',zucchini:'Кабачок',pepper:'Перец',corn:'Кукуруза',carrot:'Морковь',beet:'Свёкла',potato:'Картофель',walnut:'Орех',peach:'Персик',onion:'Лук',eggplant:'Баклажан',cucumber:'Огурец',cabbage:'Капуста',grape:'Виноград',pineapple:'Ананас',banana:'Банан',cherry:'Вишня',parsley:'Петрушка',dill:'Укроп'};
+const TAGS={tomato:['guard','fruit'],zucchini:['guard','fruit'],pepper:['shooter','fruit'],corn:['shooter','grain'],carrot:['fighter','root'],beet:['fighter','root'],potato:['guard','root'],walnut:['guard','grain'],peach:['fighter','fruit'],onion:['shooter','root'],eggplant:['shooter','fruit'],cucumber:['fighter','fruit'],cabbage:['guard','greens'],grape:['guard','fruit'],pineapple:['guard','fruit'],banana:['fighter','fruit'],cherry:['fighter','fruit'],parsley:['fighter','greens'],dill:['fighter','greens']};
+const TR={guard:['Стражи',[2,4]],shooter:['Стрелки',[2,4]],fighter:['Бойцы',[3,5]],fruit:['Плоды',[2,4]],root:['Корнеплоды',[2,4]],grain:['Зёрна',[2]],greens:['Зелень',[2,3]]};
+const SHORT={guard:'Стражи',shooter:'Стрелки',fighter:'Бойцы',fruit:'Плоды',root:'Корнепл.',grain:'Зёрна',greens:'Зелень'};
+const ORDER=['guard','shooter','fighter','fruit','root','grain','greens'];
+const por=id=>`${A}/garden/portraits/${id}.webp`;
+function icon(t,size,cls='ic'){const i=ORDER.indexOf(t);if(t==='greens')return `<span class="${cls}" style="width:${size}px;height:${size}px;display:inline-grid;place-items:center;background:#2f5a1f;border-radius:50%;font-size:${size*.6}px">🌿</span>`;return `<span class="${cls}" style="width:${size}px;height:${size}px;background-image:url(${A}/shared/badges/badges.png);background-size:${size*6}px ${size}px;background-position:${-i*size}px 0"></span>`}
+function counts(team){const c={};ORDER.forEach(t=>c[t]=0);[...new Set(team)].forEach(h=>TAGS[h].forEach(t=>c[t]++));return c}
+function tier(t,n){return TR[t][1].filter(x=>n>=x).length}
+function strip(team,top,showSum=true){const c=counts(team);let h=`<div class="syn" style="top:${top}px"><div class="row">`;
+ for(const t of ORDER){const n=c[t],tiers=TR[t][1],max=tiers[tiers.length-1],on=tier(t,n)>0;let p='';for(let k=1;k<=max;k++)p+=`<i class="${k<=n?'f':''}"></i>`;
+  h+=`<div class="b ${on?'on':''}">${icon(t,34)}<span>${n}/${max}</span><div class="pips">${p}</div></div>`}
+ h+='</div>';if(showSum)h+=`<div class="sum">Сейчас работает: <b>+12 брони всем</b> · <b>стрелки +10% урона</b> · <b>плоды лечатся 15%</b> · <b>корнеплоды +15% здоровья</b></div>`;return h+'</div>'}
+function slot(id,w,h,ps){if(!id)return `<div class="slot empty" style="height:${h}px">+</div>`;return `<div class="slot" style="height:${h}px"><img class="p" src="${por(id)}" style="width:${ps}px;height:${ps}px"><div class="n">${NAMES[id]}</div><div class="tg2">${TAGS[id].map(t=>icon(t,16,'mini')).join('')}</div></div>`}
+function bar(right='Расставить на поле ›',mid=true){return `<div class="bar"><div class="btn" style="width:62px">‹ Назад</div>${mid?'<div class="btn" style="width:78px;font-size:12px">Режим<br>Стычка 6×6</div><div class="btn" style="width:62px;font-size:12px">Авто-<br>подбор</div>':''}<div class="btn go">${right}</div></div>`}
+function head(mode,count){return `<div class="head"><h1>Отряд</h1><span class="mode">${mode}</span><span class="count">${count}</span></div>`}
+function deltas(team,id){const c=counts(team);if(new Set(team).has(id))return `<div class="d no">повтор — синергии не добавит</div>`;
+ return TAGS[id].map(t=>{const n=c[t]+1,was=tier(t,c[t]),now=tier(t,n),tiers=TR[t][1],max=tiers[tiers.length-1];
+  if(now>was)return `<div class="d star">★ включит ${SHORT[t]} ${n}/${max}</div>`;
+  if(n<=max)return `<div class="d up">+1 ${SHORT[t]} ${n}/${max}</div>`;return `<div class="d no">${SHORT[t]} уже полные</div>`}).join('')}
+function rc(team,id,have){return `<div class="rc ${new Set(team).has(id)?'dup':''}"><span class="have">×${have}</span><img class="p" src="${por(id)}"><div class="n">${NAMES[id]}</div>${deltas(team,id)}</div>`}
+const filt=sel=>`<span ${sel==='all'?'class="on"':''}>Все 40</span><span>${icon('guard',13,'mini')} Стражи</span><span>${icon('shooter',13,'mini')} Стрелки</span><span>${icon('fighter',13,'mini')} Бойцы</span><span>Плоды</span>`;
+const tg='<div class="tg">зона кнопок Telegram — без управления</div>';
+
+// A: skirmish 6x6, one free place
+const team=['tomato','potato','pepper','corn','carrot'];
+let h=tg+head('Стычка 6×6','5/6')+strip(team,128);
+h+=`<div class="lbl" style="top:252px">В бою</div><div class="slots" style="top:268px;grid-template-columns:repeat(6,1fr)">${[...team,null].map(id=>slot(id,0,92,46)).join('')}</div>`;
+h+=`<div class="lbl" style="top:372px">Сборный пункт</div><div class="filters" style="top:388px">${filt('all')}</div>`;
+h+=`<div class="roster" style="top:416px">${[['beet',3],['walnut',2],['cucumber',4],['onion',5],['cabbage',1],['tomato',6]].map(([i,n])=>rc(team,i,n)).join('')}</div>`;
+h+=bar();
+h+=`<div class="ann" data-n="1" style="left:150px;top:100px">Шапка — только информация</div>
+<div class="ann" data-n="2" style="left:180px;top:212px">Синергии: горят включённые, деления — сколько до следующей ступени</div>
+<div class="ann" data-n="3" style="left:4px;top:416px;max-width:120px">Каждый боец сразу показывает, что он даст отряду</div>
+<div class="ann" data-n="4" style="left:150px;top:705px">Все кнопки — внизу</div>`;
+document.getElementById('A').innerHTML=h;
+
+// B: hero card "what he gives"
+h=tg+head('Стычка 6×6','5/6')+strip(team,128,false)+`<div class="slots" style="top:236px;grid-template-columns:repeat(6,1fr)">${[...team,null].map(id=>slot(id,0,92,46)).join('')}</div>`+bar()+`<div class="dim"></div>
+<div class="card"><div class="x"><img src="${A}/garden/garden-object-card-close.webp"></div>
+<div class="hd"><img src="${por('cucumber')}"><div><h3>Огурец</h3><span class="pill">Боец · плод · у вас 4</span></div></div>
+<h4>Что даст отряду</h4>
+<div class="line">${icon('fighter',22,'mini')}<span class="tag star">★ Включит</span><span><b>Бойцы 3/5</b> — бойцы атакуют на 25% чаще</span></div>
+<div class="line">${icon('fruit',22,'mini')}<span class="tag star">★ Усилит</span><span><b>Плоды 4/4</b> — лечение 30% урона вместо 15%</span></div>
+<h4>Против кого</h4>
+<div class="vs"><div><b>Сильнее</b><br><img src="${por('carrot')}"> +10% <img src="${por('peach')}"> +5% <img src="${por('eggplant')}"> +3%</div><div><b>Уязвим</b><br><img src="${por('zucchini')}"> +10% <img src="${por('beet')}"> +5% <img src="${por('cabbage')}"> +3%</div></div>
+<div class="line" style="margin-top:6px">Роль «боец»: +10% урона по стрелкам.</div>
+<div class="acts"><div class="btn" style="width:110px">Подробнее</div><div class="btn go">Взять в отряд</div></div></div>
+<div class="ann" data-n="5" style="left:150px;top:300px">Тап по бойцу — карточка «что даст отряду»</div>`;
+document.getElementById('B').innerHTML=h;
+
+// C: skirmish 24x24 as stacks
+const big={tomato:3,potato:2,walnut:2,cabbage:1,pepper:3,corn:2,onion:2,carrot:3,beet:2,cucumber:2,peach:1,dill:1};
+h=tg+head('Стычка 24×24','24/24')+strip(Object.keys(big),128,false);
+h+=`<div class="lbl" style="top:232px">Состав — по культурам</div><div style="position:absolute;left:8px;right:8px;top:248px;display:grid;grid-template-columns:1fr 1fr;gap:5px">`;
+const have={tomato:6,potato:4,walnut:2,cabbage:1,pepper:5,corn:3,onion:5,carrot:8,beet:3,cucumber:4,peach:2,dill:1,grape:0,parsley:2};
+for(const id of Object.keys(have)){const n=big[id]||0;h+=`<div class="stack ${n?'':'zero'}"><img src="${por(id)}"><div><div class="n">${NAMES[id]}</div><small>есть ${have[id]}</small></div><div class="step"><i>−</i><b>${n}</b><i>+</i></div></div>`}
+h+='</div>'+bar('Расставить на поле ›').replace('Стычка 6×6','Стычка 24×24');
+h+=`<div class="ann" data-n="6" style="left:60px;top:640px;max-width:250px">24 и больше бойцов — не карточки по одному, а «стопки» с − / +</div>`;
+document.getElementById('C').innerHTML=h;
+
+// D: tournament 6x6: main + reserve
+const main=['tomato','potato','pepper','corn','carrot','cucumber'];
+h=tg+head('Турнир 6×6','18/18')+strip(main,128,false);
+h+=`<div class="tabs" style="top:232px"><span class="on">Основа 6/6</span><span>Запас 12/12</span></div>`;
+h+=`<div class="slots" style="top:276px;grid-template-columns:repeat(6,1fr)">${main.map(id=>slot(id,0,92,46)).join('')}</div>`;
+h+=`<div class="lbl" style="top:380px">Запас · выходит вместо погибших</div><div class="slots" style="top:396px;grid-template-columns:repeat(6,1fr)">${['tomato','potato','pepper','onion','carrot','beet','walnut','corn','peach','cucumber','zucchini','eggplant'].map(id=>slot(id,0,74,36)).join('')}</div>`;
+h+=`<div class="syn" style="top:560px;padding:8px"><div style="font:12.5px/1.35 Inter;color:#f3dfb8">Матч до 2 побед, максимум 3 раунда. Погибший выбывает до конца матча, его место займёт боец из запаса. Между раундами — до 2 добровольных замен.</div></div>`;
+h+=bar('Расставить на поле ›').replace('Стычка 6×6','Турнир 6×6');
+h+=`<div class="ann" data-n="7" style="left:180px;top:262px">Основа и запас — вкладки</div>`;
+document.getElementById('D').innerHTML=h;
+
+// E: mode sheet
+h=tg+head('Стычка 6×6','6/6')+strip(main,128,false)+`<div class="dim"></div><div class="sheet"><h2>Режим боя</h2>
+<div class="rowl">Стычка · 1 бой до последнего бойца</div><div class="grid">
+<div class="mt on"><b>6×6</b><small>нужно 6<br>есть 40 ✓</small></div><div class="mt"><b>12×12</b><small>нужно 12<br>есть 40 ✓</small></div><div class="mt"><b>24×24</b><small>нужно 24<br>есть 40 ✓</small></div></div>
+<div class="rowl">Турнир · до 2 побед</div><div class="grid">
+<div class="mt"><b>6×6</b><small>нужно 18<br>6 + 12 запас ✓</small></div><div class="mt"><b>12×12</b><small>нужно 36<br>12 + 24 запас ✓</small></div><div class="mt lock"><b>24×24</b><small>нужно 72<br>не хватает 32</small></div></div>
+<div class="acts" style="display:flex;gap:8px;margin-top:12px"><div class="btn" style="width:110px">Назад</div><div class="btn go">Выбрать</div></div></div>
+<div class="ann" data-n="8" style="left:150px;top:360px">Кнопка «Режим» внизу открывает выбор формата; видно, хватает ли бойцов</div>`;
+document.getElementById('E').innerHTML=h;
+</script>
+</body></html>

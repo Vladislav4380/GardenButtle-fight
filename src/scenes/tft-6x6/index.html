@@ -96,13 +96,18 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
   .actions:has(.gb-back) {grid-template-columns:minmax(88px,auto) 1fr 1fr}
   .after .actions .gb-back {width:100%}
 </style>
-<link rel="stylesheet" href="/assets/shared/styles/tft-picker.css?v=20261208-carved-score">
+<link rel="stylesheet" href="/assets/shared/styles/tft-picker.css?v=20261208-drag-coverage">
 </head>
 <body><main class="app">
 <header class="top">
 <div class="team">Ваш отряд<div class="bar"><i id="hp0"></i></div></div>
 <div class="mid"><div class="clock"><div class="timer" id="timer">01:00</div><button class="sound" id="sound" aria-label="Выключить звук">🔊</button></div><small id="round"></small></div>
 <div class="team enemy">Соперник<div class="bar"><i id="hp1"></i></div></div>
+<div class="coverage-key" id="placementCoverage" hidden>
+  <span class="coverage-attack" id="coverageAttack"></span>
+  <span class="coverage-ability" id="coverageAbility"></span>
+  <small id="coverageHint" hidden></small>
+</div>
 </header>
 <section class="field">
 <canvas id="cv" role="img" aria-label="Игровое поле: ваш отряд внизу, соперник вверху"></canvas>
@@ -151,5 +156,5 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 <script src="/assets/shared/runtime/battle-sfx.js"></script>
 <script src="/assets/shared/runtime/tft-hero-data.js?v=20261128"></script>
 <script src="/assets/shared/runtime/game-object-card.js?v=20261208-mana"></script>
-<script src="/assets/shared/runtime/tft-battle.js?v=20261209-arena-layout"></script>
+<script src="/assets/shared/runtime/tft-battle.js?v=20261208-drag-coverage"></script>
 </body></html>

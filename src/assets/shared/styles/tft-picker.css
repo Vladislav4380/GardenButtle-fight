@@ -210,6 +210,36 @@
 .app .top #round { padding: 2px 7px; border-radius: 5px; background: #40500c; color: #fff3cd; }
 .app .top .mid { min-width: 0; }
 .app .top #round { max-width: 100%; white-space: normal; text-align: center; }
+.coverage-key:not([hidden]) {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 3px 12px;
+  width: max-content;
+  max-width: min(390px, 100%);
+  padding: 4px 9px;
+  border: 1px solid var(--arena-edge);
+  border-radius: 8px;
+  background: #2c1a0df5;
+  color: var(--arena-cream);
+  font: 700 clamp(11px, 1.7vw, 14px)/1.15 var(--arena-serif);
+  pointer-events: none;
+}
+.coverage-key > span { display: inline-flex; align-items: center; gap: 5px; }
+.coverage-key > span::before {
+  content: "";
+  width: 10px;
+  height: 8px;
+  border-radius: 2px;
+}
+.coverage-attack::before { border: 1px dashed #ffe08d; }
+.coverage-ability::before { border: 1px solid #85fce3; background: #39dbc060; }
+.coverage-key small { color: #ead5ad; font-size: 0.92em; font-weight: 400; }
 .app > .bottom { min-height: 52px; }
 .app > .bottom[hidden] { display: block; visibility: hidden; pointer-events: none; }
 .app > .bottom .actions { display: grid; grid-template-columns: minmax(80px, 2fr) minmax(0, 3fr); gap: 8px; }

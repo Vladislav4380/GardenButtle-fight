@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>GardenButtle · Выбор бойцов</title>
+  <style>
+    :root {
+      --wood: url("http://127.0.0.1:4210/assets/garden/garden-wood-grain.webp");
+      --wood-frame: url("http://127.0.0.1:4210/assets/garden/garden-wood-frame.webp");
+      --paper: url("http://127.0.0.1:4210/assets/garden/garden-parchment-grain.webp");
+      --paper-frame: url("http://127.0.0.1:4210/assets/garden/garden-object-card-frame.webp");
+      --action: url("http://127.0.0.1:4210/assets/garden/garden-object-card-action.webp");
+      --badges: url("http://127.0.0.1:4210/assets/shared/badges/badges.png");
+      --edge: #9b6537;
+      --cream: #fff0d2;
+      --ink: #381b08;
+      --olive: #40500c;
+      --gold: #ffd56b;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: #2b1b0e; color: var(--cream); font: 14px/1.3 system-ui, sans-serif; }
+    a, button { color: inherit; }
+    h1, h2, h3, p { margin: 0; }
+    h1, h2, h3, .button, .pill { font-family: Georgia, serif; }
+    h1 { font-size: 25px; line-height: 1.06; }
+    h2 { font-size: 17px; }
+    h3 { font-size: 15px; }
+    main { width: 375px; height: 812px; }
+    .screen {
+      position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; overflow: hidden;
+      background: linear-gradient(#26170d54, #26170dd9), var(--wood) center / 150px repeat #402717;
+    }
+    .safe-zone {
+      flex: none; height: 92px; display: grid; align-items: end; justify-items: center; padding: 0 8px 5px;
+      border-bottom: 2px dashed #e16056;
+      background: repeating-linear-gradient(135deg, #ad332f52 0 8px, #26170d38 8px 16px);
+      color: #ffe2db; font: bold 11px Georgia, serif;
+    }
+    .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 12px 8px; }
+    .top p { color: #ecd0aa; font-size: 12px; margin-top: 2px; }
+    .meter { color: var(--gold); font: 700 22px Georgia, serif; white-space: nowrap; }
+    .content { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 9px; padding: 0 11px 9px; scrollbar-width: none; }
+    .content > * { flex: none; }
+    .panel { padding: 8px; border: 1px solid var(--edge); border-radius: 8px; background: #2b190ed9; }
+    .paper { color: var(--ink); border: 1px solid #bf925d; border-radius: 8px; background: var(--paper) center / cover #f4dbad; }
+    .eyebrow { color: var(--gold); font-size: 13px; }
+    .portrait { width: 36px; height: 36px; object-fit: contain; vertical-align: middle; }
+    .badge { display: inline-block; flex: none; width: 22px; height: 22px; background-image: var(--badges); background-size: 132px 22px; }
+    .squad { display: flex; gap: 4px; flex-wrap: wrap; padding-top: 5px; }
+    .squad span, .squad img { width: 39px; height: 39px; }
+    .squad span { display: grid; place-items: center; border: 1px solid #ba8b55; border-radius: 6px; background: var(--paper) center / cover #f4dbad; }
+    .squad img { width: 37px; height: 37px; }
+    .squad .slot { border-style: dashed; background: transparent; color: #e6c493; }
+    .effects { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 6px; }
+    .effect { display: grid; grid-template-columns: 22px 1fr; gap: 5px; align-items: start; padding: 5px; background: #472c17; border-radius: 6px; font-size: 11px; }
+    .effect strong { display: block; color: #ffe6ac; font-size: 12px; }
+    .effect .names { color: #e9cba6; }
+    .note { color: #fff4e5; background: #952b23; border-left: 3px solid #ed6357; border-radius: 4px; padding: 4px 7px; font-size: 11px; }
+    .note b { display: inline-grid; place-items: center; width: 15px; height: 15px; margin-right: 4px; border-radius: 50%; color: #952b23; background: #fff4e5; }
+    .candidate-list { display: grid; gap: 5px; margin-top: 5px; }
+    .candidate {
+      display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: 7px; min-height: 51px;
+      width: 100%; padding: 4px 6px; text-align: left; text-decoration: none;
+    }
+    .candidate.selected, .mode.selected { outline: 2px solid var(--gold); outline-offset: -2px; }
+    .candidate .portrait { width: 43px; height: 43px; }
+    .candidate h3 { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
+    .candidate h3 small { color: #65401c; font: 11px system-ui, sans-serif; white-space: nowrap; }
+    .candidate p { margin-top: 2px; font-size: 11px; }
+    .gain { color: #364709; font-weight: 700; }
+    .bar { flex: none; display: flex; align-items: stretch; gap: 5px; padding: 7px 9px 10px; background: var(--wood) center / 120px #402717; border-image: var(--wood-frame) 14 30 14 30 / 4px 7px stretch; border-top: 3px solid var(--edge); }
+    .button { display: grid; place-items: center; min-height: 44px; padding: 4px 8px; border: 1px solid var(--edge); border-radius: 7px; text-align: center; text-decoration: none; font-size: 14px; font-weight: bold; line-height: 1.12; background: var(--wood) center / 120px #402717; }
+    .primary { flex: 1; border: 0; color: #fff1c7; font-size: 15px; background: var(--action) center / 100% 100% no-repeat #35460c; }
+    .disabled, button:disabled { opacity: .65; }
+    a:focus-visible, button:focus-visible { outline: 2px solid #ffd56b; outline-offset: -3px; }
+    .dim { position: absolute; inset: 92px 0 0; background: #0d0804a8; }
+    .sheet { position: absolute; inset: auto 0 0; padding: 11px 10px 10px; border: 2px solid var(--edge); border-radius: 13px 13px 0 0; background: var(--wood) center / 135px #402717; }
+    .sheet h2 { font-size: 22px; }
+    .sheet .note { margin: 6px 0; }
+    .mode-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin: 4px 0 9px; }
+    .mode { display: grid; gap: 2px; place-content: center; min-height: 64px; padding: 5px; text-align: center; color: var(--ink); background: var(--paper) center / cover #f4dbad; }
+    .mode strong { font: bold 18px Georgia, serif; }
+    .mode small { font-size: 11px; }
+    .sheet-actions { display: flex; gap: 6px; margin-top: 9px; }
+    .hero {
+      left: 7px; right: 7px; bottom: 10px; padding: 15px 15px 12px; color: var(--ink);
+      background: none; border: 1px solid transparent; border-image: var(--paper-frame) 80 fill / 28px stretch;
+    }
+    .hero-head { display: flex; align-items: center; gap: 9px; margin-bottom: 5px; }
+    .hero-head .portrait { width: 70px; height: 70px; }
+    .pill { display: inline-block; border-radius: 12px; background: var(--olive); color: var(--cream); padding: 3px 7px; font-weight: bold; font-size: 12px; }
+    .hero h3 { margin: 6px 0 3px; }
+    .hero p { font-size: 12px; }
+    .comparison { border: 1px solid #a77645; border-radius: 6px; margin: 6px 0; overflow: hidden; }
+    .comparison h3 { display: flex; align-items: center; gap: 5px; margin: 0; padding: 4px 6px; background: #e8c997; }
+    .compare { display: grid; grid-template-columns: 1fr 1fr; font-size: 12px; }
+    .compare div { padding: 5px 6px; }
+    .compare div + div { border-left: 1px solid #a77645; background: #d9d79e; }
+    .compare strong { display: block; }
+    .close { width: 44px; padding: 0; border: 0; background: none; }
+    .close img { width: 44px; height: 44px; }
+    .stack-list { display: grid; gap: 4px; }
+    .stack { display: grid; grid-template-columns: 37px 1fr auto; align-items: center; gap: 7px; padding: 2px 7px; min-height: 42px; }
+    .stack strong { font: bold 15px Georgia, serif; }
+    .stack small { display: block; color: #684018; font-size: 11px; }
+    .stack .count { color: #512d0c; font-weight: 700; white-space: nowrap; }
+    .stack.focused { outline: 2px solid var(--gold); outline-offset: -2px; }
+    .stepper { display: flex; align-items: center; gap: 5px; padding: 6px 8px; }
+    .stepper p { flex: 1; }
+    .selection-effect { color: #e8d7ab; }
+    .stepper .button { min-width: 44px; padding-inline: 6px; }
+    .tour-status { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .tour-status p { padding: 4px 5px; border: 1px solid var(--edge); border-radius: 6px; text-align: center; }
+    .result { padding: 9px; }
+    .result p { margin-top: 4px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <main aria-label="Концепт выбора бойцов"></main>
+  <script>
+    const assets = 'http://127.0.0.1:4210/assets';
+    const names = {
+      tomato: 'Помидор', potato: 'Картофель', pepper: 'Перец', corn: 'Кукуруза', carrot: 'Морковь',
+      walnut: 'Орех', beet: 'Свёкла', cucumber: 'Огурец', zucchini: 'Кабачок', onion: 'Лук',
+      peach: 'Персик', cabbage: 'Капуста', eggplant: 'Баклажан', dill: 'Укроп', parsley: 'Петрушка',
+    };
+    const tags = {
+      tomato: ['guard', 'fruit'], potato: ['guard', 'root'], pepper: ['shooter', 'fruit'],
+      corn: ['shooter', 'grain'], carrot: ['fighter', 'root'], walnut: ['guard', 'grain'],
+      beet: ['fighter', 'root'], cucumber: ['fighter', 'fruit'], zucchini: ['guard', 'fruit'], onion: ['shooter', 'root'],
+      peach: ['fighter', 'fruit'], cabbage: ['guard', 'greens'], eggplant: ['shooter', 'fruit'],
+      dill: ['fighter', 'greens'], parsley: ['fighter', 'greens'],
+    };
+    const groups = {
+      guard: { name: 'Стражи', thresholds: [2, 4], effects: ['+12 брони всем', '+24 брони всем'] },
+      shooter: { name: 'Стрелки', thresholds: [2, 4], effects: ['+10% урона стрелкам', '+30% урона стрелкам'] },
+      fighter: { name: 'Бойцы', thresholds: [3, 5], effects: ['Бойцы атакуют на 25% чаще', 'Бойцы атакуют на 45% чаще'] },
+      fruit: { name: 'Плоды', thresholds: [2, 4], effects: ['Плодам лечение: 15% своего урона', 'Плодам лечение: 30% своего урона'] },
+      root: { name: 'Корнеплоды', thresholds: [2, 4], effects: ['+15% здоровья корнеплодам', '+30% здоровья корнеплодам'] },
+      grain: { name: 'Зёрна', thresholds: [2], effects: ['Зёрна пробивают половину брони'] },
+    };
+    const stock = { tomato: 6, potato: 4, pepper: 5, corn: 3, carrot: 6, walnut: 2, beet: 3, cucumber: 4, zucchini: 2, onion: 2, peach: 1, cabbage: 1, eggplant: 1 };
+    const stockTotal = Object.values(stock).reduce((total, count) => total + count, 0);
+    const starting = ['tomato', 'potato', 'pepper', 'corn', 'carrot'];
+    const complete = [...starting, 'walnut'];
+    const large = { tomato: 3, potato: 3, pepper: 3, corn: 2, carrot: 4, walnut: 1, beet: 2, cucumber: 3, onion: 2, peach: 1 };
+    const medium = { tomato: 2, potato: 2, pepper: 2, corn: 1, carrot: 2, walnut: 1, beet: 1, cucumber: 1 };
+    const reserve = { carrot: 1, cucumber: 2, cabbage: 1 };
+
+    function portrait(id) {
+      return `<img class="portrait" src="${assets}/garden/portraits/${id}.webp" alt="${names[id]}">`;
+    }
+    function badge(group) {
+      const index = Object.keys(groups).indexOf(group);
+      return `<span class="badge" aria-hidden="true" style="background-position:${-index * 22}px 0"></span>`;
+    }
+    function members(team, group) {
+      return [...new Set(team)].filter(id => tags[id].includes(group));
+    }
+    function tier(group, count) {
+      return groups[group].thresholds.filter(threshold => count >= threshold).length;
+    }
+    function active(team, group) {
+      const fighters = members(team, group);
+      const level = tier(group, fighters.length);
+      if (!level) return '';
+      const data = groups[group];
+      let progress = `ступень ${level}`;
+      const next = data.thresholds[level];
+      if (next) progress = `${fighters.length} из ${next} до усиления`;
+      return `<div class="effect">${badge(group)}<div><strong>${data.name}</strong><div>${data.effects[level - 1]}</div><div class="names">${fighters.map(id => names[id]).join(' + ')}</div><div class="names">${progress}</div></div></div>`;
+    }
+    function roster(team, size) {
+      const portraits = team.map(id => `<span>${portrait(id)}</span>`);
+      while (portraits.length < size) portraits.push('<span class="slot" aria-label="Свободное место">+</span>');
+      return `<div class="squad">${portraits.join('')}</div>`;
+    }
+    function callout(number, text) {
+      return `<div class="note"><b>${number}</b>${text}</div>`;
+    }
+    function controls(primary, action, back = '#e', ready = false) {
+      let primaryButton = `<button type="button" class="button primary" disabled>${primary}</button>`;
+      if (ready) primaryButton = `<span class="button primary" title="Расстановка на поле за пределами этого концепта">${primary}</span>`;
+      if (action) primaryButton = `<a class="button primary" href="${action}">${primary}</a>`;
+      return `<footer class="bar"><a class="button" href="${back}">Назад</a><a class="button" href="#e">Режим</a>${primaryButton}</footer>`;
+    }
+    function shell(mode, count, details, footer, overlay = '') {
+      return `<section class="screen"><div class="safe-zone">Мёртвая зона Telegram · 92 px</div>
+        <header class="top"><div><h1>Выбор бойцов</h1><p>${mode}</p></div><strong class="meter">${count}</strong></header>
+        <div class="content">${details}</div>${footer}${overlay}</section>`;
+    }
+    function candidates() {
+      return `<section><h2 class="eyebrow">Сборный пункт</h2><div class="candidate-list">
+        <a class="candidate paper selected" href="#b">${portrait('walnut')}<div><h3>Орех <small>Доступно 2</small></h3><p class="gain">Включит «Зёрна» вместе с Кукурузой</p></div></a>
+        <article class="candidate paper">${portrait('beet')}<div><h3>Свёкла <small>Доступно 3</small></h3><p>Корнеплоды станут ближе к усилению · 3 из 4</p></div></article>
+        <article class="candidate paper">${portrait('tomato')}<div><h3>Помидор <small>Доступно 5</small></h3><p>Повтор · число разных героев в группах сохранится</p></div></article>
+      </div></section>`;
+    }
+    function skirmish(done, overlay = '') {
+      let team = starting;
+      let contentNote = callout(2, 'В действующих синергиях видны бойцы, которые их собрали.');
+      let lower = candidates();
+      let footer = controls('Выберите ещё 1');
+      if (done) {
+        team = complete;
+        contentNote = callout(4, 'После добавления новые эффекты сразу видны в составе.');
+        lower = '<div class="paper result"><h3>Орех в отряде</h3><p><strong>Зёрна включены:</strong> Кукуруза и Орех теперь пробивают половину брони. Другие бойцы этот бонус не получают.</p><p><strong>Стражи:</strong> 3 из 4 до следующей ступени. Пока у всех союзников +12 брони.</p></div>';
+        footer = controls('Расставить на поле', null, '#a', true);
+      }
+      const synergy = Object.keys(groups).map(group => active(team, group)).join('');
+      return shell('Стычка 6×6', `${team.length}/6`, `
+        <section class="panel"><h2>На поле</h2>${roster(team, 6)}</section>
+        <section class="panel"><h2>Синергии в бою</h2><div class="effects">${synergy}</div></section>
+        ${contentNote}${lower}`, footer, overlay);
+    }
+    function heroSheet() {
+      return `<div class="dim"></div><section class="sheet hero" aria-label="Карточка Ореха">
+        <div class="hero-head">${portrait('walnut')}<div><h2>Орех</h2><span class="pill">Страж · зерно · доступно 2</span></div></div>
+        <p><strong>Скорлупа.</strong> На 4 с вдвое снижает урон по себе и союзникам в соседних клетках.</p>
+        <h3>Что даст отряду</h3>
+        <div class="comparison">
+          <h3>${badge('grain')} Зёрна · включит бонус</h3>
+          <div class="compare"><div><strong>Сейчас · 1 из 2</strong>Кукуруза<br>Бонус выключен</div><div><strong>С Орехом · 2 из 2</strong>Кукуруза + Орех<br>Оба пробивают половину брони</div></div>
+          <h3>${badge('guard')} Стражи · приблизит усиление</h3>
+          <div class="compare"><div><strong>Сейчас · 2 из 4</strong>Помидор + Картофель<br>+12 брони всем</div><div><strong>С Орехом · 3 из 4</strong>К ним добавится Орех<br>Пока +12 брони всем</div></div>
+        </div>
+        ${callout(3, 'Слева текущий состав, справа эффект добавления.')}
+        <div class="sheet-actions"><a class="button close" href="#a" aria-label="Закрыть карточку"><img src="${assets}/garden/garden-object-card-close.webp" alt=""></a><a class="button primary" href="#f">Взять в отряд</a></div>
+      </section>`;
+    }
+    function modes() {
+      const rows = [6, 12, 24];
+      const skirmishes = rows.map(size => {
+        const paths = { 6: '#a', 12: '#c12', 24: '#c' };
+        let selected = '';
+        if (size === 6) selected = ' selected';
+        return `<a class="button paper mode${selected}" href="${paths[size]}"><strong>${size}×${size}</strong><small>Нужно ${size}</small></a>`;
+      }).join('');
+      const tournaments = rows.map(size => {
+        const body = `<strong>${size}×${size}</strong><small>${size} + ${size * 2} запас</small>`;
+        if (size * 3 > stockTotal) return `<button class="paper mode" disabled>${body}<small>Не хватает ${size * 3 - stockTotal}</small></button>`;
+        const paths = { 6: '#d', 12: '#d12' };
+        return `<a class="button paper mode" href="${paths[size]}">${body}<small>Нужно ${size * 3}</small></a>`;
+      }).join('');
+      return shell('Стычка 6×6', '5/6', '', controls('Выберите ещё 1'), `<div class="dim"></div><section class="sheet">
+        <h2>Режим боя</h2><p>В Сборном пункте ${stockTotal} бойцов</p>
+        ${callout(1, 'Выбор формата открывается снизу. Сразу видно, сколько бойцов нужно.')}
+        <h3>Стычка · один раунд</h3><div class="mode-group">${skirmishes}</div>
+        <h3>Турнир · до двух побед</h3><div class="mode-group">${tournaments}</div>
+        <div class="sheet-actions"><a class="button" href="#a">Назад</a><a class="button primary" href="#a">К составу 6×6</a></div>
+      </section>`);
+    }
+    function stacks(entries, held = {}) {
+      return Object.entries(entries).map(([id, count]) => {
+        let cssClass = 'stack paper';
+        if (id === 'carrot') cssClass += ' focused';
+        return `<article class="${cssClass}">${portrait(id)}<div><strong>${names[id]}</strong><small>Осталось ${stock[id] - count - (held[id] || 0)}</small></div><span class="count">×${count}</span></article>`;
+      }).join('');
+    }
+    function largeFormat(team = large, size = 24) {
+      const count = Object.values(team).reduce((total, amount) => total + amount, 0);
+      return shell(`Стычка ${size}×${size}`, `${count}/${size}`, `
+        ${callout(5, 'Одна строка на культуру. Количество меняется в нижней панели.')}
+        <section><h2 class="eyebrow">Состав по культурам</h2><div class="stack-list">${stacks(team)}</div></section>
+      `, `<div class="stepper panel"><p><strong>Морковь</strong> · осталось ${stock.carrot - team.carrot}<br><small class="selection-effect">−1 экземпляр · синергии сохранятся</small></p><button class="button" aria-label="Убрать экземпляр" type="button">−</button><span>${team.carrot}</span><button class="button" aria-label="Добавить экземпляр" type="button" disabled>+</button></div>${controls('Расставить на поле', null, '#e', true)}`);
+    }
+    function tournament(size = 6) {
+      let held = Object.fromEntries(complete.map(id => [id, 1]));
+      let base = roster(complete, 6);
+      if (size === 12) {
+        held = medium;
+        base = '<p>12 бойцов по 8 культурам. Основа собрана.</p>';
+      }
+      const baseTeam = Object.keys(held);
+      const reserveSize = size * 2;
+      return shell(`Турнир ${size}×${size} · до двух побед`, `${size + 4}/${size * 3}`, `
+        <div class="tour-status"><p><strong>Основа ${size}/${size}</strong></p><p><strong>Запас 4/${reserveSize}</strong></p></div>
+        <section class="panel"><h2>В первом раунде</h2>${base}</section>
+        <section class="panel"><h2>Синергии основы</h2><div class="effects">${active(baseTeam, 'guard')}${active(baseTeam, 'grain')}</div></section>
+        ${callout(6, 'Запас отдельно. Его бойцы начнут влиять на синергии, когда выйдут на поле.')}
+        <section><h2 class="eyebrow">В запасе</h2><div class="stack-list">${stacks(reserve, held)}</div></section>
+        <p>После заполнения запаса станет доступна расстановка. Павших между раундами заменяют запасные.</p>
+      `, `<div class="stepper panel"><p><strong>Морковь в запасе</strong><br><small>Осталось ${stock.carrot - held.carrot - reserve.carrot}</small></p><button class="button" type="button">−</button><span>1</span><button class="button" type="button">+</button></div>${controls(`В запас ещё ${reserveSize - 4}`)}`);
+    }
+    const screens = {
+      a: skirmish, b: () => skirmish(false, heroSheet()), c: largeFormat, d: tournament,
+      e: modes, f: () => skirmish(true), c12: () => largeFormat(medium, 12), d12: () => tournament(12),
+    };
+
+    function render() {
+      const current = location.hash.slice(1);
+      let page = screens.e;
+      if (Object.hasOwn(screens, current)) page = screens[current];
+      document.querySelector('main').innerHTML = page();
+    }
+    window.addEventListener('hashchange', render);
+    render();
+  </script>
+</body>
+</html>

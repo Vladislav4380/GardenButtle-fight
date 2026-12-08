@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GardenButtle · Три формата боя</title>
+  <style>
+    :root {
+      --wood: url("http://127.0.0.1:4210/assets/garden/garden-wood-grain.webp");
+      --paper: url("http://127.0.0.1:4210/assets/garden/garden-parchment-grain.webp");
+      --frame: url("http://127.0.0.1:4210/assets/garden/garden-object-card-frame.webp");
+      --green: url("http://127.0.0.1:4210/assets/garden/garden-object-card-action.webp");
+      --badges: url("http://127.0.0.1:4210/assets/shared/badges/badges.png");
+      --arena: url("http://127.0.0.1:4210/assets/shared/backgrounds/garden-arena.png");
+      --cream: #fff0d2;
+      --edge: #9b6537;
+      --gold: #ffd56b;
+      --ink: #381b08;
+      --serif: Georgia, "Noto Serif", serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; color: var(--cream); background: #25170e; font: 13px/1.3 system-ui, sans-serif; }
+    h1, h2, h3, p { margin: 0; }
+    h1, h2, h3 { font-family: var(--serif); }
+    h1 { font-size: 25px; line-height: 1.1; }
+    h2 { font-size: 17px; }
+    button, a { color: inherit; font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: -3px; }
+    main { width: min(100vw, 375px); }
+    .screen { position: relative; display: flex; flex-direction: column; width: 100%; height: min(100dvh, 812px); overflow: hidden; background: linear-gradient(#2b1b0f5c, #26170ddc), var(--wood) center / 145px repeat #402717; }
+    .safe { flex: 0 0 92px; display: grid; place-items: end center; padding-bottom: 5px; border-bottom: 2px dashed #c96a5c; background: repeating-linear-gradient(135deg, #a62f2438 0 8px, #23130e8a 8px 16px); color: #ffe4d9; font: bold 11px var(--serif); }
+    .header { display: flex; align-items: center; justify-content: space-between; gap: 7px; padding: 10px 12px 7px; }
+    .header p { margin-top: 2px; color: #ecceaa; font-size: 12px; }
+    .count { color: var(--gold); font: bold 22px var(--serif); white-space: nowrap; }
+    .picker { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 11px; }
+    .squad-area { flex: none; }
+    .heading { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
+    .heading small { color: #e9c9a4; font-size: 11px; }
+    .squad { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; padding-top: 5px; }
+    .squad-stack { grid-template-columns: repeat(auto-fit, minmax(47px, 1fr)); }
+    .squad-item { position: relative; display: grid; place-items: center; align-content: center; min-width: 0; min-height: 44px; padding: 2px 1px; background: #23160de0; border: 1px solid #936036; border-radius: 6px; }
+    .squad-6 .squad-item { min-height: 61px; }
+    .squad-item img { width: 34px; height: 34px; object-fit: contain; }
+    .name { width: 100%; padding: 0 1px; color: var(--cream); font: 700 8.5px/1 var(--serif); letter-spacing: -.12px; text-align: center; overflow-wrap: anywhere; }
+    .remove, .copies { position: absolute; display: grid; place-items: center; border-radius: 4px; font-size: 11px; font-weight: 800; }
+    .remove { right: 2px; top: 2px; width: 14px; height: 14px; background: #632d22; color: #ffead2; }
+    .copies { left: 2px; bottom: 2px; padding: 0 2px; background: #21170ce8; color: #ffe49e; }
+    .open-slot { min-height: 44px; border: 1px dashed #966b48; border-radius: 6px; display: grid; place-items: center; color: #dfa96c; font-size: 17px; }
+    .roles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin-top: 5px; }
+    .roles button { min-height: 44px; padding: 3px 1px; background: #28190dcc; border: 1px solid #9b6537; border-radius: 6px; font: 700 12px var(--serif); }
+    .roles button[aria-pressed="true"] { background: #40500c; border-color: #bac173; }
+    .badge { display: inline-block; width: 20px; height: 20px; vertical-align: middle; background-image: var(--badges); background-size: 120px 20px; }
+    .synergy { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 3px; min-height: 44px; padding: 4px 7px; margin: 6px 0 5px; border-radius: 6px; border: 1px solid #80613a; background: #2d1b10; text-align: left; }
+    .synergy strong, .synergy small { display: block; }
+    .synergy strong { color: #ffe5ab; font: 700 13px var(--serif); }
+    .synergy small { color: #e8cfaa; font-size: 10px; }
+    .synergy .icons { display: flex; gap: 3px; }
+    .roster { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+    .roster header { display: flex; justify-content: space-between; align-items: center; min-height: 42px; border-top: 1px solid #9b653788; }
+    .roster header span { color: #e5c49a; font-size: 11px; }
+    .candidates { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #b68751 transparent; padding-bottom: 4px; }
+    .candidate { display: grid; grid-template-columns: 43px minmax(0, 1fr); gap: 7px; align-items: center; width: 100%; min-height: 58px; padding: 4px 7px; margin-bottom: 4px; border: 1px solid #c18a49; border-radius: 7px; background: var(--paper) center / cover #f4dbad; color: var(--ink); text-align: left; }
+    .candidate img { width: 42px; height: 42px; object-fit: contain; }
+    .candidate .data { display: grid; gap: 2px; min-width: 0; }
+    .candidate .name-row { display: flex; justify-content: space-between; align-items: baseline; gap: 5px; }
+    .name-row strong { font: bold 16px var(--serif); }
+    .name-row small { white-space: nowrap; color: #68441d; }
+    .candidate em { color: #354407; font: 700 11px/1.25 system-ui, sans-serif; }
+    .footer { flex: none; display: flex; gap: 4px; padding: 6px 9px 9px; border-top: 1px solid var(--edge); background: var(--wood) center / 130px repeat #402717; }
+    .button { display: grid; place-items: center; flex: 0 0 auto; min-height: 44px; padding: 4px 8px; color: var(--cream); border: 1px solid var(--edge); border-radius: 6px; font: bold 13px/1.1 var(--serif); background: #321e12; text-decoration: none; text-align: center; }
+    .primary { flex: 1; border: 0; background: var(--green) center / 100% 100% no-repeat #40500c; font-size: 15px; }
+    .primary:disabled { opacity: .62; cursor: default; }
+    .legend { position: absolute; z-index: 2; right: 5px; width: 18px; height: 18px; border: 1px solid #ffede0; border-radius: 50%; background: #a13126; color: #fff; text-align: center; font: 700 11px/16px system-ui, sans-serif; pointer-events: none; }
+    .picker-mark { right: 9px; top: 65px; }
+    .dim { position: absolute; inset: 92px 0 0; display: grid; align-items: end; padding: 7px; background: #170e08b2; }
+    .sheet { max-height: 100%; overflow: auto; color: var(--ink); padding: 17px 15px 12px; border: 1px solid transparent; border-image: var(--frame) 80 fill / 29px stretch; }
+    .sheet > p, .sheet > h3 { margin-top: 6px; }
+    .hero-head { display: flex; align-items: center; gap: 8px; }
+    .hero-head img { width: 66px; height: 66px; object-fit: contain; }
+    .pair { display: grid; grid-template-columns: 1fr 1fr; margin-top: 5px; border: 1px solid #a67c4f; border-radius: 5px; }
+    .pair p { padding: 6px; font-size: 12px; }
+    .pair p + p { background: #d7da9d; border-left: 1px solid #a67c4f; }
+    .sheet-actions { display: flex; gap: 5px; margin-top: 9px; }
+    .mode-list { display: grid; gap: 4px; margin-top: 8px; }
+    .mode-list button { min-height: 44px; background: #402717; border: 1px solid var(--edge); border-radius: 6px; color: var(--cream); }
+    .field { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 9px 6px; }
+    .arena-label { display: flex; justify-content: space-between; align-items: center; gap: 4px; min-height: 26px; padding-inline: 4px; color: #fff0d2; font-weight: 700; }
+    .away { color: #ffc19d; }
+    .home { color: #deefac; }
+    .board { position: relative; display: grid; grid-template-rows: repeat(var(--rows), minmax(0, 1fr)); flex: 1; min-height: 0; padding: 6px 3px; overflow: hidden; border: 1px solid #b28c5d; border-radius: 9px; background: linear-gradient(#24170c50, #24170c42), var(--arena) center / cover; }
+    .hex-row { position: relative; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); align-items: center; min-height: 0; margin-right: var(--shift); }
+    .hex-row:nth-child(even) { margin-left: var(--shift); margin-right: 0; }
+    .hex { position: relative; height: calc(100% + 4px); min-height: 0; }
+    .hex::before, .hex::after { content: ""; position: absolute; inset: 0; clip-path: polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%); }
+    .hex::before { background: #f3e5ba63; }
+    .hex::after { inset: 1px; background: #58331942; }
+    .field-away .hex::after { background: #70392961; }
+    .field-home .hex::after { background: #4b583561; }
+    .fighter { position: absolute; inset: 3px 0; z-index: 1; display: grid; align-items: center; justify-items: center; }
+    .fighter::before { content: ""; position: absolute; bottom: 5%; width: 58%; height: 13%; border-radius: 50%; background: #28180d; border: 2px solid #c56a49; }
+    .field-home .fighter::before { border-color: #bacd6b; }
+    .fighter img { position: relative; width: var(--portrait); height: min(var(--portrait), 100%); object-fit: contain; filter: drop-shadow(0 2px 2px #1f130ec0); }
+    .field-note { align-self: center; color: #eed3ab; font-size: 11px; margin-top: 2px; }
+    @media (max-width: 345px) {
+      .squad-stack { grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); }
+      .candidate { grid-template-columns: 38px minmax(0, 1fr); }
+      .candidate img { width: 36px; }
+    }
+  </style>
+</head>
+<body><main></main>
+<script>
+  const base = 'http://127.0.0.1:4210/assets';
+  const heroes = {
+    tomato: ['Помидор', 'guard', 'fruit'], potato: ['Картофель', 'guard', 'root'], pepper: ['Перец', 'shooter', 'fruit'],
+    corn: ['Кукуруза', 'shooter', 'grain'], carrot: ['Морковь', 'fighter', 'root'], walnut: ['Орех', 'guard', 'grain'],
+    beet: ['Свёкла', 'fighter', 'root'], zucchini: ['Кабачок', 'guard', 'fruit'], peach: ['Персик', 'fighter', 'fruit'],
+    onion: ['Лук', 'shooter', 'root'], eggplant: ['Баклажан', 'shooter', 'fruit'], cucumber: ['Огурец', 'fighter', 'fruit'],
+    cabbage: ['Капуста', 'guard', 'greens'], grape: ['Виноград', 'guard', 'fruit'], pineapple: ['Ананас', 'guard', 'fruit'],
+    banana: ['Банан', 'fighter', 'fruit'], cherry: ['Вишня', 'fighter', 'fruit'], parsley: ['Петрушка', 'fighter', 'greens'], dill: ['Укроп', 'fighter', 'greens'],
+  };
+  const roles = {guard: ['Стражи','Страж'], fighter: ['Бойцы','Боец'], shooter: ['Стрелки','Стрелок']};
+  const types = {fruit:'Плод', root:'Корнеплод', grain:'Зерно', greens:'Зелень'};
+  const groups = {
+    guard: ['Стражи',[2,4],['Всем +12 брони','Всем +24 брони']],
+    shooter: ['Стрелки',[2,4],['Стрелкам +10% урона','Стрелкам +30% урона']],
+    fighter: ['Бойцы',[3,5],['Бойцы атакуют на 25% чаще','Бойцы атакуют на 45% чаще']],
+    fruit: ['Плоды',[2,4],['Плоды лечатся на 15% своего урона','Плоды лечатся на 30% своего урона']],
+    root: ['Корнеплоды',[2,4],['Корнеплодам +15% здоровья','Корнеплодам +30% здоровья']],
+    grain: ['Зёрна',[2],['Зёрна пробивают половину брони']],
+    greens: ['Зелень',[2,3],['Зелень лечится на 1,5% здоровья в секунду','Зелень лечится на 3% здоровья в секунду']],
+  };
+  const abilities = {
+    walnut:'Скорлупа: на 4 с вдвое снижает урон по себе и союзникам в соседних клетках',
+    beet:'Вихрь: 1,6× урона всем врагам в соседних клетках',
+    tomato:'Щит отряда: союзники в 2 клетках 4 с получают половину урона',
+    cucumber:'Колючая ярость: 1,8× урона дубиной, потом 4 с атакует на 50% чаще',
+    peach:'Сладкий сок: лечит себя и союзников в соседних клетках на 70',
+    onion:'Залп стрел: 1,6× урона по цели и стрела каждому из двух ближайших к ней врагов',
+    eggplant:'Тёмная сфера: 2,4× урона по цели, цель 1,5 с не действует',
+    cabbage:'Кочан: 3 с получает половину урона, враги рядом 1 с не действуют',
+  };
+  const stock = {walnut:2, beet:5, tomato:8, cucumber:6, peach:4, onion:4, eggplant:4, cabbage:3};
+  const smaller = ['tomato','potato','pepper','corn','carrot'];
+  const distinct = Object.keys(heroes).filter(id => id !== 'walnut');
+  const drafts = {
+    6: [...smaller],
+    12: [...smaller,'zucchini','onion','peach','beet','cucumber','cabbage'],
+    24: [...distinct,'tomato','potato','carrot','cabbage','pepper'],
+  };
+  const sizeFor = {a:6,b:12,c:24,d:6,e:12,f:24,g:6};
+  const fieldFor = {6:'d',12:'e',24:'f'};
+  const pickerFor = {6:'a',12:'b',24:'c'};
+  const fields = {
+    6: {cols:6,rows:8,portrait:50,shift:23, enemy:[[1,4],[0,3],[2,5]], mine:[[1,4],[0,3],[2,5]]},
+    12: {cols:7,rows:10,portrait:41,shift:20, enemy:[[0,3,6],[1,3,5],[0,2,4],[1,3,5]], mine:[[0,3,6],[1,3,5],[0,2,4],[1,3,5]]},
+    24: {cols:8,rows:12,portrait:34,shift:17, enemy:[[0,1,3,4,6,7],[0,2,3,5,6,7],[0,1,2,4,5,7],[0,2,3,4,5,7]], mine:[[0,2,3,4,5,7],[0,1,2,4,5,7],[0,2,3,5,6,7],[0,1,3,4,6,7]]},
+  };
+  let role = 'guard';
+  let dialog = '';
+  const app = document.querySelector('main');
+  function portrait(id) {
+    return `<img src="${base}/garden/portraits/${id}.webp" alt="${heroes[id][0]}">`;
+  }
+  function badge(id) {
+    const index = Object.keys(groups).indexOf(id);
+    if (index > 5) return '';
+    return `<i class="badge" style="background-position:${-20*index}px 0" aria-hidden="true"></i>`;
+  }
+  function groupState(team) {
+    return Object.entries(groups).map(([id, [title, thresholds, effects]]) => {
+      const members = [...new Set(team)].filter(hero => heroes[hero].slice(1).includes(id));
+      return {id,title,members,effect:effects[thresholds.filter(n => members.length >= n).length - 1]};
+    });
+  }
+  function shell(mark, heading, subtitle, total, contents, controls) {
+    return `<section class="screen"><div class="safe">Зона Telegram · 92 px без управления</div>
+      <header class="header"><div><h1>${heading}</h1><p>${subtitle}</p></div><strong class="count">${total}</strong></header>
+      <span class="legend picker-mark" aria-hidden="true">${mark}</span>${contents}<footer class="footer">${controls}</footer></section>`;
+  }
+  function candidate(id, team) {
+    const [name, job, kind] = heroes[id];
+    const availability = stock[id] - team.filter(hero => hero === id).length;
+    let hint = 'Открыть прогноз синергий';
+    if (team.includes(id)) {
+      hint = 'Повтор · пороги синергий сохранятся';
+    } else {
+      const before = groupState(team);
+      const after = groupState([...team,id]);
+      const changes = after.filter((state, index) => state.effect && state.effect !== before[index].effect);
+      if (changes.length) hint = changes.map(state => state.effect).join(' · ');
+      if (id === 'walnut' && changes.some(state => state.id === 'grain')) {
+        hint = 'С Кукурузой включит «Зёрна»: оба пробивают половину брони';
+      }
+    }
+    return `<button class="candidate" type="button" data-hero="${id}">${portrait(id)}
+      <span class="data"><span class="name-row"><strong>${name}</strong><small>Доступно ${availability}</small></span>
+      <span>${roles[job][1]} · ${types[kind]}</span><em>${hint}</em></span></button>`;
+  }
+  function picker(size, mark) {
+    const team = drafts[size];
+    let displayed = team;
+    let variant = 'squad-6';
+    let tabs = '';
+    let heading = 'Состав';
+    if (size === 12) variant = 'squad-12';
+    if (size === 24) {
+      variant = 'squad-stack';
+      heading = 'Состав по ролям';
+      displayed = [...new Set(team)].filter(id => heroes[id][1] === role);
+      tabs = '<div class="roles">' + Object.entries(roles).map(([id,[title]]) => {
+        const count = team.filter(hero => heroes[hero][1] === id).length;
+        return `<button type="button" data-role="${id}" aria-pressed="${id === role}">${title} ${count}</button>`;
+      }).join('') + '</div>';
+    }
+    let squad = displayed.map(id => {
+      let name = '';
+      let copies = '';
+      if (size === 6) name = `<span class="name">${heroes[id][0]}</span>`;
+      if (size === 24) copies = `<small class="copies">×${team.filter(hero => hero === id).length}</small>`;
+      return `<button type="button" class="squad-item" data-remove="${id}" aria-label="Убрать одного: ${heroes[id][0]}" title="Убрать одного: ${heroes[id][0]}">${portrait(id)}${name}${copies}<i class="remove" aria-hidden="true">−</i></button>`;
+    }).join('');
+    if (size !== 24) squad += '<span class="open-slot" aria-label="Свободное место">+</span>'.repeat(size - team.length);
+    const effects = groupState(team).filter(state => state.effect);
+    const highlights = effects.slice(0,2).map(state => state.effect).join(' · ');
+    const iconLine = effects.map(state => badge(state.id)).join('');
+    let action = '<button class="button primary" type="button" disabled>Ещё ' + (size - team.length) + '</button>';
+    if (team.length === size) action = `<a class="button primary" href="#${fieldFor[size]}">Расставить на поле</a>`;
+    const screen = shell(mark, 'Выбор бойцов', `Стычка ${size}×${size}`, `${team.length}/${size}`, `
+      <div class="picker"><section class="squad-area"><div class="heading"><h2>${heading}</h2><small>Нажмите, чтобы убрать одного</small></div>
+      ${tabs}<div class="squad ${variant}">${squad}</div>
+      <button class="synergy" type="button" data-overlay="synergy"><span><strong>Синергии · ${effects.length} активны</strong><small>${highlights}</small></span><span class="icons">${iconLine}</span></button></section>
+      <section class="roster"><header><h2>Сборный пункт</h2></header><div class="candidates">
+        ${Object.keys(abilities).map(id => candidate(id, team)).join('')}
+      </div></section></div>`,
+      '<button class="button" type="button" data-overlay="format">Формат</button>' + action);
+    return screen;
+  }
+  function field(size, mark) {
+    const board = fields[size];
+    const mine = [...drafts[size], ...Object.keys(heroes)].slice(0,size);
+    const rivals = [...Object.keys(heroes)].reverse();
+    const enemy = [...rivals,...rivals].slice(0,size);
+    let homeIndex = 0;
+    let awayIndex = 0;
+    const rows = Array.from({length:board.rows}, (_,row) => {
+      let state = '';
+      let positions = [];
+      const homeStart = board.rows - board.mine.length;
+      if (row < board.enemy.length) {
+        state = 'field-away';
+        positions = board.enemy[row];
+      } else if (row >= homeStart) {
+        state = 'field-home';
+        positions = board.mine[row-homeStart];
+      }
+      const cells = Array.from({length:board.cols}, (_,col) => {
+        let fighter = '';
+        if (positions.includes(col)) {
+          let id = enemy[awayIndex];
+          if (state === 'field-home') id = mine[homeIndex++];
+          else awayIndex++;
+          fighter = `<span class="fighter">${portrait(id)}</span>`;
+        }
+        return '<span class="hex">' + fighter + '</span>';
+      }).join('');
+      return `<div class="hex-row ${state}">${cells}</div>`;
+    }).join('');
+    const note = {6:'Крупные бойцы · расстановка на своём поле', 12:'Шире линия фронта · видны свободные клетки', 24:'Обзор всего поля · раскладка без значков над бойцами'}[size];
+    return shell(mark, 'Расстановка', `Стычка ${size}×${size}`, '00:30',
+      `<section class="field"><div class="arena-label"><span class="away">Соперник · ${size}/${size}</span><span>До начала</span></div>
+      <div class="board" style="--cols:${board.cols};--rows:${board.rows};--shift:${board.shift}px;--portrait:${board.portrait}px">${rows}</div>
+      <div class="arena-label"><span class="home">Ваш отряд · ${size}/${size}</span><span>${board.cols} × ${board.rows} клеток</span></div><p class="field-note">${note}</p></section>`,
+      `<a class="button" href="#${pickerFor[size]}">К составу</a><button class="button" type="button" data-overlay="enemy">Соперник</button><button class="button primary" type="button">Готов</button>`);
+  }
+  function overlay(size) {
+    const team = drafts[size];
+    let content = '';
+    if (dialog === 'format') {
+      content = '<h2>Формат боя</h2><div class="mode-list">' + [6,12,24].map(count => `<a class="button" href="#${pickerFor[count]}">${count}×${count}</a>`).join('') + '</div>';
+    } else if (dialog === 'synergy') {
+      content = '<h2>Синергии отряда</h2>' + groupState(team).filter(group => group.effect).map(group =>
+        `<p><strong>${group.title}</strong> · ${group.effect}<br>${group.members.map(id => heroes[id][0]).join(' + ')}</p>`).join('');
+    } else if (dialog === 'enemy') {
+      content = '<h2>Соперник</h2><p>Список бойцов открывается по запросу. На поле остаётся только счётчик.</p>';
+    } else if (heroes[dialog]) {
+      const [name, job, kind] = heroes[dialog];
+      content = `<div class="hero-head">${portrait(dialog)}<div><h2>${name}</h2><p>${roles[job][1]} · ${types[kind]}</p></div></div>`;
+      content += `<p><strong>Умение.</strong> ${abilities[dialog]}</p>`;
+      const before = groupState(team);
+      const after = groupState([...team,dialog]);
+      for (const [index, item] of after.entries()) {
+        if (!heroes[dialog].slice(1).includes(item.id)) continue;
+        const previous = before[index];
+        const members = group => group.members.map(id => heroes[id][0]).join(' + ') || 'Нет бойцов';
+        content += `<h3>${item.title}</h3><div class="pair"><p><strong>Сейчас</strong><br>${members(previous)}<br>${previous.effect || 'Бонус выключен'}</p><p><strong>После добавления</strong><br>${members(item)}<br>${item.effect || 'Бонус выключен'}</p></div>`;
+      }
+    }
+    let add = '';
+    if (heroes[dialog] && team.length < size) add = '<button type="button" class="button primary" data-add>Взять в отряд</button>';
+    return `<div class="dim"><section class="sheet" role="dialog" aria-modal="true">${content}<div class="sheet-actions"><button class="button" type="button" data-close>Закрыть</button>${add}</div></section></div>`;
+  }
+  function render() {
+    let anchor = location.hash.slice(1);
+    if (!Object.hasOwn(sizeFor,anchor)) anchor = 'a';
+    const size = sizeFor[anchor];
+    const marks = {a:1,b:2,c:3,d:4,e:5,f:6,g:7};
+    let html = '';
+    if (anchor === 'g') dialog = 'walnut';
+    if (['d','e','f'].includes(anchor)) html = field(size,marks[anchor]);
+    else html = picker(size,marks[anchor]);
+    app.innerHTML = html;
+    if (dialog) app.querySelector('.screen').insertAdjacentHTML('beforeend',overlay(size));
+  }
+  app.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    const size = sizeFor[location.hash.slice(1)] || 6;
+    const list = app.querySelector('.candidates');
+    const y = list?.scrollTop || 0;
+    if (button.dataset.remove) {
+      const index = drafts[size].lastIndexOf(button.dataset.remove);
+      if (index >= 0) drafts[size].splice(index,1);
+    } else if (button.dataset.role) role = button.dataset.role;
+    else if (button.dataset.overlay) dialog = button.dataset.overlay;
+    else if (button.dataset.hero) dialog = button.dataset.hero;
+    else if (button.hasAttribute('data-add')) {
+      if (drafts[size].length < size && heroes[dialog]) drafts[size].push(dialog);
+      dialog = '';
+    } else if (button.hasAttribute('data-close')) dialog = '';
+    if (location.hash === '#g' && !dialog) {
+      location.hash = '#a';
+      return;
+    }
+    render();
+    const next = app.querySelector('.candidates');
+    if (next) next.scrollTop = y;
+  });
+  addEventListener('hashchange', () => { dialog = ''; render(); });
+  render();
+</script></body>
+</html>
