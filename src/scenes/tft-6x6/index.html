@@ -15,12 +15,11 @@
 .field{position:absolute;inset:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .sfxlog{position:absolute;right:6px;top:84px;z-index:5;padding:8px 10px;border-radius:8px;background:#000d;font:14px/1.5 ui-monospace,monospace;color:#ffe9b0;white-space:nowrap;cursor:pointer}.sfxlog b{color:#9bd96b}
-.traits:not([hidden]){display:flex}.traits{flex-wrap:wrap;align-items:center;gap:3px 12px;padding:5px 10px;background:#122a1c;border-top:1px solid #2b4634;border-bottom:1px solid #2b4634;z-index:2}.traits[hidden]{display:none}.traits>b{font:800 11px system-ui;color:#9fb3a3;text-transform:uppercase;letter-spacing:.05em}.chip{min-height:44px;padding:4px 2px;border:0;background:none;color:#a9bdaf;font:600 14px system-ui;text-align:left;cursor:pointer}.chip b{color:#d8e8d0}.chip.on,.chip.on b{color:#ffd56b}.info{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92%,420px);z-index:5;padding:12px 14px;border-radius:14px;background:#0b1710f2;border:1px solid #9bd96b;font-size:16px;line-height:1.4}.info{box-sizing:border-box;max-height:calc(100% - 16px);overflow:auto}.info h3{margin:0 0 6px;font-size:19px}.info p{margin:4px 0}.info p.on{color:#ffe36b}.info .bonus{color:#9bd96b;font-weight:700}.info .close{margin-top:8px;font-size:11px;color:#8fa596;text-align:center}
 /* After a battle: the result panel and, under it, the buttons across the whole screen. */
 .after{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px;padding:0 12px calc(max(12px,0px) + 60px)}.after[hidden],.bottom[hidden]{display:none}
 .after .actions{display:flex;width:100%;max-width:520px;flex-direction:column;gap:12px;animation:result-in .45s .35s cubic-bezier(.2,1.3,.4,1) both}
 .after .actions button{width:100%;height:62px;font-size:20px}.after #start{order:-1}.after #energy{display:none}.garden-link-label{display:none}.after .garden-link{display:flex;justify-content:center;align-items:center;width:100%;gap:8px;color:#fff0cf;font:800 18px system-ui}.after .garden-link-label{display:inline}
-.result{width:min(340px,100%);box-sizing:border-box;padding:18px 22px;border-radius:16px;background:#0b1710ee;border:1px solid #9bd96b;text-align:center}
+.result{width:min(340px,100%);box-sizing:border-box;padding:18px 22px;text-align:center}
 .result strong{display:block;font-size:28px}
 /* End of a round: the field dims slowly, then the result panel rises in and its title pops. */
 .field::after{content:"";position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 1.2s ease}
@@ -45,7 +44,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 /* Drawn group badges: default size next to text, larger on the hero buttons and in the cards. */
 .ti{width:1.6em;height:1.6em;vertical-align:-.45em;flex:none;object-fit:contain}.slot .tags .ti{width:26px;height:26px}
 .hero-card .tags .ti{width:36px;height:36px;vertical-align:-12px;margin-right:4px}.pick-traits .ti{width:32px;height:32px;vertical-align:-10px;margin-right:2px}
-.info .ti{width:30px;height:30px;vertical-align:-9px}.info h3 .ti{width:40px;height:40px;vertical-align:-12px}.slot .tags i{font-style:normal}.slot img{height:64px;max-width:100%;object-fit:contain}.slot .copy{font:700 12px system-ui;color:#ffb35a;line-height:1.1}.slot .thumb{display:block;width:34px;height:34px;background-repeat:no-repeat;background-position:0 0}.slot:disabled{opacity:.6}
+.slot .tags i{font-style:normal}.slot img{height:64px;max-width:100%;object-fit:contain}.slot .copy{font:700 12px system-ui;color:#ffb35a;line-height:1.1}.slot .thumb{display:block;width:34px;height:34px;background-repeat:no-repeat;background-position:0 0}.slot:disabled{opacity:.6}
 .back{position:absolute;top:52px;left:10px;z-index:3;color:#d5e9ca;font-size:13px;text-decoration:none;background:#0b1710b3;padding:3px 8px;border-radius:8px}
 .pk-tools{position:relative}
 .pk-tools summary{cursor:pointer;list-style:none}.pk-tools summary::-webkit-details-marker{display:none}
@@ -70,9 +69,6 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .pk-foot{position:sticky;bottom:calc(-1 * max(16px,0px));display:flex;flex-direction:column;gap:8px;margin:12px -16px calc(-1 * max(16px,0px));padding:10px 16px max(12px,0px);background:linear-gradient(#0b171000,#0b1710 25%)}.pk-foot p{margin:0;text-align:center;color:#ffb35a}
 .pk-back{width:100%;height:48px;border-radius:12px;border:1px solid #5a7a62;background:#1d3a26;color:#edf7ec;font:800 17px system-ui}
 .pk-card .pick-traits{display:block;margin-top:10px}.pk-card .pick-traits>div{margin:8px 0}
-.chip .short{display:none}
-/* A phone: the synergy strip turns into a compact grid, details on tap, so the board keeps its height. */
-@media (max-width:600px){.traits:not([hidden]){display:grid}.traits{grid-template-columns:repeat(3,1fr);gap:0 6px;padding:2px 8px}.traits>b{display:none}.chip{min-height:44px;font-size:13px;line-height:1.15}.chip .ti{width:24px;height:24px}.chip .long{display:none}.chip .short{display:inline}}
 
 .home{display:none}
 @media (orientation:landscape) and (max-height:760px){.home{display:block;margin:0 0 8px;padding:3px 8px;border:1px solid #8a6a2a;border-radius:9px;background:#2b2013;color:#ffd56b;font:700 12px system-ui;text-decoration:none;text-align:center}}
@@ -88,15 +84,14 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 }
 </style>
 <script>/* The height the browser really shows: Safari's tab bar and toolbars change it when the phone turns. */(function(){function f(){var v=window.visualViewport;document.documentElement.style.setProperty("--visible-h",Math.round(v?v.height:innerHeight)+"px")}f();addEventListener("resize",f);addEventListener("orientationchange",function(){setTimeout(f,300)});if(window.visualViewport)visualViewport.addEventListener("resize",f)})()</script>
-<link rel="stylesheet" href="/assets/shared/game-interface.css?v=20261209-arena-edges">
+<link rel="stylesheet" href="/assets/shared/game-interface.css?v=20261209-wood-panels">
 <link rel="stylesheet" href="/assets/shared/styles/game-object-card.css?v=20261208-mana">
 <style>
-  .info .gb-footer {margin:8px -12px -14px}
   .actions .gb-back {pointer-events:auto}
   .actions:has(.gb-back) {grid-template-columns:minmax(88px,auto) 1fr 1fr}
   .after .actions .gb-back {width:100%}
 </style>
-<link rel="stylesheet" href="/assets/shared/styles/tft-picker.css?v=20261209-arena-card-input">
+<link rel="stylesheet" href="/assets/shared/styles/tft-picker.css?v=20261209-placement-only">
 </head>
 <body><main class="app">
 <header class="top">
@@ -113,8 +108,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
   <div class="placement-instruction">Выберите клетку</div>
   <button type="button" class="garden-key" id="placementClose" aria-label="Снять выделение"><img src="/assets/garden/garden-object-card-close.webp" alt=""></button>
 </aside>
-<div class="info gb-window" id="info" hidden></div>
-<div class="after" id="after" hidden><div class="result gb-window" id="result"><strong id="resultText"></strong><span id="resultDetail"></span></div></div>
+<div class="after" id="after" hidden><div class="result" id="result"><strong id="resultText"></strong><span id="resultDetail"></span></div></div>
 </section>
 <footer class="bottom">
 <div class="actions"><span id="energy"></span><a class="gb-back" href="/main" target="_top">← Назад</a><button class="ghost" id="team">Изменить отряд</button><button id="start">Начать бой</button></div>
@@ -151,7 +145,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 })();
 </script>
 <script src="/assets/shared/runtime/battle-sfx.js"></script>
-<script src="/assets/shared/runtime/tft-hero-data.js?v=20261209-placement-tap-card"></script>
+<script src="/assets/shared/runtime/tft-hero-data.js?v=20261209-fortress-description"></script>
 <script src="/assets/shared/runtime/game-object-card.js?v=20261208-mana"></script>
 <script>
 (() => {
@@ -164,5 +158,5 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
   updateBackdrop();
 })();
 </script>
-<script src="/assets/shared/runtime/tft-battle.js?v=20261209-arena-card-input"></script>
+<script src="/assets/shared/runtime/tft-battle.js?v=20261209-placement-only"></script>
 </body></html>

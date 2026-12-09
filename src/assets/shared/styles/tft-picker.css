@@ -287,7 +287,6 @@
   text-shadow: 0 1px 2px #1a2305;
   font-family: var(--arena-serif);
 }
-.field > .info,
 .field .after .result {
   color: var(--arena-ink);
   background: none;
@@ -295,7 +294,5 @@
   border-image: var(--arena-frame);
   box-shadow: none;
 }
-.field :is(.info h3, .result strong) { font-family: var(--arena-serif); }
-.field :is(.info p.on, .info .bonus) { color: #40500c; }
-.field :is(.info .close, .result span) { color: #603d1d; }
-.field .info .gb-back { color: var(--arena-cream); background: var(--arena-wood); border-color: var(--arena-edge); font-family: var(--arena-serif); }
+.field .result strong { font-family: var(--arena-serif); }
+.field .result span { color: #603d1d; }

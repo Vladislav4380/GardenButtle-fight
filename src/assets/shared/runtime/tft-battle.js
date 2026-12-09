@@ -1162,21 +1162,14 @@ function drawHealth(g, f) {
     h = Math.max(4, view.cell * 0.07),
     y = p.y - fighterHeight(p.s) * ((characterProfiles[f.character]?.scale || 1) * 1.02 + (f.lift || 0) * JUMP_HEIGHT) - h,
     badge = BADGE_CANVAS[HERO_TAGS[f.character]?.[0]];
-  if (badge) {
-    let size = Math.max(26, view.cell * 0.46 * p.s);
-    let badgeX = p.x - size / 2;
-    let badgeY = y + h - size * 0.8;
-    if (battleStarted) {
-      size = Math.max(18, view.cell * 0.34 * p.s);
-      badgeX = Math.max(0, p.x - w / 2 - size - 2);
-      badgeY = y + h - size / 2;
-    }
+  if (!battleStarted && badge) {
+    const size = Math.max(26, view.cell * 0.46 * p.s);
     g.save();
     g.shadowColor = "rgba(255,225,130,0.85)";
     g.shadowBlur = size * 0.18;
-    g.drawImage(badge, badgeX, badgeY, size, size);
+    g.drawImage(badge, p.x - size / 2, y + h - size * 0.8, size, size);
     g.restore();
-    if (!battleStarted) return;
+    return;
   }
   g.fillStyle = "#000b";
   g.fillRect(p.x - w / 2 - 1, y - 1, w + 2, h + 2);
@@ -1819,7 +1812,6 @@ function initPage() {
           spot = freeHexNear(f.team, c.x, c.y, f);
         placeOnHex(f, spot.col, spot.row);
       }
-      renderSlots();
     }
     // Room above the board for the far row, whose bodies stand up over its edge.
     const insets = boardInsets(r.width, r.height);
@@ -1863,73 +1855,6 @@ function initPage() {
     $("#placementSkill").textContent = TFT_ABILITIES[hero.character];
     $("#placementMatchups").innerHTML = roleCounterNote(hero.character) + heroMatchupNotes(hero.character, true);
     positionPlacementNote();
-  }
-  // The player's synergies: active ones lit, each with its count of different heroes.
-  function renderTraits() {
-    const box = $("#traits");
-    if (!box) return;
-    const t = teamTraits(F.filter((f) => f.team === 0).map((f) => f.character));
-    const mine = new Set(F.filter((f) => f.team === 0).map((f) => f.character));
-    box.innerHTML =
-      "<b>Синергии отряда</b>" +
-      Object.entries(TRAITS)
-        // Only the count ("Стражи 1/2"); a tap opens what the synergy gives.
-        .map(
-          ([id, tr]) =>
-            `<button class="chip ${t[id].tier ? "on" : ""}" data-trait="${id}">${tr.icon} <b>${tr.name} ${t[id].count}/${tr.tiers[tr.tiers.length - 1]}</b>${t[id].tier ? " ✓" : ""}</button>`,
-        )
-        .join("");
-    box.querySelectorAll(".chip").forEach((b) => (b.onclick = () => showTrait(b.dataset.trait, mine)));
-  }
-  function showCard(html) {
-    const card = $("#info");
-    card.innerHTML = html + '<footer class="gb-footer gb-sticky-footer"><button class="gb-back" type="button">← Назад</button></footer>';
-    card.hidden = false;
-    const back = card.querySelector(".gb-back");
-    back.onclick = () => { card.hidden = true; };
-    back.focus({ preventScroll: true });
-  }
-  function traitLine(id, count) {
-    const tr = TRAITS[id],
-      tiers = tr.tiers.join(" или ");
-    return `${tr.icon} <b>${tr.name}</b> ${count}/${tr.tiers[tr.tiers.length - 1]} — нужно ${tiers} разных: ${tr.text}`;
-  }
-  function showTrait(id, mine) {
-    const members = CHARACTERS.filter((c) => HERO_TAGS[c]?.includes(id)),
-      count = members.filter((c) => mine.has(c)).length;
-    showCard(
-      `<h3>${TRAITS[id].icon} ${TRAITS[id].name}</h3><p>${traitLine(id, count)}</p><p>Герои группы: ${members
-        .map((c) => (mine.has(c) ? `<b>${TFT_NAMES[c]} ✓</b>` : TFT_NAMES[c]))
-        .join(", ")}</p>`,
-    );
-  }
-  function showHero(f) {
-    const st = TFT_SPECS[f.character],
-      mine = new Set(F.filter((q) => q.team === f.team).map((q) => q.character)),
-      t = teamTraits([...mine]),
-      has = (id) => HERO_TAGS[f.character]?.includes(id),
-      // What the active synergies add to this hero, shown next to the base value (applied when the battle starts).
-      plus = (on, text) => (on ? ` <span class="bonus">${text}</span>` : ""),
-      hp = Math.round(st.max * (t.root.tier && has("root") ? 1.15 : 1));
-    showCard(
-      `<h3>${f.team ? "Соперник: " : ""}${TFT_NAMES[f.character]}</h3>` +
-        `<p>❤️ здоровье ${hp}${plus(t.root.tier && has("root"), "(+15% Корнеплоды)")} · ⚔️ урон ${st.ad} · 🕑 ударов в секунду ${
-          Math.round(st.attackSpeed * (has("fighter") ? FIGHTER_SPEED[t.fighter.tier] : 1) * 100) / 100
-        }${plus(t.fighter.tier && has("fighter"), `(+${Math.round((FIGHTER_SPEED[t.fighter.tier] - 1) * 100)}% Бойцы)`)}</p>` +
-        `<p>🛡 броня ${st.armor + 12 * t.guard.tier}${plus(t.guard.tier, `(+${12 * t.guard.tier} Стражи)`)} · 🎯 дальность ${st.range} кл.${plus(
-          t.shooter.tier && has("shooter"),
-          `· урон +${Math.round((SHOOTER_DAMAGE[t.shooter.tier] - 1) * 100)}% (Стрелки)`,
-        )}${t.fruit.tier && has("fruit") ? ` · 🩹 лечение ${t.fruit.tier >= 2 ? 30 : 15}% урона <span class="bonus">(Плоды)</span>` : ""}</p>` +
-        `<p><b>Умение</b> (когда полна синяя полоска маны): ${TFT_ABILITIES[f.character]}</p>` +
-        roleCounterNote(f.character) +
-        heroMatchupNotes(f.character) +
-        `<p><b>Синергии</b>${f.team ? " его отряда" : ""}:</p>` +
-        (HERO_TAGS[f.character] || []).map((id) => `<p class="${t[id].tier ? "on" : ""}">${traitLine(id, t[id].count)}</p>`).join(""),
-    );
-  }
-  // The squad is shown on the board itself; the "Изменить отряд" button opens the picker.
-  function renderSlots() {
-    renderTraits();
   }
   // ---------- Squad picker: a screen before the board to choose the six heroes and read about each in large type ----------
   let draft = fitToBarn(lineup);
@@ -1975,7 +1900,7 @@ function initPage() {
     drag = null;
     press = null;
     selectPlacementHero(null);
-    $("#info").hidden = true;
+    if (heroCard.open) heroCard.close();
     placementDeadline = 0;
     startBattle();
     $(".bottom").hidden = true;
@@ -2124,6 +2049,13 @@ function initPage() {
       heroCard.close();
     }
   });
+  function openHeroCard(hero, status, details = "") {
+    const picture = `<img class="face" src="${portraitUrl(hero)}" alt="">`;
+    fillObjectCard(heroCard, TFT_NAMES[hero], picture, status, fighterCardDetails(hero) + details);
+    heroCard.showModal();
+    heroCard.querySelector(".object-card-scroll").scrollTop = 0;
+    $("#pickerHeroTitle").focus({ preventScroll: true });
+  }
   function renderPicker() {
     const box = $("#picker");
     if (!box || box.hidden) return;
@@ -2235,7 +2167,7 @@ function initPage() {
       .join("");
     // The rules and every group in full, behind the "?".
     const help = pickHelp
-      ? `<div class="pk-sheet" data-close><div class="pk-card gb-window"><h3>Как собрать отряд</h3>
+      ? `<div class="pk-sheet" data-close><div class="pk-card"><h3>Как собрать отряд</h3>
         <p>Стычка — один бой до победы над всеми бойцами соперника. Целевая длительность — около 30 секунд. В затяжном бою урон растёт. За победу начисляется 400 золота, за поражение или ничью — 100. В огороде оплачиваются первые 10 стычек за день. Реванш с ботом тренировочный, состав можно поменять на ${MATCH_SWAPS} бойцов.</p>
         <p>Турнир проходит до ${MATCH_WINS} побед, максимум ${MATCH_ROUNDS} раунда. Для входа нужно не меньше ${TOURNAMENT_MIN_FIGHTERS} бойцов в Сборном пункте. Выберите шестерых на первый раунд. Павший боец выбывает до конца матча. Между раундами свободные места можно заполнить в Сборном пункте и дополнительно заменить до ${MATCH_SWAPS} выживших.</p>
         <p>У каждого героя есть <b>роль</b> (страж, боец, стрелок) и <b>вид</b> (плод, корнеплод, зерно, зелень). Когда в отряде
@@ -2277,8 +2209,6 @@ function initPage() {
         const available = availableCopies(c) - chosen.filter((hero) => hero === c).length;
         let status = "";
         if (Number.isFinite(available)) status = `Доступно: ${Math.max(0, available)}`;
-        const picture = `<img class="face" src="${portraitUrl(c)}" alt="">`;
-        fillObjectCard(heroCard, TFT_NAMES[c], picture, status, fighterCardDetails(c));
         heroCardActions.hidden = false;
         heroCardAction.disabled = full || available <= 0;
         heroCardAction.textContent = "Добавить в отряд";
@@ -2288,9 +2218,7 @@ function initPage() {
           renderPicker();
           box.querySelector(`button[data-info="${c}"]`)?.focus({ preventScroll: true });
         };
-        heroCard.showModal();
-        heroCard.querySelector(".object-card-scroll").scrollTop = 0;
-        $("#pickerHeroTitle").focus({ preventScroll: true });
+        openHeroCard(c, status);
       };
     }
     on("[data-mode]", (b) => (mode = b.dataset.mode));
@@ -2323,7 +2251,6 @@ function initPage() {
       }
       hideResult();
       box.hidden = true;
-      renderSlots();
     };
   }
   // A pull past either end of the squad list does nothing: no iPhone rubber band, and nothing reaches Telegram (whose
@@ -2478,9 +2405,10 @@ function initPage() {
       placeOnHex(hero, from.col, from.row);
       return false;
     }
+    const { col, row } = spot;
     const other = placementSwap(hero, spot);
     if (other) placeOnHex(other, from.col, from.row);
-    placeOnHex(hero, spot.col, spot.row);
+    placeOnHex(hero, col, row);
     return true;
   }
   $("#placementClose").onclick = () => selectPlacementHero(null);
@@ -2520,7 +2448,7 @@ function initPage() {
         beginPinch();
       }
     }
-    if (cameraGesture || !e.isPrimary || e.button !== 0) return;
+    if (!placementDeadline || cameraGesture || !e.isPrimary || e.button !== 0) return;
     const local = arenaViewPoint(camera, m);
     // Start with the nearest body so the player can grab a fighter in a dense formation.
     const hit = F.filter((f) => f.hp > 0)
@@ -2532,7 +2460,7 @@ function initPage() {
       });
     if (!hit && !placementHero) return;
     press = { f: hit, x: m.x, y: m.y, moved: false };
-    if (!placementDeadline || hit?.team !== 0) return;
+    if (hit?.team !== 0) return;
     const p = project(hit.x, hit.y);
     drag = { f: hit, dx: p.x - local.x, dy: p.y - local.y, from: { col: hit.col, row: hit.row } };
     if (e.pointerType !== "touch") canvas.setPointerCapture(e.pointerId);
@@ -2552,7 +2480,6 @@ function initPage() {
     if (moved && !press.moved) {
       press.moved = true;
       selectPlacementHero(null);
-      if (drag) $("#info").hidden = true;
     }
     if (!drag || !press.moved) return;
     drag.ground = dragGroundPoint(m);
@@ -2562,7 +2489,7 @@ function initPage() {
     }
   });
   canvas.addEventListener("pointerup", (e) => {
-    if (releaseArenaTouch(e) || !e.isPrimary || !press) return;
+    if (releaseArenaTouch(e) || !placementDeadline || !e.isPrimary || !press) return;
     const m = point(e);
     const moved = placementPointerMoved(press, m);
     const tap = press.f;
@@ -2578,22 +2505,20 @@ function initPage() {
     }
     drag = null;
     if (moved) return;
-    if (placementDeadline && placementHero) {
-      if (tap === placementHero) {
-        selectPlacementHero(null);
-        return;
-      }
-      let spot = tappedHex(m);
-      if (tap?.team === 0) spot = tap;
-      if (spot?.row >= ROWS_PER_SIDE && movePlacementHero(placementHero, spot, placementHero)) {
-        selectPlacementHero(null);
-        return;
-      }
-    }
-    if (placementDeadline && tap?.team === 0) selectPlacementHero(tap);
+    if (tap === placementHero) selectPlacementHero(null);
+    else if (tap?.team === 0) selectPlacementHero(tap);
     else if (tap) {
       selectPlacementHero(null);
-      showHero(tap);
+      heroCardActions.hidden = true;
+      const traits = teamTraits(F.filter((f) => f.team === tap.team).map((f) => f.character));
+      const details = HERO_TAGS[tap.character].map((id) => `<p>${groupNote(id, traits)}</p>`).join("");
+      openHeroCard(tap.character, "Соперник", details);
+    } else if (placementHero) {
+      const spot = tappedHex(m);
+      if (!spot || spot.row < ROWS_PER_SIDE) return;
+      const other = placementSwap(placementHero, spot);
+      if (other) selectPlacementHero(other);
+      else if (movePlacementHero(placementHero, spot, placementHero)) selectPlacementHero(null);
     }
   });
   function cancelDrag(e) {
@@ -2622,19 +2547,15 @@ function initPage() {
   addEventListener("orientationchange", () => setTimeout(resize, 250));
   resize();
   newBattle(false);
-  renderSlots();
   // Now the panels around the field are filled in: count the phone board rows again for the real field height.
   const box1 = canvas.getBoundingClientRect(),
     b1 = boardFor(box1.width, box1.height);
   if (b1.rows !== ROWS_PER_SIDE || b1.cols !== COLS) {
     useBoard(b1);
     newBattle(false);
-    renderSlots();
     resize();
   }
-  // Slot pictures come from the sheets, which are known once the manifests are loaded.
   loadSprites().then(() => {
-    renderSlots();
     renderPicker();
   });
   const sfxDebug = /[?&]sfx=debug\b/.test(location.search);
