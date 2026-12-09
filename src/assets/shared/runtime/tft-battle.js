@@ -478,8 +478,8 @@ function sprintOf(f, t) {
   return null;
 }
 // ---------- Movement: one hex at a time ----------
-// Breadth-first search over free hexes to the nearest hex from which the target is in range; returns the first step.
-function routeTo(f, t) {
+// Breadth-first search over free hexes to the nearest hex from which the target is in range.
+function attackPath(f, t, isOccupied) {
   const start = { col: f.col, row: f.row },
     key = (h) => h.col + ":" + h.row,
     seen = new Map([[key(start), null]]),
@@ -487,17 +487,20 @@ function routeTo(f, t) {
   while (queue.length) {
     const h = queue.shift();
     if (h !== start && hexDist(h, t) <= f.stats.range) {
-      let cur = h;
-      while (seen.get(key(cur)) !== start && seen.get(key(cur))) cur = seen.get(key(cur));
-      return cur;
+      const path = [];
+      for (let cur = h; cur !== start; cur = seen.get(key(cur))) path.push(cur);
+      return path.reverse();
     }
     for (const n of neighbors(h.col, h.row)) {
-      if (seen.has(key(n)) || occupied(n.col, n.row, f)) continue;
+      if (seen.has(key(n)) || isOccupied(n)) continue;
       seen.set(key(n), h);
       queue.push(n);
     }
   }
   return null;
+}
+function routeTo(f, t) {
+  return attackPath(f, t, (cell) => occupied(cell.col, cell.row, f))?.[0] ?? null;
 }
 function nextStep(f, t) {
   const way = routeTo(f, t);
@@ -665,16 +668,6 @@ function attack(f, t, mult = 1, big = false) {
 const CASTER_EFFECT_RADIUS = { tomato: 2, potato: 0, walnut: 1, peach: 1, grape: 2, beet: 1, parsley: 1, cabbage: 1 };
 const TARGET_SPLASH_RADIUS = { pepper: 1, banana: 1 };
 const VOLLEY_EXTRA_TARGETS = 2;
-const CASTER_EFFECT_HINT = {
-  tomato: "По союзникам",
-  walnut: "По союзникам",
-  peach: "По союзникам",
-  grape: "Себе и раненому союзнику",
-  beet: "По врагам",
-  parsley: "По врагам",
-  cabbage: "Щит себе, оглушение врагам",
-};
-
 function volleyTargets(target) {
   return alive(target.team)
     .filter((q) => q !== target)
@@ -947,6 +940,30 @@ let onBattleEnd = null;
 
 // ---------- Rendering ----------
 const view = { W: 0, H: 0, cx: 0, y0: 0, y1: 0, cell: 1 };
+const MAX_ARENA_ZOOM = 2.5;
+
+function arenaScreenPoint(camera, point) {
+  return { x: point.x * camera.scale + camera.x, y: point.y * camera.scale + camera.y };
+}
+
+function arenaViewPoint(camera, point) {
+  return { x: (point.x - camera.x) / camera.scale, y: (point.y - camera.y) / camera.scale };
+}
+
+function positionArenaCamera(camera, scale, anchor, screen, width, height) {
+  camera.scale = Math.max(1, Math.min(MAX_ARENA_ZOOM, scale));
+  camera.x = Math.max(width * (1 - camera.scale), Math.min(0, screen.x - anchor.x * camera.scale));
+  camera.y = Math.max(height * (1 - camera.scale), Math.min(0, screen.y - anchor.y * camera.scale));
+}
+
+function touchSpread(touches) {
+  const [a, b] = touches.values();
+  return {
+    center: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+    distance: Math.max(8, Math.hypot(a.x - b.x, a.y - b.y)),
+  };
+}
+
 // Perspective: the far edge of the board is narrower and its rows are shorter.
 // On a phone the far edge narrows less, so the far rows also reach the sides of the screen.
 const NEAR = 1;
@@ -1182,64 +1199,73 @@ function hexPath(g, col, row, inset = 0.94) {
   }
   g.closePath();
 }
+function placementSwap(hero, cell) {
+  return alive(hero.team).find((ally) => ally !== hero && hexDist(ally, cell) === 0);
+}
+
 function placementCoverage(hero, origin) {
-  const { character, stats, team } = hero;
-  const coverage = { origin, attackOrigin: origin, range: stats.range, ability: TFT_ABILITIES[character]?.split(":")[0], hint: "" };
+  const { character, team } = hero;
+  const from = { col: hero.col, row: hero.row };
+  const swap = placementSwap(hero, origin);
+  const allies = alive(team).filter((ally) => ally !== hero).map((ally) => {
+    if (ally === swap) return { ...ally, ...from };
+    return ally;
+  });
+  const foes = alive(1 - team);
+  const proposed = { ...hero, ...origin, ...hexCenter(origin.col, origin.row) };
+  const isOccupied = (cell) => allies.some((ally) => hexDist(ally, cell) === 0) || foes.some((foe) => hexDist(foe, cell) === 0);
+  const coverage = { origin, from, swap, ...previewOpening(proposed, foes, isOccupied) };
+  const { target, landing } = coverage;
+
+  let attackFrom = proposed;
+  if (landing) attackFrom = { ...proposed, ...landing };
+  coverage.attackable = foes.filter((foe) => inRange(attackFrom, foe));
+
   const radius = CASTER_EFFECT_RADIUS[character];
-  if (character === "carrot") {
-    const swap = alive(team).find((f) => f !== hero && hexDist(origin, f) === 0);
-    const { quarry, spot } = findHunt(origin, alive(1 - team), (cell) => {
-      return hexDist(cell, origin) === 0 || (swap && hexDist(cell, hero) === 0) ||
-        F.some((f) => f !== hero && f !== swap && f.hp > 0 && hexDist(cell, f) === 0);
-    });
-    coverage.offense = true;
-    if (spot) {
-      coverage.attackOrigin = spot;
-      coverage.target = quarry;
-      coverage.landing = spot;
+  if (character === "tomato" || character === "walnut" || character === "grape" || character === "peach") {
+    const recipients = allies.filter((ally) => hexDist(origin, ally) <= radius);
+    if (character === "peach") {
+      coverage.heal = recipients;
     } else {
-      coverage.hint = "Прыжок недоступен · рывок в тыл";
+      coverage.shield = recipients;
     }
-  } else if (radius) {
-    coverage.hint = CASTER_EFFECT_HINT[character];
-    if (character === "beet" || character === "parsley" || character === "cabbage") {
-      coverage.offense = true;
-      coverage.offenseCovers = (cell) => {
-        const distance = hexDist(origin, cell);
-        return distance > 0 && distance <= radius;
-      };
-      if (character === "cabbage") coverage.supportCovers = (cell) => hexDist(origin, cell) === 0;
-    } else {
-      coverage.supportCovers = (cell) => hexDist(origin, cell) <= radius;
-      coverage.teamSupport = true;
-    }
-  } else if (character === "potato" || character === "pineapple") {
-    coverage.supportCovers = (cell) => hexDist(origin, cell) === 0;
-    coverage.hint = "На себя";
-  } else {
-    coverage.offense = true;
-    const target = closestFoe({ ...hexCenter(origin.col, origin.row), ...origin, team });
-    if (target && hexDist(origin, target) <= stats.range) {
-      coverage.target = target;
-      coverage.hint = "По ближайшей цели";
-      if (character === "onion") {
-        const targets = [target, ...volleyTargets(target)];
-        coverage.offenseCovers = (cell) => targets.some((foe) => hexDist(foe, cell) === 0);
-      } else if (TARGET_SPLASH_RADIUS[character]) {
-        coverage.offenseCovers = (cell) => hexDist(target, cell) <= TARGET_SPLASH_RADIUS[character];
-      }
-    } else {
-      coverage.hint = "Нет цели в радиусе";
+  }
+  if (character === "beet" || character === "parsley" || character === "cabbage") {
+    coverage.affectedFoes = foes.filter((foe) => hexDist(origin, foe) <= radius);
+  }
+  if (inRange(proposed, target)) {
+    if (character === "onion") {
+      coverage.affectedFoes = [target, ...volleyTargets(target)];
+    } else if (TARGET_SPLASH_RADIUS[character]) {
+      coverage.splash = { target, radius: TARGET_SPLASH_RADIUS[character] };
+      coverage.affectedFoes = foes.filter((foe) => hexDist(target, foe) <= coverage.splash.radius);
     }
   }
   return coverage;
 }
 
+function previewOpening(hero, foes, isOccupied) {
+  if (hero.character === "carrot") {
+    const { quarry, spot } = findHunt(hero, foes, isOccupied);
+    if (spot) return { target: quarry, landing: spot };
+    if (quarry) {
+      if (inRange(hero, quarry)) return { target: quarry };
+      const path = attackPath(hero, quarry, isOccupied);
+      if (path) return { target: quarry, path };
+    }
+  }
+  const target = closestFoe(hero);
+  if (target && !inRange(hero, target)) return { target, path: attackPath(hero, target, isOccupied) };
+  return { target };
+}
+
 const COVERAGE_COLORS = {
-  attack: { fill: "#ffca5266", edge: "#ffdc83" },
-  support: { fill: "#5bd77299", edge: "#b1ff9e" },
+  attack: { fill: "#e6444d45", edge: "#ff8187" },
   offense: { fill: "#ed525b99", edge: "#ffaab1" },
-  jump: { fill: "#55c7ff88", edge: "#a4e4ff" },
+  shield: { fill: "#48baffbb", edge: "#b5eaff" },
+  heal: { fill: "#5cdb70bb", edge: "#c0ffa9" },
+  jump: { fill: "#a477f588", edge: "#e3caff" },
+  swap: { fill: "#ffca5266", edge: "#ffdf7b" },
 };
 
 function drawCoverageHex(g, cell, inset, colors, lineWidth) {
@@ -1251,19 +1277,22 @@ function drawCoverageHex(g, cell, inset, colors, lineWidth) {
   g.stroke();
 }
 
-function drawJumpPreview(g, origin, landing) {
-  const start = hexCenter(origin.col, origin.row), end = hexCenter(landing.col, landing.row);
-  const from = project(start.x, start.y), to = project(end.x, end.y);
-  const angle = Math.atan2(to.y - from.y, to.x - from.x), tip = Math.max(7, view.cell * 0.23);
+function drawPlacementArrow(g, cells, color) {
+  const points = cells.map((cell) => {
+    const { x, y } = hexCenter(cell.col, cell.row);
+    return project(x, y);
+  });
+  const start = points[0], from = points.at(-2), to = points.at(-1);
+  const angle = Math.atan2(to.y - from.y, to.x - from.x), tip = Math.max(7, view.cell * 0.21);
   g.save();
-  g.strokeStyle = COVERAGE_COLORS.jump.edge;
+  g.strokeStyle = color;
   g.lineWidth = Math.max(2, view.cell * 0.055);
-  g.shadowColor = "#1b4564";
+  g.shadowColor = "#28180f";
   g.shadowBlur = 5;
   g.setLineDash([tip * 0.72, tip * 0.45]);
   g.beginPath();
-  g.moveTo(from.x, from.y);
-  g.lineTo(to.x, to.y);
+  g.moveTo(start.x, start.y);
+  for (let i = 1; i < points.length; i++) g.lineTo(points[i].x, points[i].y);
   g.stroke();
   g.setLineDash([]);
   g.beginPath();
@@ -1275,8 +1304,26 @@ function drawJumpPreview(g, origin, landing) {
   g.restore();
 }
 
+function drawPlacementTarget(g, target) {
+  const { x, y, s } = project(target.x, target.y);
+  const radius = Math.max(7, view.cell * s * 0.18);
+  g.save();
+  g.strokeStyle = "#ffaf9f";
+  g.lineWidth = Math.max(2, radius * 0.18);
+  g.shadowColor = "#5c140e";
+  g.shadowBlur = 5;
+  g.beginPath();
+  g.arc(x, y, radius, 0, Math.PI * 2);
+  for (let i = 0; i < 4; i++) {
+    const angle = i * Math.PI / 2, dx = Math.cos(angle) * radius, dy = Math.sin(angle) * radius;
+    g.moveTo(x + dx * 0.68, y + dy * 0.68);
+    g.lineTo(x + dx * 1.32, y + dy * 1.32);
+  }
+  g.stroke();
+  g.restore();
+}
+
 function drawBoard(g, coverage, selected) {
-  g.clearRect(0, 0, view.W, view.H);
   const origin = coverage?.origin;
   const nearby = selected && neighbors(selected.col, selected.row).filter((hex) =>
     hex.row >= ROWS_PER_SIDE && !F.some((f) => f.col === hex.col && f.row === hex.row),
@@ -1299,20 +1346,17 @@ function drawBoard(g, coverage, selected) {
       g.stroke();
       if (coverage) {
         const cell = { col, row };
-        const distance = hexDist(coverage.attackOrigin, cell);
-        const attack = distance > 0 && distance <= coverage.range;
-        const effect = coverage.offenseCovers?.(cell) || coverage.supportCovers?.(cell);
+        const attack = coverage.attackable.some((foe) => hexDist(foe, cell) === 0);
+        const shield = coverage.shield?.some((ally) => hexDist(ally, cell) === 0);
+        const heal = coverage.heal?.some((ally) => hexDist(ally, cell) === 0);
+        const affected = coverage.affectedFoes?.some((foe) => hexDist(foe, cell) === 0);
+        const splash = coverage.splash && hexDist(coverage.splash.target, cell) <= coverage.splash.radius;
         const line = Math.max(1.3, view.cell * 0.031);
-        if (attack) drawCoverageHex(g, cell, 0.9, COVERAGE_COLORS.attack, line);
-        let effectInset = 0.88;
-        if (attack) effectInset = 0.67;
-        if (coverage.supportCovers?.(cell)) drawCoverageHex(g, cell, effectInset, COVERAGE_COLORS.support, line);
-        if (coverage.offenseCovers?.(cell)) drawCoverageHex(g, cell, effectInset, COVERAGE_COLORS.offense, line);
-        if (coverage.target?.col === col && coverage.target.row === row) {
-          let targetInset = 0.61;
-          if (effect && attack) targetInset = 0.52;
-          drawCoverageHex(g, cell, targetInset, COVERAGE_COLORS.offense, Math.max(2, line * 1.8));
-        }
+        if (splash || attack) drawCoverageHex(g, cell, 0.9, COVERAGE_COLORS.attack, line);
+        if (affected) drawCoverageHex(g, cell, 0.73, COVERAGE_COLORS.offense, line);
+        if (shield) drawCoverageHex(g, cell, 0.85, COVERAGE_COLORS.shield, line);
+        if (heal) drawCoverageHex(g, cell, 0.85, COVERAGE_COLORS.heal, line);
+        if (coverage.swap && hexDist(coverage.from, cell) === 0) drawCoverageHex(g, cell, 0.94, COVERAGE_COLORS.swap, line);
         if (coverage.landing?.col === col && coverage.landing.row === row) {
           drawCoverageHex(g, cell, 0.88, COVERAGE_COLORS.jump, Math.max(2, line * 1.8));
         }
@@ -1328,7 +1372,9 @@ function drawBoard(g, coverage, selected) {
         g.restore();
       }
     }
-  if (coverage?.landing) drawJumpPreview(g, origin, coverage.landing);
+  if (coverage?.swap) drawPlacementArrow(g, [origin, coverage.from], COVERAGE_COLORS.swap.edge);
+  if (coverage?.landing) drawPlacementArrow(g, [origin, coverage.landing], COVERAGE_COLORS.jump.edge);
+  if (coverage?.path?.length) drawPlacementArrow(g, [origin, ...coverage.path], COVERAGE_COLORS.attack.edge);
 }
 // A streak behind every shot, so a small arrow or tomato is easy to follow on a phone: a glowing line that thins
 // and fades toward its tail, in the shot's own colour.
@@ -1666,34 +1712,41 @@ function drawFloaters(g) {
   }
   g.globalAlpha = 1;
 }
-function render(g, coverage, selected) {
+function render(g, coverage, selected, camera) {
+  g.clearRect(0, 0, view.W, view.H);
+  g.save();
+  g.translate(camera.x, camera.y);
+  g.scale(camera.scale, camera.scale);
   drawBoard(g, coverage, selected);
   const live = F.filter((f) => f.hp > 0).sort((a, b) => a.y - b.y);
   drawTrails(g);
   for (const f of live) drawFighter(g, f);
+  if (coverage?.target) drawPlacementTarget(g, coverage.target);
   drawDeaths(g);
   drawShots(g);
   drawImpacts(g);
   for (const f of live) drawHealth(g, f);
   drawFloaters(g);
+  g.restore();
 }
 
 // ---------- Page ----------
 function formatTime(t) {
   return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 }
+function placementPointerMoved(press, point) {
+  return press.moved || Math.hypot(point.x - press.x, point.y - press.y) > 8;
+}
+
 function initPage() {
   const canvas = document.querySelector("#cv");
   if (!canvas) return;
   const scorePanel = document.querySelector(".top");
   const actionPanel = document.querySelector(".bottom");
   const placementNote = document.querySelector("#placementNote");
-  const coverageKey = document.querySelector("#placementCoverage");
-  const coverageAttack = document.querySelector("#coverageAttack");
-  const coverageSupport = document.querySelector("#coverageSupport");
-  const coverageOffense = document.querySelector("#coverageOffense");
-  const coverageJump = document.querySelector("#coverageJump");
-  const coverageHint = document.querySelector("#coverageHint");
+  const camera = { scale: 1, x: 0, y: 0 };
+  const sceneFrame = globalThis.frameElement;
+  const backdrop = sceneFrame?.parentElement?.closest(".arena-backdrop") ?? document.documentElement;
   let placementHero = null;
   // A tall phone screen: 6 columns and as many rows as fit the height (the board fills the screen to the edges);
   // a wide screen: the TFT board, 7 × 4 per side. Chosen again when the phone is turned, while nobody fights yet.
@@ -1724,9 +1777,32 @@ function initPage() {
     $ = (s) => document.querySelector(s),
     dpr = Math.min(2, globalThis.devicePixelRatio || 1);
   let drag = null;
+  function syncBackdropCamera() {
+    backdrop.style.setProperty("--arena-camera-transform", `translate(${camera.x}px, ${camera.y}px) scale(${camera.scale})`);
+  }
+
+  function moveCamera(scale, anchor, screen) {
+    positionArenaCamera(camera, scale, anchor, screen, view.W, view.H);
+    syncBackdropCamera();
+  }
+
   function resize() {
     const r = canvas.getBoundingClientRect();
     if (r.width < 50 || r.height < 50) return;
+    if (view.W && view.H) {
+      camera.x *= r.width / view.W;
+      camera.y *= r.height / view.H;
+    }
+    if (backdrop !== document.documentElement) {
+      const frameRect = sceneFrame.getBoundingClientRect();
+      const hostRect = backdrop.getBoundingClientRect();
+      const frameStyle = sceneFrame.ownerDocument.defaultView.getComputedStyle(sceneFrame);
+      // The backdrop covers the host's safe areas, so its transform pivots at the canvas origin.
+      const left = frameRect.left - hostRect.left + sceneFrame.clientLeft + parseFloat(frameStyle.paddingLeft) + r.left;
+      const top = frameRect.top - hostRect.top + sceneFrame.clientTop + parseFloat(frameStyle.paddingTop) + r.top;
+      backdrop.style.setProperty("--arena-camera-origin", `${left}px ${top}px`);
+    }
+    syncBackdropCamera();
     canvas.width = Math.round(r.width * dpr);
     canvas.height = Math.round(r.height * dpr);
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1754,14 +1830,16 @@ function initPage() {
   }
   function positionPlacementNote() {
     if (!placementHero) return;
-    const { x, y, s } = project(placementHero.x, placementHero.y);
-    const { top, bottom } = boardInsets(view.H);
+    const projected = project(placementHero.x, placementHero.y);
+    const { x, y } = arenaScreenPoint(camera, projected);
+    const { top, bottom } = boardInsets(view.W, view.H);
+    placementNote.style.maxHeight = `${Math.max(0, view.H - top - bottom)}px`;
     const width = placementNote.offsetWidth;
     const height = placementNote.offsetHeight;
-    const boardLeft = project(0, placementHero.y).x;
-    const boardRight = project(BOARD_W, placementHero.y).x;
+    const boardLeft = arenaScreenPoint(camera, project(0, placementHero.y)).x;
+    const boardRight = arenaScreenPoint(camera, project(BOARD_W, placementHero.y)).x;
     let left = x - width / 2;
-    let noteTop = y + view.cell * 0.48;
+    let noteTop = y + view.cell * camera.scale * 0.48;
     if (boardLeft > width + 20 && x <= view.W / 2) {
       left = boardLeft - width - 12;
       noteTop = y - height * 0.75;
@@ -1769,7 +1847,7 @@ function initPage() {
       left = boardRight + 12;
       noteTop = y - height * 0.75;
     } else if (noteTop + height > view.H - bottom) {
-      noteTop = y - fighterHeight(s) - height - 10;
+      noteTop = y - fighterHeight(projected.s) * camera.scale - height - 10;
       if (x <= view.W / 2) left = x + 24;
       else left = x - width - 24;
     }
@@ -1782,6 +1860,8 @@ function initPage() {
     if (!hero) return;
     $("#placementName").textContent = TFT_NAMES[hero.character];
     $("#placementPortrait").src = portraitUrl(hero.character);
+    $("#placementSkill").textContent = TFT_ABILITIES[hero.character];
+    $("#placementMatchups").innerHTML = roleCounterNote(hero.character) + heroMatchupNotes(hero.character, true);
     positionPlacementNote();
   }
   // The player's synergies: active ones lit, each with its count of different heroes.
@@ -2373,9 +2453,21 @@ function initPage() {
     const r = canvas.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   };
+  function dragGroundPoint(pointer) {
+    if (pointer.x < 0 || pointer.x >= view.W || pointer.y < 0 || pointer.y >= view.H) return null;
+    const local = arenaViewPoint(camera, pointer);
+    const ground = unproject(local.x + drag.dx, local.y + drag.dy);
+    if (!Number.isFinite(ground.y)) return null;
+    return {
+      x: Math.max(0, Math.min(BOARD_W, ground.x)),
+      y: Math.max(0, Math.min(BOARD_D, ground.y)),
+    };
+  }
   function tappedHex(point) {
-    const ground = unproject(point.x, point.y);
+    const local = arenaViewPoint(camera, point);
+    const ground = unproject(local.x, local.y);
     const hex = hexAt(ground.x, ground.y);
+    if (!hex) return null;
     const center = hexCenter(hex.col, hex.row);
     const dx = Math.abs(ground.x - center.x);
     if (dx > 0.5 || Math.abs(ground.y - center.y) > HEX * (1 - dx)) return null;
@@ -2386,57 +2478,102 @@ function initPage() {
       placeOnHex(hero, from.col, from.row);
       return false;
     }
-    const other = F.find((f) => f !== hero && f.team === 0 && f.col === spot.col && f.row === spot.row);
+    const other = placementSwap(hero, spot);
     if (other) placeOnHex(other, from.col, from.row);
     placeOnHex(hero, spot.col, spot.row);
     return true;
   }
   $("#placementClose").onclick = () => selectPlacementHero(null);
-  $("#placementDetails").onclick = () => {
-    if (!placementHero) return;
-    showHero(placementHero);
-    selectPlacementHero(null);
-  };
+  const touches = new Map();
+  let pinch = null;
+  let cameraGesture = false;
   let press = null;
+
+  function clearPlacementPress() {
+    if (drag) placeOnHex(drag.f, drag.from.col, drag.from.row);
+    press = null;
+    drag = null;
+  }
+
+  function beginPinch() {
+    const { center, distance } = touchSpread(touches);
+    pinch = { anchor: arenaViewPoint(camera, center), distance, scale: camera.scale };
+  }
+
+  function releaseArenaTouch(e) {
+    if (e.pointerType !== "touch" || !touches.delete(e.pointerId) || !cameraGesture) return false;
+    if (touches.size >= 2) beginPinch();
+    else pinch = null;
+    if (!touches.size) cameraGesture = false;
+    return true;
+  }
+
   canvas.addEventListener("pointerdown", (e) => {
-    if (!e.isPrimary || e.button !== 0) return;
     const m = point(e);
+    if (e.pointerType === "touch") {
+      touches.set(e.pointerId, m);
+      canvas.setPointerCapture(e.pointerId);
+      if (touches.size >= 2) {
+        cameraGesture = true;
+        clearPlacementPress();
+        selectPlacementHero(null);
+        beginPinch();
+      }
+    }
+    if (cameraGesture || !e.isPrimary || e.button !== 0) return;
+    const local = arenaViewPoint(camera, m);
     // Start with the nearest body so the player can grab a fighter in a dense formation.
     const hit = F.filter((f) => f.hp > 0)
       .sort((a, b) => b.y - a.y)
       .find((f) => {
         const p = project(f.x, f.y),
           h = fighterHeight(p.s);
-        return Math.abs(m.x - p.x) < h * 0.45 && m.y < p.y + h * 0.3 && m.y > p.y - h * 1.1;
+        return Math.abs(local.x - p.x) < h * 0.45 && local.y < p.y + h * 0.3 && local.y > p.y - h * 1.1;
       });
     if (!hit && !placementHero) return;
     press = { f: hit, x: m.x, y: m.y, moved: false };
     if (!placementDeadline || hit?.team !== 0) return;
     const p = project(hit.x, hit.y);
-    drag = { f: hit, dx: p.x - m.x, dy: p.y - m.y, from: { col: hit.col, row: hit.row } };
-    canvas.setPointerCapture(e.pointerId);
+    drag = { f: hit, dx: p.x - local.x, dy: p.y - local.y, from: { col: hit.col, row: hit.row } };
+    if (e.pointerType !== "touch") canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener("pointermove", (e) => {
+    const m = point(e);
+    if (e.pointerType === "touch" && touches.has(e.pointerId)) touches.set(e.pointerId, m);
+    if (cameraGesture) {
+      if (pinch) {
+        const { center, distance } = touchSpread(touches);
+        moveCamera(pinch.scale * distance / pinch.distance, pinch.anchor, center);
+      }
+      return;
+    }
     if (!e.isPrimary || !press) return;
-    const m = point(e),
-      moved = Math.hypot(m.x - press.x, m.y - press.y) > 8;
+    const moved = placementPointerMoved(press, m);
     if (moved && !press.moved) {
       press.moved = true;
       selectPlacementHero(null);
+      if (drag) $("#info").hidden = true;
     }
     if (!drag || !press.moved) return;
-    const q = unproject(m.x + drag.dx, m.y + drag.dy);
-    drag.f.x = Math.max(0, Math.min(BOARD_W, q.x));
-    drag.f.y = Math.max(0, Math.min(BOARD_D, q.y));
+    drag.ground = dragGroundPoint(m);
+    if (drag.ground) {
+      drag.f.x = drag.ground.x;
+      drag.f.y = drag.ground.y;
+    }
   });
   canvas.addEventListener("pointerup", (e) => {
-    if (!e.isPrimary || !press) return;
-    const { moved, f: tap } = press;
+    if (releaseArenaTouch(e) || !e.isPrimary || !press) return;
+    const m = point(e);
+    const moved = placementPointerMoved(press, m);
+    const tap = press.f;
     press = null;
     if (moved && drag) {
       const { f, from } = drag;
-      movePlacementHero(f, hexAt(f.x, f.y), from);
+      const ground = dragGroundPoint(m);
+      const spot = ground && hexAt(ground.x, ground.y);
+      movePlacementHero(f, spot, from);
       drag = null;
+      selectPlacementHero(null);
       return;
     }
     drag = null;
@@ -2446,7 +2583,7 @@ function initPage() {
         selectPlacementHero(null);
         return;
       }
-      let spot = tappedHex(point(e));
+      let spot = tappedHex(m);
       if (tap?.team === 0) spot = tap;
       if (spot?.row >= ROWS_PER_SIDE && movePlacementHero(placementHero, spot, placementHero)) {
         selectPlacementHero(null);
@@ -2459,12 +2596,24 @@ function initPage() {
       showHero(tap);
     }
   });
-  canvas.addEventListener("pointercancel", (e) => {
+  function cancelDrag(e) {
+    if (e.pointerType === "touch" && (!touches.has(e.pointerId) || releaseArenaTouch(e))) return;
     if (!e.isPrimary) return;
-    if (drag) placeOnHex(drag.f, drag.from.col, drag.from.row);
-    press = null;
-    drag = null;
-  });
+    clearPlacementPress();
+  }
+  canvas.addEventListener("pointercancel", cancelDrag);
+  canvas.addEventListener("lostpointercapture", cancelDrag);
+  canvas.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    if (press || touches.size) return;
+    const screen = point(e);
+    const anchor = arenaViewPoint(camera, screen);
+    let delta = e.deltaY;
+    if (e.deltaMode === WheelEvent.DOM_DELTA_LINE) delta *= 16;
+    if (e.deltaMode === WheelEvent.DOM_DELTA_PAGE) delta *= view.H;
+    moveCamera(camera.scale * Math.exp(-delta * 0.002), anchor, screen);
+    positionPlacementNote();
+  }, { passive: false });
   addEventListener("resize", resize);
   const panelObserver = new ResizeObserver(resize);
   panelObserver.observe(scorePanel);
@@ -2518,26 +2667,20 @@ function initPage() {
   if (+query.get("rate") > 0) rate = +query.get("rate");
   let coverage = null;
   function updateDragCoverage() {
-    let cell;
-    if (placementDeadline && drag && press?.moved) cell = hexAt(drag.f.x, drag.f.y);
-    if (!cell || cell.row < ROWS_PER_SIDE) {
-      if (coverage) coverageKey.hidden = true;
+    if (!placementDeadline || !drag?.ground || !press?.moved) {
       coverage = null;
       return;
     }
-    if (coverage?.origin.col === cell.col && coverage.origin.row === cell.row && coverage.hero === drag.f) return;
-    coverage = placementCoverage(drag.f, cell);
-    coverage.hero = drag.f;
-    coverageAttack.textContent = `Атака · ${coverage.range} кл.`;
-    coverageSupport.hidden = !coverage.supportCovers;
-    coverageSupport.textContent = "Защита себя";
-    if (coverage.teamSupport) coverageSupport.textContent = "Помощь отряду";
-    coverageOffense.hidden = !coverage.offense;
-    coverageJump.hidden = !coverage.landing;
-    coverageHint.textContent = [coverage.ability, coverage.hint].filter(Boolean).join(" · ");
-    coverageHint.hidden = !coverageHint.textContent;
-    coverageKey.hidden = false;
+    const hero = drag.f;
+    const cell = hexAt(hero.x, hero.y);
+    if (cell.row < ROWS_PER_SIDE) {
+      coverage = null;
+    } else if (!coverage || coverage.origin.col !== cell.col || coverage.origin.row !== cell.row || coverage.hero !== hero) {
+      coverage = placementCoverage(hero, cell);
+      coverage.hero = hero;
+    }
   }
+
   function frame(now) {
     // The layout may settle after the first frame (iframe, fonts): follow the canvas size.
     const box = canvas.getBoundingClientRect();
@@ -2553,7 +2696,7 @@ function initPage() {
     // Death effects play on even when the battle has just ended.
     stepDeaths(dt * rate);
     updateDragCoverage();
-    render(g, coverage, placementHero);
+    render(g, coverage, placementHero, camera);
     hud();
     nextFrame(frame);
   }

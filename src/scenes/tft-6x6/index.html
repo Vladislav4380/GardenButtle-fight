@@ -96,26 +96,21 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
   .actions:has(.gb-back) {grid-template-columns:minmax(88px,auto) 1fr 1fr}
   .after .actions .gb-back {width:100%}
 </style>
-<link rel="stylesheet" href="/assets/shared/styles/tft-picker.css?v=20261209-arena-edges">
+<link rel="stylesheet" href="/assets/shared/styles/tft-picker.css?v=20261209-arena-card-input">
 </head>
 <body><main class="app">
 <header class="top">
 <div class="team">Ваш отряд<div class="bar"><i id="hp0"></i></div></div>
 <div class="mid"><div class="clock"><div class="timer" id="timer">01:00</div><button class="sound" id="sound" aria-label="Выключить звук">🔊</button></div><small id="round"></small></div>
 <div class="team enemy">Соперник<div class="bar"><i id="hp1"></i></div></div>
-<div class="coverage-key" id="placementCoverage" hidden>
-  <span class="coverage-attack" id="coverageAttack"></span>
-  <span class="coverage-support" id="coverageSupport" hidden></span>
-  <span class="coverage-offense" id="coverageOffense" hidden>Атакующее умение</span>
-  <span class="coverage-jump" id="coverageJump" hidden>Прыжок в тыл</span>
-  <small id="coverageHint" hidden></small>
-</div>
 </header>
 <section class="field">
 <canvas id="cv" role="img" aria-label="Игровое поле: ваш отряд внизу, соперник вверху"></canvas>
 <aside class="placement-note" id="placementNote" aria-labelledby="placementName" hidden>
   <img id="placementPortrait" alt="">
-  <div><strong id="placementName"></strong><span>Выберите клетку</span><button type="button" id="placementDetails">Подробнее</button></div>
+  <div class="placement-summary"><strong id="placementName"></strong><span id="placementSkill"></span></div>
+  <div class="placement-matchups" id="placementMatchups"></div>
+  <div class="placement-instruction">Выберите клетку</div>
   <button type="button" class="garden-key" id="placementClose" aria-label="Снять выделение"><img src="/assets/garden/garden-object-card-close.webp" alt=""></button>
 </aside>
 <div class="info gb-window" id="info" hidden></div>
@@ -156,7 +151,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 })();
 </script>
 <script src="/assets/shared/runtime/battle-sfx.js"></script>
-<script src="/assets/shared/runtime/tft-hero-data.js?v=20261128"></script>
+<script src="/assets/shared/runtime/tft-hero-data.js?v=20261209-placement-tap-card"></script>
 <script src="/assets/shared/runtime/game-object-card.js?v=20261208-mana"></script>
 <script>
 (() => {
@@ -169,5 +164,5 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
   updateBackdrop();
 })();
 </script>
-<script src="/assets/shared/runtime/tft-battle.js?v=20261209-arena-edges"></script>
+<script src="/assets/shared/runtime/tft-battle.js?v=20261209-arena-card-input"></script>
 </body></html>

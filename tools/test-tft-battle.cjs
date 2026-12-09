@@ -50,25 +50,35 @@ console.log('PASS: phone board 6 × 6 per side');
 }
 {
  const run=context();
- run(setup([['t',0,'tomato',3,6],['p',1,'pepper',0,6],['a',6,'tomato',3,3],['b',7,'tomato',3,2],['c',8,'tomato',5,2]]));
+ run(setup([['t',0,'tomato',3,6],['p',1,'pepper',0,6],['w',2,'walnut',3,5],['a',6,'tomato',3,3],['b',7,'tomato',3,2],['c',8,'tomato',5,2]]));
  assert(run(`(() => {
    const preview = placementCoverage(t, {col:3,row:4});
-   return preview.range === t.stats.range &&
-     preview.teamSupport && preview.supportCovers({col:3,row:4}) &&
-     preview.supportCovers({col:3,row:2}) &&
-     !preview.supportCovers({col:3,row:1}) &&
-     t.row === 6;
- })()`),'the shield follows the proposed cell and includes the caster without moving it');
+   const swap = placementCoverage(t, w);
+   return preview.shield.length === 1 && preview.shield[0] === w &&
+     placementCoverage(t, {col:0,row:7}).shield[0] === p &&
+     swap.swap === w && swap.shield.length === 1 && hexDist(swap.shield[0], t) === 0 &&
+     t.row === 6 && w.row === 5;
+ })()`),'shield marks occupied ally cells and uses the swapped ally’s destination without moving either fighter');
+ assert(run(`(() => {
+   const origin = {col:3,row:4};
+   t.character = "peach";
+   const peach = placementCoverage(t, origin);
+   t.character = "cabbage";
+   const cabbage = placementCoverage(t, origin);
+   return peach.heal.length === 1 && peach.heal[0] === w && !peach.shield &&
+     cabbage.affectedFoes.length === 1 && cabbage.affectedFoes[0] === a;
+ })()`),'healing and control mark the allies and enemies actually in reach');
  assert(run(`(() => {
    const preview = placementCoverage(p, {col:3,row:4});
-   return preview.target === a && preview.offenseCovers(b) && !preview.offenseCovers(c) &&
-     !placementCoverage(p, {col:0,row:7}).offenseCovers;
+   return preview.target === a && preview.attackable.includes(c) && preview.splash.target === a &&
+     preview.affectedFoes.includes(b) && !preview.affectedFoes.includes(c) &&
+     !placementCoverage(p, {col:0,row:7}).splash;
  })()`),'the fireball splashes around the nearest in-range enemy and needs a target');
  run(setup([['o',0,'onion',3,6],['a',6,'tomato',3,3],['b',7,'tomato',3,2],['c',8,'tomato',5,2],['d',9,'tomato',0,0]]));
  assert(run(`(() => {
    const preview = placementCoverage(o, {col:3,row:4});
-   return preview.target === a && preview.offenseCovers(a) && preview.offenseCovers(b) &&
-     preview.offenseCovers(c) && !preview.offenseCovers(d);
+   return preview.target === a && preview.affectedFoes.length === 3 &&
+     [a,b,c].every(foe => preview.affectedFoes.includes(foe));
  })()`),'the volley marks exactly the main target and its two closest enemies');
  run(setup([['carrot',0,'carrot',3,6],['front',6,'tomato',3,3],['back',7,'pepper',3,0]]));
  assert(run(`(() => {
@@ -77,10 +87,53 @@ console.log('PASS: phone board 6 × 6 per side');
    if (!preview.landing || carrot.row !== 6) return false;
    placeOnHex(carrot, origin.col, origin.row);
    startHunt(carrot);
-   return preview.attackOrigin === preview.landing && hexDist(preview.landing, carrot) === 0 &&
+   return preview.attackable.includes(preview.target) && hexDist(preview.landing, carrot) === 0 &&
      preview.target === carrot.target && hexDist(preview.landing, preview.target) === 1;
  })()`),'the carrot previews the actual opening jump and attacks from the landing cell');
+ run(setup([['f',0,'potato',3,6],['front',1,'tomato',3,5],['enemy',6,'tomato',3,2]]));
+ assert(run(`(() => {
+   const origin = {col:3,row:6};
+   const preview = placementCoverage(f, origin);
+   return preview.target === enemy && preview.attackable.length === 0 &&
+     preview.path.length > 1 && preview.path.every(cell => hexDist(cell, front) > 0) &&
+     hexDist(preview.path[0], routeTo(f, enemy)) === 0 &&
+     hexDist(preview.path.at(-1), enemy) === f.stats.range;
+ })()`),'the melee preview follows the combat route around allies to the first attack cell');
  console.log('PASS: drag coverage follows the proposed cell and targeted abilities follow the combat rules');
+}
+{
+ const run=context();
+ assert(run(`(() => {
+   const touch = {x:40, y:60, moved:false};
+   const jitter = {x:44, y:64};
+   const atThreshold = {x:48, y:60};
+   const pastThreshold = {x:49, y:60};
+   return !placementPointerMoved(touch, jitter) && !placementPointerMoved(touch, atThreshold) &&
+     placementPointerMoved(touch, pastThreshold) && placementPointerMoved({...touch, moved:true}, touch);
+ })()`),'touch jitter remains a tap and a recognized drag stays a drag after returning to its start');
+ console.log('PASS: tap and drag are distinct gestures');
+}
+{
+ const run=context();
+ assert(run(`(() => {
+   const camera = {scale:1, x:0, y:0};
+   const contacts = new Map([[1, {x:150,y:150}], [2, {x:250,y:150}]]);
+   const start = touchSpread(contacts);
+   const anchor = arenaViewPoint(camera, start.center);
+   contacts.set(1, {x:140,y:170});
+   contacts.set(2, {x:340,y:170});
+   const moved = touchSpread(contacts);
+   positionArenaCamera(camera, moved.distance / start.distance, anchor, moved.center, 800, 400);
+   const projected = arenaScreenPoint(camera, anchor);
+   if (camera.scale !== 2 || projected.x !== moved.center.x || projected.y !== moved.center.y) return false;
+   const picked = arenaViewPoint(camera, projected);
+   if (picked.x !== anchor.x || picked.y !== anchor.y) return false;
+   positionArenaCamera(camera, 10, anchor, {x:2000,y:-2000}, 800, 400);
+   if (camera.scale !== MAX_ARENA_ZOOM || camera.x !== 0 || camera.y !== 400 * (1 - MAX_ARENA_ZOOM)) return false;
+   positionArenaCamera(camera, 0.5, anchor, moved.center, 800, 400);
+   return camera.scale === 1 && camera.x === 0 && camera.y === 0;
+ })()`),'zoom keeps the point between the fingers anchored and clamps the pan and scale');
+ console.log('PASS: arena pinch anchor, inverse hit testing and camera bounds');
 }
 {
  const run=context();

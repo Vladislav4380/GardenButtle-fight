@@ -145,12 +145,16 @@ function matchupDamageMultiplier(attacker, target) {
   const personalBonus = heroCounters[attacker?.character]?.get(target?.character) ?? 0;
   return roleDamageMultiplier(attacker, target) + personalBonus / 100;
 }
-function heroMatchupNotes(hero) {
+function heroMatchupNotes(hero, compact = false) {
   function entries(matchups) {
     return [...matchups.entries()]
       .sort((a, b) => b[1] - a[1])
       .map(([opponent, bonus]) => `${TFT_NAMES[opponent]} (+${bonus}%)`)
       .join(", ");
+  }
+  if (compact) {
+    return `<p><b>Сильнее против</b> · ${entries(heroCounters[hero])}</p>
+      <p><b>Получает больше урона от</b> · ${entries(heroVulnerabilities[hero])}</p>`;
   }
   return `<p><b>Особенно силён против</b> · урон по цели: ${entries(heroCounters[hero])}.</p>
     <p><b>Особенно уязвим против</b> · получает больше урона: ${entries(heroVulnerabilities[hero])}.</p>`;
