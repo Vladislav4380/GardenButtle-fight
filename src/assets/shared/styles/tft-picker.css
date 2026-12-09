@@ -17,12 +17,12 @@
   z-index: 20;
   overflow: hidden;
   color: var(--arena-cream);
-  background: var(--gb-arena-backdrop);
 }
 #picker:not([hidden]) { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
-/* The scene host paints one continuous backdrop across the viewport and its safe areas. */
-:root:has(#picker:not([hidden])),
-:root:has(#picker:not([hidden])) :is(body, #picker) { background: transparent; }
+:root { background: var(--gb-arena-backdrop); }
+:root:not(.arena-hosted):has(#picker[hidden]) { background: var(--gb-field-backdrop); }
+/* Hosted scenes use the parent backdrop behind the frame, including the safe areas. */
+:root.arena-hosted, :root body { background: transparent; }
 .app:has(#picker:not([hidden])) > :is(.top, .field, .bottom) { visibility: hidden; }
 #picker :is(.pk-head, .pk-body, .pick-go) { width: min(100%, 1280px); margin-inline: auto; }
 #picker :is(.pk-head, .pk-team, .pk-roster, .pick-go) { padding-inline: var(--picker-gutter); }
@@ -169,15 +169,6 @@
 #picker .pk-card .pk-foot p { color: #842c22; }
 #picker .pk-card .gb-back:focus-visible { outline-color: #713a16; }
 
-.field {
-  background: #714727 url('/assets/shared/backgrounds/garden-arena.png') center bottom / cover no-repeat;
-}
-@media (orientation: landscape) {
-  .field {
-    background-image: url('/assets/shared/backgrounds/garden-arena-wide.webp'), url('/assets/shared/backgrounds/garden-arena.png');
-    background-position: center top;
-  }
-}
 .app > .top {
   position: absolute;
   top: clamp(8px, 2.5dvh, 28px);
@@ -230,16 +221,18 @@
   font: 700 clamp(11px, 1.7vw, 14px)/1.15 var(--arena-serif);
   pointer-events: none;
 }
-.coverage-key > span { display: inline-flex; align-items: center; gap: 5px; }
+.coverage-key > span:not([hidden]) { display: inline-flex; align-items: center; gap: 5px; }
 .coverage-key > span::before {
   content: "";
   width: 10px;
   height: 8px;
   border-radius: 2px;
 }
-.coverage-attack::before { border: 1px dashed #ffe08d; }
-.coverage-ability::before { border: 1px solid #85fce3; background: #39dbc060; }
-.coverage-key small { color: #ead5ad; font-size: 0.92em; font-weight: 400; }
+.coverage-attack::before { border: 1px solid #ffdc83; background: #ffca5288; }
+.coverage-support::before { border: 1px solid #b1ff9e; background: #5bd77299; }
+.coverage-offense::before { border: 1px solid #ffaab1; background: #ed525b99; }
+.coverage-jump::before { border: 1px solid #a4e4ff; background: #55c7ff88; }
+.coverage-key small { flex-basis: 100%; text-align: center; color: #ead5ad; font-size: 0.92em; font-weight: 400; }
 .app > .bottom { min-height: 52px; }
 .app > .bottom[hidden] { display: block; visibility: hidden; pointer-events: none; }
 .app > .bottom .actions { display: grid; grid-template-columns: minmax(80px, 2fr) minmax(0, 3fr); gap: 8px; }
@@ -260,6 +253,9 @@
   .app .top #round { font-size: 11px; }
   .app > .bottom { min-height: 44px; }
   .app > .bottom .actions > :is(button, a) { height: 44px; }
+}
+@media (orientation: landscape) and (max-height: 450px) {
+  .app > .bottom[hidden] { display: none; }
 }
 .placement-note {
   position: absolute;

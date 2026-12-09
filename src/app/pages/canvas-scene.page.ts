@@ -9,6 +9,7 @@ import { Component, OnDestroy } from '@angular/core';import { ActivatedRoute } f
   :host(.own-link) iframe{padding:0!important}
   iframe{display:block;box-sizing:border-box;border:0;width:100%;height:100%;padding-top:var(--safe-top,0px);padding-bottom:var(--safe-bottom);background:#050b08}
   :host(.arena-backdrop){background:var(--gb-arena-backdrop)}
+  :host(.arena-backdrop:has(iframe[data-arena-field])){background:var(--gb-field-backdrop)}
   :host(.arena-backdrop) iframe{background:transparent}
   @media (orientation:landscape) and (max-height:760px){
     :host{padding:0 calc(var(--safe-right,0px) * var(--nr,1)) 0 calc(var(--safe-left,0px) * var(--nl,1))}

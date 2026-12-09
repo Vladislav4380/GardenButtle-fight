@@ -969,9 +969,22 @@ function unproject(px, py) {
   return { x: BOARD_W / 2 + (px - view.cx) / (view.cell * s), y: t * BOARD_D };
 }
 const PHONE_TILT = 0.85;
+function compactLandscape(width, height) {
+  return width > height && height <= 450;
+}
 function layoutView(W, H, top, bottom) {
   view.W = W;
   view.H = H;
+  if (compactLandscape(W, H)) {
+    const available = Math.max(16, H - top - bottom);
+    // Keep the board shallower on short displays to use more of their width.
+    const cell = Math.min((W * 0.92) / BOARD_W, available / (BOARD_D * 0.43 + 1.02));
+    view.cell = cell;
+    view.cx = W / 2;
+    view.y0 = top + cell * 1.02;
+    view.y1 = top + available;
+    return;
+  }
   if (FAR > 0.8) {
     // Phone board: full width, the rows were chosen to fill the height, the camera looks down steeply.
     // Normally full width; if the screen was turned during a battle, the deep board shrinks to fit the height.
@@ -1677,16 +1690,20 @@ function initPage() {
   const placementNote = document.querySelector("#placementNote");
   const coverageKey = document.querySelector("#placementCoverage");
   const coverageAttack = document.querySelector("#coverageAttack");
-  const coverageAbility = document.querySelector("#coverageAbility");
+  const coverageSupport = document.querySelector("#coverageSupport");
+  const coverageOffense = document.querySelector("#coverageOffense");
+  const coverageJump = document.querySelector("#coverageJump");
   const coverageHint = document.querySelector("#coverageHint");
   let placementHero = null;
   // A tall phone screen: 6 columns and as many rows as fit the height (the board fills the screen to the edges);
   // a wide screen: the TFT board, 7 × 4 per side. Chosen again when the phone is turned, while nobody fights yet.
-  function boardInsets(height) {
-    return { top: scorePanel.offsetTop + scorePanel.offsetHeight + 8, bottom: height - actionPanel.offsetTop + 8 };
+  function boardInsets(width, height) {
+    let bottom = height - actionPanel.offsetTop + 8;
+    if (compactLandscape(width, height) && actionPanel.hidden) bottom = 14;
+    return { top: scorePanel.offsetTop + scorePanel.offsetHeight + 8, bottom };
   }
   function boardFor(w, h) {
-    const insets = boardInsets(h);
+    const insets = boardInsets(w, h);
     h -= insets.top + insets.bottom;
     // The deep phone board for a phone held upright (decided by the screen, not by the field, whose height changes
     // with the panels around it); a phone turned sideways and any big screen get the TFT board.
@@ -1729,9 +1746,9 @@ function initPage() {
       renderSlots();
     }
     // Room above the board for the far row, whose bodies stand up over its edge.
-    const insets = boardInsets(r.height);
+    const insets = boardInsets(r.width, r.height);
     let top = insets.top;
-    if (FAR > 0.8) top = Math.max(top + Math.min(52, ((r.width * 0.98) / BOARD_W) * 0.85), r.height * 0.235);
+    if (FAR > 0.8 && !compactLandscape(r.width, r.height)) top = Math.max(top + Math.min(52, ((r.width * 0.98) / BOARD_W) * 0.85), r.height * 0.235);
     layoutView(r.width, r.height, top, insets.bottom);
     positionPlacementNote();
   }
@@ -2512,9 +2529,13 @@ function initPage() {
     coverage = placementCoverage(drag.f, cell);
     coverage.hero = drag.f;
     coverageAttack.textContent = `Атака · ${coverage.range} кл.`;
-    coverageAbility.textContent = coverage.ability;
-    coverageHint.textContent = coverage.hint;
-    coverageHint.hidden = !coverage.hint;
+    coverageSupport.hidden = !coverage.supportCovers;
+    coverageSupport.textContent = "Защита себя";
+    if (coverage.teamSupport) coverageSupport.textContent = "Помощь отряду";
+    coverageOffense.hidden = !coverage.offense;
+    coverageJump.hidden = !coverage.landing;
+    coverageHint.textContent = [coverage.ability, coverage.hint].filter(Boolean).join(" · ");
+    coverageHint.hidden = !coverageHint.textContent;
     coverageKey.hidden = false;
   }
   function frame(now) {

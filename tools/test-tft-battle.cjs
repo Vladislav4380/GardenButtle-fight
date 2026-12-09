@@ -54,22 +54,32 @@ console.log('PASS: phone board 6 × 6 per side');
  assert(run(`(() => {
    const preview = placementCoverage(t, {col:3,row:4});
    return preview.range === t.stats.range &&
-     preview.skillCovers({col:3,row:4}) &&
-     preview.skillCovers({col:3,row:2}) &&
-     !preview.skillCovers({col:3,row:1}) &&
+     preview.teamSupport && preview.supportCovers({col:3,row:4}) &&
+     preview.supportCovers({col:3,row:2}) &&
+     !preview.supportCovers({col:3,row:1}) &&
      t.row === 6;
  })()`),'the shield follows the proposed cell and includes the caster without moving it');
  assert(run(`(() => {
    const preview = placementCoverage(p, {col:3,row:4});
-   return preview.target === a && preview.skillCovers(b) && !preview.skillCovers(c) &&
-     !placementCoverage(p, {col:0,row:7}).skillCovers;
+   return preview.target === a && preview.offenseCovers(b) && !preview.offenseCovers(c) &&
+     !placementCoverage(p, {col:0,row:7}).offenseCovers;
  })()`),'the fireball splashes around the nearest in-range enemy and needs a target');
  run(setup([['o',0,'onion',3,6],['a',6,'tomato',3,3],['b',7,'tomato',3,2],['c',8,'tomato',5,2],['d',9,'tomato',0,0]]));
  assert(run(`(() => {
    const preview = placementCoverage(o, {col:3,row:4});
-   return preview.target === a && preview.skillCovers(a) && preview.skillCovers(b) &&
-     preview.skillCovers(c) && !preview.skillCovers(d);
+   return preview.target === a && preview.offenseCovers(a) && preview.offenseCovers(b) &&
+     preview.offenseCovers(c) && !preview.offenseCovers(d);
  })()`),'the volley marks exactly the main target and its two closest enemies');
+ run(setup([['carrot',0,'carrot',3,6],['front',6,'tomato',3,3],['back',7,'pepper',3,0]]));
+ assert(run(`(() => {
+   const origin = {col:3,row:4};
+   const preview = placementCoverage(carrot, origin);
+   if (!preview.landing || carrot.row !== 6) return false;
+   placeOnHex(carrot, origin.col, origin.row);
+   startHunt(carrot);
+   return preview.attackOrigin === preview.landing && hexDist(preview.landing, carrot) === 0 &&
+     preview.target === carrot.target && hexDist(preview.landing, preview.target) === 1;
+ })()`),'the carrot previews the actual opening jump and attacks from the landing cell');
  console.log('PASS: drag coverage follows the proposed cell and targeted abilities follow the combat rules');
 }
 {

@@ -5,6 +5,7 @@
   --gb-border-light: #b3985d;
   --gb-canvas: #101813;
   --gb-arena-backdrop: linear-gradient(#26170d26, #26170d73), #402717 url('/assets/garden/garden-arena-wood.webp') center / cover no-repeat;
+  --gb-field-backdrop: #714727 url('/assets/shared/backgrounds/garden-arena.png') center bottom / cover no-repeat;
   --gb-panel-top: #283329;
   --gb-panel-bottom: #19231b;
   --gb-panel-fill: linear-gradient(155deg, var(--gb-panel-top), var(--gb-panel-bottom));
@@ -13,6 +14,13 @@
   --gb-action-fill: linear-gradient(#ffe19b, #dfa542);
   --gb-radius: 14px;
   --gb-shadow: inset 0 1px #ffefc617, 0 4px 12px #080d0966;
+}
+
+@media (orientation: landscape) {
+  :root {
+    --gb-field-backdrop: url('/assets/shared/backgrounds/garden-arena-wide.webp') center top / cover no-repeat,
+      #714727 url('/assets/shared/backgrounds/garden-arena.png') center top / cover no-repeat;
+  }
 }
 
 :root .gb-window.gb-window {
