@@ -3630,20 +3630,41 @@
   // A seed or basket can be dragged out of the card to act on several beds.
   let cardBed = null;
   let sheetPressedButton = null;
+  let pendingSeedDrag = null;
+  function startBedTool({ kind, crop, bed, id, x, y }) {
+    tool = { kind, crop, bed, id, done: 0, x, y, x0: x, y0: y };
+    close();
+  }
   $("#sheet").addEventListener("pointerdown", (e) => {
     if (!e.isPrimary || e.button !== 0) return;
     const button = e.target.closest("[data-do]");
     sheetPressedButton = button;
     if (!button?.matches('[data-do="bed-sow"],[data-do="bed-gather"]') || button.disabled || !cardBed || tool) return;
-    e.preventDefault();
     const crop = button.dataset.arg;
     let kind = "sickle";
     if (crop) kind = "seed";
     const { x, y } = local(e);
-    tool = { kind, crop, bed: cardBed, id: e.pointerId, done: 0, x, y, x0: x, y0: y };
-    close();
+    const bedTool = { kind, crop, bed: cardBed, id: e.pointerId, x, y };
+    if (kind === "seed" && e.pointerType !== "mouse") {
+      // Let the browser handle vertical swipes. A sideways drag takes the seed out to the map.
+      pendingSeedDrag = bedTool;
+      return;
+    }
+    e.preventDefault();
+    startBedTool(bedTool);
   });
   addEventListener("pointermove", (e) => {
+    if (e.pointerId === pendingSeedDrag?.id) {
+      const { x, y } = local(e);
+      const dx = Math.abs(x - pendingSeedDrag.x);
+      const dy = Math.abs(y - pendingSeedDrag.y);
+      if (Math.max(dx, dy) < 14) return;
+      const seedDrag = pendingSeedDrag;
+      pendingSeedDrag = null;
+      sheetPressedButton = null;
+      if (dx <= dy || $("#sheet").hidden || cardBed !== seedDrag.bed || tool) return;
+      startBedTool(seedDrag);
+    }
     if (!tool || e.pointerId !== tool.id) return;
     ({ x: tool.x, y: tool.y } = local(e));
     // Sweeping over beds starts only once the finger has really moved: a trembling finger on the button does the bed
@@ -3656,6 +3677,7 @@
     if (tool.kind === "seed" && !(state.seeds[tool.crop] > 0)) say(`Семена закончились: ${CROPS[tool.crop].name.toLowerCase()}.`);
   });
   addEventListener("pointerup", (e) => {
+    if (e.pointerId === pendingSeedDrag?.id) pendingSeedDrag = null;
     if (!tool || e.pointerId !== tool.id) return;
     if (!tool.done && state.objects.includes(tool.bed)) {
       if (tool.kind === "seed") sow(tool.bed, tool.crop);
@@ -3666,6 +3688,7 @@
   });
   // Taken away by the system (a Telegram swipe, a call): the seed or basket is let go, the map answers again.
   addEventListener("pointercancel", (e) => {
+    if (e.pointerId === pendingSeedDrag?.id) pendingSeedDrag = null;
     if (!tool || e.pointerId !== tool.id) return;
     tool = null;
     save();
@@ -4167,13 +4190,14 @@
   let sheetOpener = null;
   let suspendedSheet = null;
   const levelRewards = [];
+  const sheetScrollers = ".object-card-scroll, .planting-card .seeds, .lab-scroll, .barracks-roster";
   const sheetNotice = document.createElement("div");
   sheetNotice.className = "garden-notices";
   sheetNotice.innerHTML = '<p class="garden-notice" role="alert"></p><p class="garden-notice" role="status"></p>';
   function showNextLevelReward() {
     if (!levelRewards.length || suspendedSheet || catalogDetails.open) return;
     const sheet = $("#sheet");
-    const scrollers = sheet.querySelectorAll(".object-card-scroll, .lab-scroll, .barracks-roster");
+    const scrollers = sheet.querySelectorAll(sheetScrollers);
     suspendedSheet = { panel, focus: document.activeElement, content: [...sheet.childNodes],
       positions: [...scrollers].map((node) => node.scrollTop) };
     open(levelRewards.shift(), true);
@@ -4196,7 +4220,7 @@
     const focusables = [...sheet.querySelectorAll("button, [tabindex], a[href]")];
     const focusIndex = focusables.indexOf(previous.focus);
     panel();
-    sheet.querySelectorAll(".object-card-scroll, .lab-scroll, .barracks-roster").forEach((node, index) => {
+    sheet.querySelectorAll(sheetScrollers).forEach((node, index) => {
       node.scrollTop = previous.positions[index] || 0;
     });
     const focus = sheet.querySelectorAll("button, [tabindex], a[href]")[focusIndex];
@@ -4206,8 +4230,9 @@
     openedAt = performance.now();
     sheetPressedButton = null;
     const sheet = $("#sheet");
-    const scroller = sheet.querySelector(".lab-scroll") || sheet.querySelector(".object-card-scroll");
-    if (panel !== fn && scroller) scroller.scrollTop = 0;
+    if (panel !== fn) {
+      sheet.querySelectorAll(sheetScrollers).forEach((node) => { node.scrollTop = 0; });
+    }
     if (sheet.hidden) sheetOpener = document.activeElement;
     panel = fn;
     sheet.hidden = false;
@@ -4500,6 +4525,7 @@
     const restoreFocus = box.contains(active);
     const previousScroller = box.querySelector(".lab-scroll") || box.querySelector(".object-card-scroll");
     const scrolled = previousScroller?.scrollTop || 0;
+    const seedScroll = box.querySelector(".planting-card .seeds")?.scrollTop || 0;
     let dismiss = "";
     if (variant !== "away-card" && variant !== "level-up-card" && !variant.includes("barracks-screen")) {
       dismiss = `<button class="garden-key object-card-close" type="button" data-do="close" aria-label="Закрыть">
@@ -4510,6 +4536,8 @@
     box.querySelector(".object-card-scroll").after(sheetNotice);
     const scroller = box.querySelector(".lab-scroll") || box.querySelector(".object-card-scroll");
     scroller.scrollTop = scrolled;
+    const seedList = box.querySelector(".planting-card .seeds");
+    if (seedList) seedList.scrollTop = seedScroll;
     box.querySelectorAll("[data-do]").forEach((button) => {
       button.onclick = (event) => {
         // A touch ending on the canvas can generate a click on the card it just opened.
@@ -5462,7 +5490,7 @@
   function showDetails(title, picture, status, body, opener) {
     fillObjectCard(catalogDetails, title, picture, status, body);
     opener.focus({ preventScroll: true });
-    $("#catalogDetails .object-card-status").classList.toggle("short", status.startsWith("Не хватает золота"));
+    $("#catalogDetails .object-card-status")?.classList.toggle("short", status.startsWith("Не хватает золота"));
     catalogDetails.showModal();
     catalogDetails.querySelector(".object-card-scroll").scrollTop = 0;
     $("#catalogDetailsTitle").focus({ preventScroll: true });
