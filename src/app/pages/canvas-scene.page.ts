@@ -5,7 +5,7 @@ import { Component, OnDestroy } from '@angular/core';import { ActivatedRoute } f
  template:`@if(src){<iframe [src]="src" title="Игровая сцена" allow="fullscreen; autoplay"></iframe>}`,
  styles:[`
   :host{display:block;height:100%;box-sizing:border-box;padding:0 var(--safe-right,0px) 0 var(--safe-left,0px);background:#050b08}
-  :host(.own-link){padding:0!important}
+  :host(.own-link){height:min(100%, var(--visible-h, 100dvh));padding:0!important}
   :host(.own-link) iframe{padding:0!important}
   iframe{display:block;box-sizing:border-box;border:0;width:100%;height:100%;padding-top:var(--safe-top,0px);padding-bottom:var(--safe-bottom);background:#050b08}
   :host(.arena-backdrop){position:relative;isolation:isolate;overflow:hidden;background:var(--gb-arena-backdrop)}

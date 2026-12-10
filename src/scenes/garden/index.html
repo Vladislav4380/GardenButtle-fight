@@ -602,10 +602,17 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;backgr
     border:0;background:none;box-shadow:none;color:#ffe2a5;font:700 12px system-ui;
   }
   .garden-catalog .catalog-details-button:active {box-shadow:none;background:#f0c17b24}
+  #catalogDetails[open] {
+    position:fixed;display:grid;grid-template-rows:minmax(0,1fr) auto auto;overflow:hidden;
+    width:min(460px,calc(100% - var(--sl,0px) - var(--sr,0px) - 20px));
+    max-height:calc(var(--visible-h,100dvh) - var(--st,0px) - var(--sb,0px) - 24px);
+  }
+  #catalogDetails > form {display:contents}
+  #catalogDetails .object-card-close {top:0;right:0}
   #catalogDetails .object-card-scroll {margin-bottom:8px;padding-bottom:4px}
   #catalogDetails .object-card-header {grid-template-columns:clamp(66px,23vw,106px) minmax(0,1fr)}
   #catalogDetails .object-card-art {height:clamp(60px,18dvh,108px)}
-  #catalogDetails > .object-card-actions {flex:none;margin:0 20px 14px}
+  #catalogDetails > .object-card-actions {margin:0 20px 14px}
   #catalogDetails .object-card-art:has(img[src^="/assets/garden/garden-item-"]) {
     padding:5px;border:1px solid #ad8050;border-radius:8px;background:var(--garden-building-card-bg);
   }
