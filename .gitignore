@@ -2,6 +2,8 @@ node_modules/
 dist/
 .angular/
 *.log
+.dev.vars*
+.wrangler/
 
 
 # Sounds from libraries on this computer only (tools/import-local-sfx.cjs): never published.

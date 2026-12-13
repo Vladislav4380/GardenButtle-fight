@@ -47,3 +47,4 @@
 .shop { display: grid; place-items: center; flex: 0 0 20px; min-height: 28px; }
 .shop img { width: 18px; height: 18px; object-fit: contain; }
 .shop:focus-visible, a.currency:focus-visible { outline: 2px solid #ffdf95; outline-offset: 1px; }
+.avatar img.twilight { filter: hue-rotate(65deg) saturate(.85); }

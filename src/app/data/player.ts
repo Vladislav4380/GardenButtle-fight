@@ -1,5 +1,5 @@
 // The player as the app's own screens see him: the profile chosen on the first entry (kept in this browser), and
-// a summary of the garden and of both glories read from the scenes' saves. No server yet.
+// a summary of the garden and of both glories read from the scenes' saves.
 
 export interface Keeper {
   code: string;
@@ -52,6 +52,16 @@ export const KEEPERS: Keeper[] = [
   },
 ];
 
+export const TWILIGHT_DRUID: Keeper = {
+  code: 'twilight_druid',
+  name: 'Сумеречный друид',
+  short: 'Хранитель ночного сада.',
+  text: 'Ухаживает за садом, когда над грядками зажигаются первые звёзды.',
+  image: 'assets/ui/avatars/forest-druid.webp',
+  preview: 'assets/ui/avatars/forest-druid-preview.webp',
+  background: 'assets/ui/avatars/bg-forest.webp',
+};
+
 export interface Profile {
   keeper: string;
   name: string;
@@ -75,7 +85,10 @@ export function saveProfile(p: Profile): void {
     localStorage.setItem(PROFILE_KEY, JSON.stringify(p));
   } catch {}
 }
-export const keeperOf = (p: Profile | null): Keeper => KEEPERS.find((k) => k.code === p?.keeper) || KEEPERS[0];
+export function keeperOf(profile: Profile | null): Keeper {
+  if (profile?.keeper === TWILIGHT_DRUID.code) return TWILIGHT_DRUID;
+  return KEEPERS.find((keeper) => keeper.code === profile?.keeper) || KEEPERS[0];
+}
 
 // The name Telegram knows the player by, if the app was opened there.
 export function telegramName(): string {

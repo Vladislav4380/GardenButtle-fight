@@ -1,6 +1,6 @@
 <header class="game-header gb-window" aria-label="Профиль игрока">
   <a class="avatar gb-back" routerLink="/avatar" [attr.aria-label]="'Открыть аватар игрока ' + playerName">
-    <img [src]="avatarPreviewSrc" alt="">
+    <img [src]="avatarPreviewSrc" [class.twilight]="avatarCode === twilightCode" alt="">
   </a>
 
   <div class="currency coins gb-inset" aria-label="Монеты">
