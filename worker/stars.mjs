@@ -1,5 +1,21 @@
 const PRICE = 1;
 const encoder = new TextEncoder();
+const STARS_PATH = '/api/stars/';
+const TEST_STARS_PATH = '/api/test-stars/';
+
+function telegramSettings(env) {
+  if (env.TELEGRAM_BOT_TOKEN || env.TELEGRAM_WEBHOOK_SECRET) {
+    return { token: env.TELEGRAM_BOT_TOKEN, secret: env.TELEGRAM_WEBHOOK_SECRET, test: false };
+  }
+  return { token: env.TELEGRAM_TEST_BOT_TOKEN, secret: env.TELEGRAM_TEST_WEBHOOK_SECRET, test: true };
+}
+
+async function webhookSecret(settings) {
+  if (settings.secret) return settings.secret;
+  const key = encoder.encode(settings.token);
+  const mac = await hmac(key, 'GardenBattle/StarsWebhook/v1');
+  return Array.from(mac, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
 
 function json(value, status = 200) {
   return Response.json(value, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -37,8 +53,10 @@ async function telegramUser(initData, token) {
   return user.id;
 }
 
-async function bot(env, method, body) {
-  const response = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_TEST_BOT_TOKEN}/test/${method}`, {
+async function bot(settings, method, body) {
+  let path = method;
+  if (settings.test) path = `test/${path}`;
+  const response = await fetch(`https://api.telegram.org/bot${settings.token}/${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -50,59 +68,93 @@ async function bot(env, method, body) {
   return result.result;
 }
 
-async function orderRequest(env, playerId, action, data = {}) {
-  const id = env.STARS_ORDERS.idFromName(String(playerId));
+async function orderRequest(env, settings, playerId, action, data = {}) {
+  let owner = String(playerId);
+  if (!settings.test) owner = `live:${settings.token.split(':')[0]}:${owner}`;
+  const id = env.STARS_ORDERS.idFromName(owner);
   const stub = env.STARS_ORDERS.get(id);
   const response = await stub.fetch(`https://orders/${action}`, { method: 'POST', body: JSON.stringify(data) });
   if (!response.ok) throw new Error('Order storage failed');
   return response.json();
 }
 
-async function webhook(request, env) {
+async function webhook(request, env, settings) {
   const token = request.headers.get('X-Telegram-Bot-Api-Secret-Token') || '';
-  if (!sameText(token, env.TELEGRAM_TEST_WEBHOOK_SECRET)) return json({}, 403);
+  if (!sameText(token, await webhookSecret(settings))) return json({}, 403);
   const update = await request.json();
   const query = update.pre_checkout_query;
   if (query) {
-    const { accepted } = await orderRequest(env, query.from.id, 'approve', query);
+    const { accepted } = await orderRequest(env, settings, query.from.id, 'approve', query);
     const answer = { pre_checkout_query_id: query.id, ok: accepted };
     if (!accepted) answer.error_message = 'Счёт уже обработан или недействителен. Вернитесь в игру и обновите статус.';
-    await bot(env, 'answerPreCheckoutQuery', answer);
+    await bot(settings, 'answerPreCheckoutQuery', answer);
   }
   const message = update.message;
   if (message?.successful_payment) {
     const payment = message.successful_payment;
-    const { duplicateCharge } = await orderRequest(env, message.from.id, 'pay', payment);
+    const { duplicateCharge } = await orderRequest(env, settings, message.from.id, 'pay', payment);
     if (duplicateCharge) {
-      await bot(env, 'refundStarPayment', { user_id: message.from.id, telegram_payment_charge_id: duplicateCharge });
+      await bot(settings, 'refundStarPayment', { user_id: message.from.id, telegram_payment_charge_id: duplicateCharge });
     }
   }
   if (message?.refunded_payment && message.chat?.type === 'private') {
-    await orderRequest(env, message.chat.id, 'refund', message.refunded_payment);
+    await orderRequest(env, settings, message.chat.id, 'refund', message.refunded_payment);
+  }
+  if (message?.chat?.type === 'private' && /^\/paysupport(?:@\w+)?(?:\s|$)/i.test(message.text || '')) {
+    let text = 'По вопросам оплаты обратитесь к владельцу Garden Battle Bot и приложите квитанцию Telegram.';
+    const support = env.TELEGRAM_PAYMENT_SUPPORT_USERNAME;
+    if (support && /^@?[a-zA-Z0-9_]{5,32}$/.test(support)) {
+      text = `Поддержка Garden Battle Fight: https://t.me/${support.replace(/^@/, '')}. Приложите квитанцию Telegram.`;
+    }
+    await bot(settings, 'sendMessage', { chat_id: message.chat.id, text });
   }
   return json({ ok: true });
 }
 
+async function webhookReady(settings, origin, webhookUrl) {
+  const info = await bot(settings, 'getWebhookInfo', {});
+  const endpoints = [`${origin}${STARS_PATH}webhook`];
+  if (settings.test) endpoints.push(`${origin}${TEST_STARS_PATH}webhook`);
+  if (!settings.test && !info.url && webhookUrl === endpoints[0]) {
+    return bot(settings, 'setWebhook', {
+      url: webhookUrl,
+      secret_token: await webhookSecret(settings),
+      allowed_updates: ['message', 'pre_checkout_query'],
+    });
+  }
+  if (!endpoints.includes(info.url)) return false;
+  const updates = info.allowed_updates;
+  return !updates?.length || (updates.includes('message') && updates.includes('pre_checkout_query'));
+}
+
 export default {
   async fetch(request, env) {
-    const { pathname } = new URL(request.url);
-    if (!pathname.startsWith('/api/test-stars/')) return env.ASSETS.fetch(request);
+    const { pathname, origin } = new URL(request.url);
+    const legacy = pathname.startsWith(TEST_STARS_PATH);
+    if (!legacy && !pathname.startsWith(STARS_PATH)) return env.ASSETS.fetch(request);
     if (request.method !== 'POST') return json({}, 405);
-    if (!env.TELEGRAM_TEST_BOT_TOKEN || !env.TELEGRAM_TEST_WEBHOOK_SECRET) return json({}, 503);
+    const settings = telegramSettings(env);
+    if (!settings.token || (settings.test && !settings.secret)) return json({}, 503);
+    if (legacy && !settings.test) return json({}, 404);
+    let action = pathname.slice(STARS_PATH.length);
+    if (legacy) action = pathname.slice(TEST_STARS_PATH.length);
+    if (!['status', 'invoice', 'webhook'].includes(action)) return json({}, 404);
 
     try {
-      if (pathname === '/api/test-stars/webhook') return await webhook(request, env);
-      if (!['/api/test-stars/status', '/api/test-stars/invoice'].includes(pathname)) return json({}, 404);
+      if (action === 'webhook') return await webhook(request, env, settings);
       const { initData } = await request.json();
-      const playerId = await telegramUser(initData, env.TELEGRAM_TEST_BOT_TOKEN);
+      const playerId = await telegramUser(initData, settings.token);
       if (!playerId) return json({}, 401);
-      if (pathname.endsWith('/status')) return json(await orderRequest(env, playerId, 'status'));
+      if (action === 'status') return json(await orderRequest(env, settings, playerId, 'status'));
 
-      const order = await orderRequest(env, playerId, 'invoice');
+      const order = await orderRequest(env, settings, playerId, 'invoice');
       if (!order.payload) return json(order);
-      const invoiceUrl = await bot(env, 'createInvoiceLink', {
+      if (!(await webhookReady(settings, origin, env.TELEGRAM_STARS_WEBHOOK_URL))) {
+        return json({ error: 'webhook_not_ready' }, 409);
+      }
+      const invoiceUrl = await bot(settings, 'createInvoiceLink', {
         title: 'Сумеречный друид',
-        description: 'Тестовая покупка хранителя в Garden Battle Fight.',
+        description: 'Открывает хранителя в Garden Battle Fight.',
         payload: order.payload,
         currency: 'XTR',
         provider_token: '',
@@ -135,7 +187,7 @@ export class StarsOrders {
       if (pathname === '/invoice') {
         if (owned) return { owned };
         if (stored && !stored.refunded) return { payload: stored.payload };
-        const order = { payload: `test-keeper-${crypto.randomUUID()}` };
+        const order = { payload: `keeper-${crypto.randomUUID()}` };
         storage.put('order', order);
         return { payload: order.payload };
       }

@@ -19,11 +19,11 @@ interface TelegramWebApp {
         </header>
         <img class="current-keeper" [class.twilight]="keeper() === offer" [src]="keeper().image" [alt]="keeper().name">
         <p class="description">{{ keeper().text }}</p>
-        <section class="offer" aria-label="Тестовая покупка хранителя">
+        <section class="offer" aria-label="Покупка хранителя">
           <img class="twilight" [src]="offer.preview" alt="">
           <div>
             <h2>{{ offer.name }}</h2>
-            <p>Тестовая покупка</p>
+            <p>Оплата Telegram Stars</p>
             @if (owned()) {
               <button type="button" class="gb-btn gb-primary" [disabled]="keeper() === offer" (click)="equip()">
                 @if (keeper() === offer) { Выбран } @else { Выбрать хранителя }
@@ -98,7 +98,7 @@ export class AvatarPage {
     if (this.busy()) return;
     const app = this.webApp();
     if (!app?.initData || typeof app.openInvoice !== 'function') {
-      this.notice.set('Откройте игру из меню тестового бота Telegram.');
+      this.notice.set('Откройте игру из меню Garden Battle Bot в Telegram.');
       return;
     }
     this.busy.set(true);
@@ -170,14 +170,15 @@ export class AvatarPage {
   }
 
   private async request(action: 'invoice' | 'status', initData: string): Promise<{ owned?: boolean; invoiceUrl?: string }> {
-    const response = await fetch(`/api/test-stars/${action}`, {
+    const response = await fetch(`/api/stars/${action}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ initData }),
-      signal: AbortSignal.timeout(10000),
+      signal: AbortSignal.timeout(16000),
     });
-    if (response.status === 401) throw new Error('Откройте игру заново из меню тестового бота Telegram.');
-    if (response.status === 503 || response.status === 404) throw new Error('Тестовый бот Telegram ещё не подключён.');
+    if (response.status === 401) throw new Error('Откройте игру заново из меню Garden Battle Bot.');
+    if (response.status === 409) throw new Error('Бот ещё не подключён к серверу подтверждения оплаты.');
+    if (response.status === 503 || response.status === 404) throw new Error('Оплата в Garden Battle Bot ещё не настроена.');
     if (!response.ok) throw new Error('Не удалось связаться с сервером оплаты. Попробуйте ещё раз.');
     return response.json();
   }

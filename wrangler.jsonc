@@ -1,4 +1,4 @@
-// Cloudflare Workers serves the Angular build and handles test Stars payments.
+// Cloudflare Workers serves the Angular build and handles Stars payments.
 // Addresses that are not files (/garden, /duels/tft-6x6, …) are the app's own pages, so they get index.html
 // and Angular's router takes over ("single-page-application"); the old netlify.toml did this with its /* rule.
 {
@@ -7,11 +7,15 @@
   "main": "worker/stars.mjs",
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
+  "vars": {
+    "TELEGRAM_STARS_WEBHOOK_URL": "https://gardenbuttle-fight.vlad4380.workers.dev/api/stars/webhook"
+  },
   "assets": {
     "binding": "ASSETS",
     "directory": "./dist/garden-buttle-fight/browser",
     "not_found_handling": "single-page-application",
     "run_worker_first": [
+      "/api/stars/*",
       "/api/test-stars/*"
     ]
   },
