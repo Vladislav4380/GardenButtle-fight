@@ -2,19 +2,23 @@
   color: #fff1cf;
   font-family: Georgia, serif;
   --arena-grain: url('/assets/ui/dashboard/arena-planks.webp');
+  --arena-paper: url('/assets/garden/garden-parchment-grain.webp');
   --arena-wood: linear-gradient(#9a581c42, #28100547), #442516 var(--arena-grain) center / cover no-repeat;
+  --arena-raised-wood: linear-gradient(145deg, #b57c5155, #99603b40), #442516 var(--arena-grain) center / cover no-repeat;
   --arena-trim: #d38a42;
   --arena-muted: #f2d39e;
   --arena-frame: inset 0 1px #ffe3a4, inset 0 -1px #7e3918, inset 0 0 0 3px #491e10, 0 4px 8px #170804b8;
-  --nav-size: 75px;
+  --nav-size: 70px;
 }
 
-.dashboard-page { --background: linear-gradient(#1c0a0333, #1c0a0366), #321a0f var(--arena-grain) top center / cover no-repeat; }
+.dashboard-page { --background: #805632; }
 
 .dashboard-viewport {
   min-height: 100%;
   padding: max(12px, var(--safe-top, 0px)) max(9px, var(--safe-right, 0px))
     calc(var(--nav-size) + max(8px, var(--safe-bottom, 0px)) + 12px) max(10px, var(--safe-left, 0px));
+  background: linear-gradient(155deg, #c99c6966, #a171494d), #5c3c24 var(--arena-grain) top center / cover no-repeat;
+  background-blend-mode: screen, normal;
 }
 
 .dashboard-shell {
@@ -37,10 +41,10 @@
   gap: 6px;
   min-width: 0;
   padding: 3px 7px 3px 3px;
-  border: 2px solid var(--arena-trim);
+  border: 1px solid #dba268;
   border-radius: 25px 14px 14px 25px;
   background: var(--arena-wood);
-  box-shadow: var(--arena-frame);
+  box-shadow: inset 0 1px #ffe3a44a, 0 2px 4px #1e0b0575;
 }
 
 .profile-link {
@@ -92,10 +96,10 @@
   min-width: 0;
   min-height: 42px;
   padding: 4px 7px;
-  border: 2px solid var(--arena-trim);
+  border: 1px solid #dba268;
   border-radius: 12px;
-  background: linear-gradient(#8b3521, #47180f);
-  box-shadow: var(--arena-frame);
+  background: var(--arena-wood);
+  box-shadow: inset 0 1px #ffe3a44a, 0 2px 4px #1e0b0575;
   font: 750 clamp(11px, 3.35vw, 17px)/1 Georgia, serif;
   color: #fff0cb;
 }
@@ -132,6 +136,8 @@
   object-position: center 63%;
 }
 
+.arena-callout { display: grid; gap: 5px; }
+
 .arena-action {
   display: flex;
   min-height: clamp(69px, 21vw, 85px);
@@ -152,18 +158,51 @@
 .arena-action img { width: clamp(40px, 12vw, 60px); height: auto; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 3px 2px #572b0baa); }
 .arena-action:active { transform: translateY(2px); }
 
-.fighter-panel { min-width: 0; }
+.skirmish-readiness {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid #ad8052;
+  border-radius: 8px;
+  background: #56391f;
+  color: #fff1cf;
+  font: 550 12px/1.25 system-ui, sans-serif;
+}
+.skirmish-readiness.ready { background: #3c4925; border-color: #8d995e; }
+.skirmish-readiness p { margin: 0; padding-block: 6px; }
+.skirmish-readiness strong { font-weight: 800; }
+.skirmish-readiness a {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  color: #ffe6a8;
+  font-weight: 800;
+  text-underline-offset: 3px;
+}
+.skirmish-readiness img { width: 10px; height: 14px; filter: invert(.89) sepia(.48); }
+
+.fighter-panel {
+  min-width: 0;
+  padding: 4px;
+  border: 1px solid #a87950;
+  border-radius: 11px;
+  background: var(--arena-raised-wood);
+  background-blend-mode: screen, normal;
+  box-shadow: 0 3px 6px #2111087a;
+}
 .fighter-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin: 0 0 7px;
-  padding: 3px 5px 3px 10px;
-  border: 2px solid #b57740;
-  border-radius: 8px;
-  background: var(--arena-wood);
-  box-shadow: var(--arena-frame);
+  margin: 0 0 4px;
+  padding: 2px 3px 4px 7px;
+  border-bottom: 1px solid #d6a87970;
 }
 .fighter-heading h1 {
   margin: 0;
@@ -277,17 +316,18 @@
   align-items: center;
   min-width: 0;
   padding: 9px 9px;
-  border: 2px solid var(--arena-trim);
+  border: 1px solid #b2834f;
   border-radius: 12px;
-  box-shadow: var(--arena-frame);
+  box-shadow: 0 2px 5px #321c0d70;
 }
 
 .tournament-panel {
   padding-inline: 12px;
-  border-image: url('/assets/ui/dashboard/tournament-frame.webp') 58 fill / 16px stretch;
-  box-shadow: 0 4px 8px #17080498;
+  border-color: #b58d54;
+  background: #f0d4a0 var(--arena-paper) center / cover no-repeat;
+  box-shadow: inset 0 1px #fff2c89c, 0 2px 5px #321c0d70;
 }
-.tournament-panel > img { width: clamp(49px, 20vw, 86px); height: 62px; object-fit: contain; filter: drop-shadow(0 3px 2px #310e06); }
+.tournament-panel > img { width: clamp(49px, 20vw, 86px); height: 62px; object-fit: contain; filter: drop-shadow(0 2px 2px #5b38185e); }
 .tournament-panel h2, .harvest-panel strong {
   margin: 0;
   color: #fff2d2;
@@ -299,15 +339,19 @@
   color: var(--arena-muted);
   font: 650 clamp(12px, 3.3vw, 15px)/1.25 Georgia, serif;
 }
+.tournament-panel h2 { color: #3d200e; }
+.tournament-panel p { color: #563517; }
 .dashboard-shell .event-button {
   min-height: 40px;
   padding: 4px 7px;
   border-radius: 7px;
   font: 700 clamp(12px, 3.25vw, 16px)/1 Georgia, serif;
   white-space: nowrap;
-  background: linear-gradient(#ffce51, #d1811c 55%, #aa4a0b);
-  border: 2px solid #efbb63;
-  box-shadow: inset 0 1px #fff3ae, inset 0 0 0 2px #783613, 0 2px 4px #310e06;
+  background: #f8e7c5;
+  border: 1px solid #aa753e;
+  color: #391b08;
+  text-shadow: none;
+  box-shadow: inset 0 1px #fff7e8;
 }
 .harvest-panel {
   background: var(--arena-wood);
@@ -315,8 +359,16 @@
   text-decoration: none;
   min-height: 76px;
 }
+.harvest-panel.harvest-ready {
+  border-color: #858748;
+  background: linear-gradient(145deg, #cde8d1, #a9c498), #d2d69a var(--arena-paper) center / cover no-repeat;
+  background-blend-mode: multiply, normal;
+  box-shadow: inset 0 1px #edf1c38f, 0 2px 5px #321c0d70;
+}
+.harvest-ready :is(strong, small) { color: #303919; }
 .harvest-panel > img:first-child { width: clamp(58px, 24vw, 102px); height: 66px; object-fit: contain; }
 .harvest-chevron { width: 20px; height: 29px; filter: invert(.88) sepia(.4) drop-shadow(0 2px 2px #351810); }
+.harvest-ready .harvest-chevron { filter: invert(.2) sepia(.28) saturate(1.3); }
 
 .arena-nav {
   position: fixed;
@@ -326,11 +378,14 @@
   transform: translateX(-50%);
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
   width: min(100% - max(6px, var(--safe-left, 0px)) - max(6px, var(--safe-right, 0px)), 1090px);
   min-height: var(--nav-size);
-  padding: 8px 10px 9px;
-  border: 0;
-  border-image: url('/assets/ui/dashboard/navigation-frame.webp') 43 56 fill / 16px 19px stretch;
+  padding: 4px 6px 5px;
+  border: 1px solid #a77950;
+  border-radius: 12px;
+  background: var(--arena-wood);
+  box-shadow: inset 0 1px #f4c89042, 0 3px 7px #25130773;
 }
 
 .arena-nav a, .arena-nav button {
@@ -347,11 +402,21 @@
   text-decoration: none;
 }
 
-.arena-nav img { width: 38px; height: 37px; object-fit: contain; filter: drop-shadow(0 2px 2px #1d0d06); }
-.arena-nav button:not(:disabled) { background: transparent; box-shadow: none; border-color: transparent; }
-.arena-nav a:not(.current-tab), .arena-nav button:not(:disabled) { border-inline-start: 1px solid #271108c2; }
-.arena-nav .current-tab {
-  background: url('/assets/ui/dashboard/nav-active.webp') center / 100% 100% no-repeat;
+.nav-arena { --nav-icon-hue: 165deg; }
+.nav-squad { --nav-icon-hue: 230deg; }
+.nav-tournaments { --nav-icon-hue: 320deg; }
+.nav-garden { --nav-icon-hue: 53deg; }
+
+.arena-nav img {
+  width: 38px;
+  height: 37px;
+  object-fit: contain;
+  filter: grayscale(1) sepia(1) saturate(2.6) hue-rotate(var(--nav-icon-hue)) drop-shadow(0 2px 2px #1d0d06);
+}
+.arena-nav button:not(:disabled) { background: transparent; box-shadow: none; }
+.arena-nav [aria-current='page'] {
+  border-color: #e6c08b;
+  background: #f1d09920;
 }
 .dashboard-shell :focus-visible, .arena-nav :focus-visible { outline: 2px solid #ffe28c; outline-offset: 1px; }
 
@@ -390,15 +455,21 @@
 }
 
 @media (max-width: 420px) {
+  .player-status { grid-template-columns: auto minmax(0, 1fr); row-gap: 2px; }
+  .profile-link { grid-row: span 2; }
+  .progress-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 7px; }
   .battle-rank { gap: 3px; font-size: 14px; }
   .battle-rank img { width: 14px; height: 14px; }
+  .battle-rank span { white-space: normal; overflow-wrap: anywhere; }
+  .coin-balance { padding-inline-start: 0; border-inline-start: 0; font-size: 12px; }
+  .coin-balance img { width: 15px; }
 }
 
 @media (max-width: 639px) {
-  :host { --nav-size: 77px; }
+  :host { --nav-size: 70px; }
 
   .dashboard-viewport {
-    padding: 0 0 calc(var(--nav-size) + max(16px, var(--safe-bottom, 0px)) + 14px);
+    padding: 0 0 calc(var(--nav-size) + max(13px, var(--safe-bottom, 0px)) + 6px);
   }
 
   .arena-header {
@@ -408,7 +479,7 @@
     inset-inline: max(6px, var(--safe-left, 0px)) max(6px, var(--safe-right, 0px));
   }
 
-  .dashboard-content { gap: clamp(13px, 4.25vw, 22px); padding: 0 8px; }
+  .dashboard-content { gap: clamp(10px, 2.7vw, 17px); padding: 0 8px; }
   .arena { gap: clamp(10px, 3.4vw, 19px); margin-inline: -8px; }
   .arena-banner {
     height: auto;
@@ -417,10 +488,10 @@
     border-radius: 0 0 22px 22px;
   }
   .arena-banner img { object-position: center bottom; }
-  .arena-action { min-height: clamp(66px, 21.5vw, 108px); margin-inline: 3px; }
-  .fighter-heading { padding-inline-start: 12px; }
-  .fighter-strip { margin-inline-end: -8px; padding-inline: 2px 8px; }
-  .dashboard-shell .fighter-tile { height: clamp(100px, 31.5vw, 171px); }
+  .arena-action { min-height: clamp(66px, 20vw, 105px); margin-inline: 3px; }
+  .skirmish-readiness { margin-inline: 8px; }
+  .fighter-strip { padding-inline: 2px; }
+  .dashboard-shell .fighter-tile { height: clamp(100px, 29.5vw, 165px); }
   .tournament-panel, .harvest-panel { min-height: 76px; }
   .arena-nav { bottom: max(13px, var(--safe-bottom, 0px)); }
 }
@@ -450,7 +521,7 @@
   .player-status { padding-block: 3px; }
   .profile-link { width: 36px; }
   .arena-nav img { width: 20px; height: 19px; }
-  .arena-nav { padding: 4px 7px max(4px, var(--safe-bottom, 0px)); border-image-width: 8px 14px; }
+  .arena-nav { padding: 4px 7px max(4px, var(--safe-bottom, 0px)); }
   .arena-nav a, .arena-nav button { gap: 2px; padding: 1px; font-size: 12px; }
   .dashboard-content { gap: 7px 13px; padding-top: 7px; }
   .fighter-heading { margin-bottom: 4px; padding: 2px 3px 2px 8px; }

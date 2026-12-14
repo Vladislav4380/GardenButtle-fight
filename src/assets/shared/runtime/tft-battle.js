@@ -1089,7 +1089,7 @@ function drawSheetFighter(g, f, p, frames) {
   if (f.hit) g.filter = "brightness(1.35)";
   if (!f.moving && f.cast <= 0) g.scale(1, 1 + 0.004 * Math.sin((performance.now() / 1000) * 2 + f.index));
   // Enemies are tinted purple: rings and health bars alone did not tell the teams apart in a crowd.
-  drawSheetFrame(g, fr, z, f.team === 1);
+  drawSheetFrame(g, fr, z, f.team === 1, !battleStarted);
   g.restore();
   // Remembered for the death effect.
   f.pose = { fr, flip: dir.flip, tint: f.team === 1 };
@@ -1155,31 +1155,88 @@ function drawFighter(g, f) {
   g.drawImage(img, -ax, -ay, drawW, drawH);
   g.restore();
 }
-function drawHealth(g, f) {
-  const p = project(f.x, f.y),
-    w = view.cell * 0.6 * p.s,
-    h = Math.max(4, view.cell * 0.07),
-    y = p.y - fighterHeight(p.s) * ((characterProfiles[f.character]?.scale || 1) * 1.02 + (f.lift || 0) * JUMP_HEIGHT) - h,
-    badge = BADGE_CANVAS[HERO_TAGS[f.character]?.[0]];
-  if (!battleStarted && badge) {
-    const size = Math.max(26, view.cell * 0.46 * p.s);
-    g.save();
-    g.shadowColor = "rgba(255,225,130,0.85)";
-    g.shadowBlur = size * 0.18;
-    g.drawImage(badge, p.x - size / 2, y + h - size * 0.8, size, size);
-    g.restore();
-    return;
+function fighterHead(f) {
+  const { x, y, s } = project(f.x, f.y);
+  const height = fighterHeight(s) * ((characterProfiles[f.character]?.scale || 1) * 1.02 + (f.lift || 0) * JUMP_HEIGHT);
+  return { x, y: y - height, s };
+}
+
+function drawPlacementBadge(g, f) {
+  const badge = BADGE_CANVAS[HERO_TAGS[f.character]?.[0]];
+  if (!badge) return;
+  const { x, y, s } = fighterHead(f);
+  const size = Math.max(26, view.cell * 0.46 * s);
+  g.save();
+  g.shadowColor = "rgba(255,225,130,0.85)";
+  g.shadowBlur = size * 0.18;
+  g.drawImage(badge, x - size / 2, y - size * 0.8, size, size);
+  g.restore();
+  if (f.team !== 1) return;
+  const markerX = x + size * 0.36;
+  const markerY = y - size * 0.57;
+  const radius = Math.max(4, size * 0.16);
+  g.beginPath();
+  g.moveTo(markerX, markerY - radius);
+  g.lineTo(markerX + radius, markerY);
+  g.lineTo(markerX, markerY + radius);
+  g.lineTo(markerX - radius, markerY);
+  g.closePath();
+  g.fillStyle = "#3c294a";
+  g.fill();
+  g.strokeStyle = "#e2d0ed";
+  g.lineWidth = 1.4;
+  g.stroke();
+}
+
+function stackCombatLabels(labels, reserved = []) {
+  const placed = [...reserved];
+  const ordered = labels.sort((a, b) => b.y - a.y);
+  for (const label of ordered) {
+    const gap = 3;
+    let blocker;
+    do {
+      blocker = placed.find((other) =>
+        label.x < other.x + other.width + gap && label.x + label.width + gap > other.x &&
+        label.y < other.y + other.height + gap && label.y + label.height + gap > other.y
+      );
+      if (blocker) label.y = blocker.y - label.height - gap;
+    } while (blocker);
+    placed.push(label);
   }
-  g.fillStyle = "#000b";
-  g.fillRect(p.x - w / 2 - 1, y - 1, w + 2, h + 2);
-  g.fillStyle = TEAM_COLORS[f.team];
-  g.fillRect(p.x - w / 2, y, w * (f.hp / f.max), h);
-  // Mana bar under the health bar, as in TFT: when it is full the unit casts its ability.
-  const mh = Math.max(3, h * 0.6);
-  g.fillStyle = "#000b";
-  g.fillRect(p.x - w / 2 - 1, y + h + 1, w + 2, mh + 1);
-  g.fillStyle = "#4fb6ff";
-  g.fillRect(p.x - w / 2, y + h + 1.5, w * (f.mana / f.stats.mana), mh);
+  return ordered;
+}
+
+function combatHealthLayout(fighters, camera) {
+  const left = -camera.x / camera.scale;
+  const right = left + view.W / camera.scale;
+  const height = 11;
+  const plates = [];
+  for (const f of fighters) {
+    const head = fighterHead(f);
+    if (head.x < left || head.x > right) continue;
+    const width = Math.max(28, Math.round(view.cell * 0.58 * head.s));
+    const x = Math.max(left + 2, Math.min(right - width - 2, head.x - width / 2));
+    plates.push({ f, x, y: head.y - height - 2, width, height });
+  }
+  return stackCombatLabels(plates);
+}
+
+function drawCombatHealth(g, layout) {
+  g.save();
+  for (const { f, x, y, width } of layout) {
+    const teamColor = TEAM_COLORS[f.team];
+    const health = Math.max(0, Math.min(1, f.hp / f.max));
+    const mana = Math.max(0, Math.min(1, f.mana / f.stats.mana));
+    g.fillStyle = "#5f4a37";
+    g.fillRect(x, y, width, 6);
+    g.fillStyle = teamColor;
+    g.fillRect(x, y, width * health, 6);
+    g.fillStyle = "#334653";
+    g.fillRect(x, y + 8, width, 3);
+    g.fillStyle = "#69c8ff";
+    g.fillRect(x, y + 8, width * mana, 3);
+  }
+  g.restore();
 }
 function hexPath(g, col, row, inset = 0.94) {
   const c = hexCenter(col, row);
@@ -1260,6 +1317,13 @@ const COVERAGE_COLORS = {
   swap: { fill: "#ffca5266", edge: "#ffdf7b" },
 };
 
+const PLACEMENT_COLORS = {
+  grid: "#c6ad8770",
+  zone: { fill: "#6da9a434", edge: "#6da9a4b8" },
+  available: { fill: "#a7ddd54a", edge: "#a7ddd5" },
+  selected: "#f6cf72",
+};
+
 function drawCoverageHex(g, cell, inset, colors, lineWidth) {
   hexPath(g, cell.col, cell.row, inset);
   g.fillStyle = colors.fill;
@@ -1315,26 +1379,52 @@ function drawPlacementTarget(g, target) {
   g.restore();
 }
 
+function drawPlacementSelection(g, fighter) {
+  const { x, y, s } = project(fighter.x, fighter.y);
+  const radius = view.cell * s * 0.38;
+  g.save();
+  g.beginPath();
+  g.ellipse(x, y, radius, radius * 0.47, 0, 0, Math.PI * 2);
+  g.strokeStyle = "#382715";
+  g.lineWidth = 5;
+  g.stroke();
+  g.strokeStyle = PLACEMENT_COLORS.selected;
+  g.lineWidth = 2.5;
+  g.stroke();
+  g.restore();
+}
+
 function drawBoard(g, coverage, selected) {
   const origin = coverage?.origin;
-  const nearby = selected && neighbors(selected.col, selected.row).filter((hex) =>
-    hex.row >= ROWS_PER_SIDE && !F.some((f) => f.col === hex.col && f.row === hex.row),
-  );
+  const source = coverage?.from || selected;
+  const occupied = new Set();
+  if (selected) {
+    for (const fighter of alive(0)) {
+      if (fighter !== selected) occupied.add(fighter.row * COLS + fighter.col);
+    }
+  }
   for (let row = 0; row < ROWS; row++)
     for (let col = 0; col < COLS; col++) {
       hexPath(g, col, row);
       const mine = row >= ROWS_PER_SIDE;
       g.fillStyle = "#952e191a";
-      if (mine) {
-        g.fillStyle = "#526c1918";
-        if (!battleStarted) g.fillStyle = "#526c193b";
-      }
-      const focused = (selected?.col === col && selected.row === row) || (origin?.col === col && origin.row === row);
-      if (nearby?.some((hex) => hex.col === col && hex.row === row)) g.fillStyle = "#d4cf4275";
-      if (focused) g.fillStyle = "#ffe36b62";
-      g.fill();
+      if (mine) g.fillStyle = "#526c1918";
       g.strokeStyle = "#fff0c454";
       g.lineWidth = Math.max(1, view.cell * 0.025);
+      if (!battleStarted) {
+        g.strokeStyle = PLACEMENT_COLORS.grid;
+        if (mine) {
+          g.fillStyle = PLACEMENT_COLORS.zone.fill;
+          g.strokeStyle = PLACEMENT_COLORS.zone.edge;
+          const isSource = source?.col === col && source.row === row;
+          if (selected && !isSource && !occupied.has(row * COLS + col)) {
+            g.fillStyle = PLACEMENT_COLORS.available.fill;
+            g.strokeStyle = PLACEMENT_COLORS.available.edge;
+            g.lineWidth = Math.max(1.6, view.cell * 0.039);
+          }
+        }
+      }
+      g.fill();
       g.stroke();
       if (coverage) {
         const cell = { col, row };
@@ -1353,13 +1443,13 @@ function drawBoard(g, coverage, selected) {
           drawCoverageHex(g, cell, 0.88, COVERAGE_COLORS.jump, Math.max(2, line * 1.8));
         }
       }
-      if (focused) {
+      if (origin?.col === col && origin.row === row) {
         hexPath(g, col, row);
         g.save();
-        g.strokeStyle = "#ffdf7b";
+        g.strokeStyle = PLACEMENT_COLORS.available.edge;
         g.lineWidth = Math.max(2, view.cell * 0.032);
-        g.shadowColor = "#ffc02e";
-        g.shadowBlur = 10;
+        g.shadowColor = "#234b4b";
+        g.shadowBlur = 5;
         g.stroke();
         g.restore();
       }
@@ -1687,22 +1777,38 @@ function drawImpacts(g) {
     g.restore();
   }
 }
-function drawFloaters(g) {
+function drawFloaters(g, healthLayout, camera) {
+  const left = -camera.x / camera.scale;
+  const right = left + view.W / camera.scale;
+  const labels = [];
+  g.save();
   g.textAlign = "center";
   for (const f of floaters) {
-    const p = project(f.x, f.y),
-      rise = (0.8 - Math.min(0.8, f.t)) * view.cell * 0.6;
+    const p = project(f.x, f.y);
+    if (p.x < left || p.x > right) continue;
+    const rise = (0.8 - Math.min(0.8, f.t)) * view.cell * 0.6;
+    const size = Math.round(Math.max(14, view.cell * 0.22 * (f.size || 1)));
+    const font = `900 ${size}px system-ui`;
+    g.font = font;
+    if (f.font !== font) {
+      f.font = font;
+      f.width = Math.ceil(g.measureText(f.text).width) + 4;
+    }
+    const width = f.width;
+    const x = Math.max(left + 2, Math.min(right - width - 2, p.x - width / 2));
+    const baseline = p.y - fighterHeight(p.s) * (f.lift || 1.15) - rise;
+    labels.push({ f, x, y: baseline - size, width, height: size + 4, size, font });
+  }
+  for (const { f, x, y, width, size, font } of stackCombatLabels(labels, healthLayout)) {
     g.globalAlpha = Math.min(1, f.t / 0.5);
-    // Never below 14 px, so the numbers and ability names stay readable on a small phone board.
-    g.font = `900 ${Math.round(Math.max(14, view.cell * 0.22) * (f.size || 1))}px system-ui`;
+    g.font = font;
     g.lineWidth = 3;
     g.strokeStyle = "#000b";
-    const y = p.y - fighterHeight(p.s) * (f.lift || 1.15) - rise;
-    g.strokeText(f.text, p.x, y);
+    g.strokeText(f.text, x + width / 2, y + size);
     g.fillStyle = f.color;
-    g.fillText(f.text, p.x, y);
+    g.fillText(f.text, x + width / 2, y + size);
   }
-  g.globalAlpha = 1;
+  g.restore();
 }
 function render(g, coverage, selected, camera) {
   g.clearRect(0, 0, view.W, view.H);
@@ -1710,6 +1816,7 @@ function render(g, coverage, selected, camera) {
   g.translate(camera.x, camera.y);
   g.scale(camera.scale, camera.scale);
   drawBoard(g, coverage, selected);
+  if (selected) drawPlacementSelection(g, selected);
   const live = F.filter((f) => f.hp > 0).sort((a, b) => a.y - b.y);
   drawTrails(g);
   for (const f of live) drawFighter(g, f);
@@ -1717,8 +1824,13 @@ function render(g, coverage, selected, camera) {
   drawDeaths(g);
   drawShots(g);
   drawImpacts(g);
-  for (const f of live) drawHealth(g, f);
-  drawFloaters(g);
+  if (battleStarted) {
+    const healthLayout = combatHealthLayout(live, camera);
+    drawFloaters(g, healthLayout, camera);
+    drawCombatHealth(g, healthLayout);
+  } else {
+    for (const f of live) drawPlacementBadge(g, f);
+  }
   g.restore();
 }
 
@@ -1740,6 +1852,7 @@ function initPage() {
   const sceneFrame = globalThis.frameElement;
   const backdrop = sceneFrame?.parentElement?.closest(".arena-backdrop") ?? document.documentElement;
   let placementHero = null;
+  let tapCoverage = null;
   // A tall phone screen: 6 columns and as many rows as fit the height (the board fills the screen to the edges);
   // a wide screen: the TFT board, 7 × 4 per side. Chosen again when the phone is turned, while nobody fights yet.
   function boardInsets(width, height) {
@@ -1801,6 +1914,8 @@ function initPage() {
     // The phone was turned before the battle: take the board that fits the new shape and set the squads again.
     const b = boardFor(r.width, r.height);
     if (!battleStarted && F.length && (b.cols !== COLS || b.far !== FAR)) {
+      clearPlacementPress();
+      selectPlacementHero(null);
       // Keep both squads and the player's placement: each hero goes to the nearest free hex of the same place on the new board.
       const spots = F.map((f) => ({ f, u: (f.col + 0.5) / COLS, v: f.team ? f.row / ROWS_PER_SIDE : (f.row - ROWS_PER_SIDE) / ROWS_PER_SIDE }));
       useBoard(b);
@@ -1817,43 +1932,35 @@ function initPage() {
     let top = insets.top;
     if (FAR > 0.8 && !compactLandscape(r.width, r.height)) top = Math.max(top + Math.min(52, ((r.width * 0.98) / BOARD_W) * 0.85), r.height * 0.235);
     layoutView(r.width, r.height, top, insets.bottom);
-    positionPlacementNote();
-  }
-  function positionPlacementNote() {
-    if (!placementHero) return;
-    const projected = project(placementHero.x, placementHero.y);
-    const { x, y } = arenaScreenPoint(camera, projected);
-    const { top, bottom } = boardInsets(view.W, view.H);
-    placementNote.style.maxHeight = `${Math.max(0, view.H - top - bottom)}px`;
-    const width = placementNote.offsetWidth;
-    const height = placementNote.offsetHeight;
-    const boardLeft = arenaScreenPoint(camera, project(0, placementHero.y)).x;
-    const boardRight = arenaScreenPoint(camera, project(BOARD_W, placementHero.y)).x;
-    let left = x - width / 2;
-    let noteTop = y + view.cell * camera.scale * 0.48;
-    if (boardLeft > width + 20 && x <= view.W / 2) {
-      left = boardLeft - width - 12;
-      noteTop = y - height * 0.75;
-    } else if (view.W - boardRight > width + 20 && x > view.W / 2) {
-      left = boardRight + 12;
-      noteTop = y - height * 0.75;
-    } else if (noteTop + height > view.H - bottom) {
-      noteTop = y - fighterHeight(projected.s) * camera.scale - height - 10;
-      if (x <= view.W / 2) left = x + 24;
-      else left = x - width - 24;
-    }
-    placementNote.style.left = `${Math.max(8, Math.min(left, view.W - width - 8))}px`;
-    placementNote.style.top = `${Math.max(top, Math.min(noteTop, view.H - bottom - height))}px`;
   }
   function selectPlacementHero(hero) {
     placementHero = hero;
-    placementNote.hidden = !hero;
-    if (!hero) return;
-    $("#placementName").textContent = TFT_NAMES[hero.character];
-    $("#placementPortrait").src = portraitUrl(hero.character);
-    $("#placementSkill").textContent = TFT_ABILITIES[hero.character];
-    $("#placementMatchups").innerHTML = roleCounterNote(hero.character) + heroMatchupNotes(hero.character, true);
-    positionPlacementNote();
+    tapCoverage = null;
+    let summary = "";
+    let instruction = "Нажмите на бойца, затем на клетку";
+    if (hero) {
+      summary = TFT_NAMES[hero.character];
+      instruction = "Выберите клетку для прогноза";
+    }
+    $("#placementSummary").textContent = summary;
+    $("#placementInstruction").textContent = instruction;
+  }
+  function previewTappedPlacement(spot) {
+    if (tapCoverage && hexDist(tapCoverage.origin, spot) === 0) {
+      movePlacementHero(placementHero, spot, placementHero);
+      selectPlacementHero(null);
+      return;
+    }
+    tapCoverage = placementCoverage(placementHero, spot);
+    const { target, shield, heal, swap } = tapCoverage;
+    let summary = "Прогноз расстановки";
+    if (target) summary = `Первая цель: ${TFT_NAMES[target.character]}`;
+    if (heal?.length) summary = `Лечение рядом: ${heal.length}`;
+    if (shield?.length) summary = `Щит рядом: ${shield.length}`;
+    let instruction = "Нажмите эту клетку ещё раз, чтобы переставить";
+    if (swap) instruction = `Нажмите ещё раз для обмена · ${TFT_NAMES[swap.character]}`;
+    $("#placementSummary").textContent = summary;
+    $("#placementInstruction").textContent = instruction;
   }
   // ---------- Squad picker: a screen before the board to choose the six heroes and read about each in large type ----------
   let draft = fitToBarn(lineup);
@@ -1864,20 +1971,21 @@ function initPage() {
   }
   let mode = "skirmish";
   let backPath = "/main";
-  let backLabel = "Назад на главную";
+  let backLabel = "На главную";
   const entrance = new URLSearchParams(location.search);
   if (entrance.get("mode") === "tournament" && CHARACTERS.reduce((count, hero) => count + inBarn(hero), 0) >= TOURNAMENT_MIN_FIGHTERS) {
     mode = "tournament";
   }
   if (entrance.get("from") === "garden") {
     backPath = "/garden";
-    backLabel = "Назад в огород";
+    backLabel = "В огород";
   }
   const battleBack = $(".actions .gb-back");
   battleBack.href = backPath;
-  battleBack.setAttribute("aria-label", backLabel);
+  battleBack.textContent = backLabel;
   let match = null;
   let placementDeadline = 0;
+  let placementRemaining = null;
   let nextSkirmishDraft = [...draft];
 
   function newMatch() {
@@ -1892,21 +2000,51 @@ function initPage() {
     newBattle(false, enemy, match.mode);
     beginPlacement();
   }
-  function beginPlacement() {
-    placementDeadline = performance.now() + PLACEMENT_SECONDS * 1000;
+  function beginPlacement(duration = PLACEMENT_SECONDS * 1000) {
+    placementDeadline = performance.now() + duration;
     selectPlacementHero(null);
+    setPlacementControls(true);
     $("#team").hidden = true;
+    hud();
+  }
+  function setPlacementControls(active) {
+    placementNote.hidden = !active;
+    $("#placementCountdown").hidden = !active;
+    $("#editPlacement").hidden = !active;
+    battleBack.hidden = active;
+  }
+  function editPlacement() {
+    if (!placementDeadline) return;
+    placementRemaining = placementDeadline - performance.now();
+    if (placementRemaining <= 0) {
+      placementRemaining = null;
+      confirmPlacement();
+      return;
+    }
+    placementDeadline = 0;
+    clearPlacementPress();
+    selectPlacementHero(null);
+    draft = [...lineup];
+    while (draft.length < targetSize()) draft.push(null);
+    $("#picker").hidden = false;
+    renderPicker();
+  }
+  function resumePlacement() {
+    const duration = placementRemaining;
+    placementRemaining = null;
+    $("#picker").hidden = true;
+    beginPlacement(duration);
   }
   function confirmPlacement() {
     if (!placementDeadline) return;
-    if (drag) placeOnHex(drag.f, drag.from.col, drag.from.row);
-    drag = null;
-    press = null;
+    clearPlacementPress();
     selectPlacementHero(null);
     if (heroCard.open) heroCard.close();
     placementDeadline = 0;
+    setPlacementControls(false);
     startBattle();
     $(".bottom").hidden = true;
+    hud();
   }
   // The battle's glory (decided 14.11.2026, numbers for the test): 10 for a match played, 20 more for a match won;
   // kept in localStorage "glory-battle", never falls. Titles: Новобранец → Боец → Ветеран → Полководец.
@@ -2075,7 +2213,11 @@ function initPage() {
     let title = `Отряд ${chosen.length}/${size}`;
     let modeControls = "";
     let rosterStatus = "";
-    const back = `<a class="gb-back" href="${backPath}" target="_top" aria-label="${backLabel}">← Назад</a>`;
+    const editingPlacement = placementRemaining !== null;
+    const lineupChanged = editingPlacement && draft.some((hero, index) => hero !== (lineup[index] ?? null));
+    let back = `<a class="gb-back" href="${backPath}" target="_top" aria-label="${backLabel}">← Назад</a>`;
+    if (editingPlacement) back = "";
+    if (lineupChanged) back = '<button class="gb-back" type="button" id="resetPlacementEdit">Вернуть прежний состав</button>';
     const barracksCount = CHARACTERS.reduce((total, hero) => total + inBarn(hero), 0);
     if (swapping()) {
       title = `Реванш · замен осталось ${Math.max(0, left)}`;
@@ -2085,7 +2227,7 @@ function initPage() {
         const available = match.rosters[0].length - gone.length - chosen.length;
         rosterStatus = `<p class="pk-note">В строю ${chosen.length}/${size} · В запасе ${available} · Выбыли: ${listNames(gone) || "никто"}</p>`;
       }
-    } else {
+    } else if (!editingPlacement) {
       let tournamentDisabled = "";
       let tournamentLabel = "Турнир";
       if (barracksCount < TOURNAMENT_MIN_FIGHTERS) {
@@ -2185,6 +2327,8 @@ function initPage() {
     const rosterScroll = box.querySelector(".pk-heroes")?.scrollTop || 0;
     const canContinue = full && short <= 0;
     let goText = "Расставить отряд →";
+    if (editingPlacement) goText = "К расстановке →";
+    if (lineupChanged) goText = "Применить состав →";
     let goDisabled = "";
     if (!canContinue) goDisabled = "disabled";
     if (!full) goText = "Выберите ещё " + (size - chosen.length);
@@ -2237,8 +2381,29 @@ function initPage() {
         if (event.detail === 0) box.querySelector(`[data-add="${c}"]`)?.focus({ preventScroll: true });
       };
     }
+    if (lineupChanged) {
+      $("#resetPlacementEdit").onclick = () => {
+        draft = Array.from({ length: size }, (_, index) => lineup[index] ?? null);
+        renderPicker();
+        $("#pickGo").focus({ preventScroll: true });
+      };
+    }
     $("#pickGo").onclick = () => {
       if (!canContinue) return;
+      if (editingPlacement) {
+        if (lineupChanged) {
+          if (match.mode === "tournament") {
+            match.active[0] = selectRosterUnits(match.rosters[0], match.active[0], chosen);
+          } else if (!match.rematch) {
+            nextSkirmishDraft = [...chosen];
+          }
+          chosen.forEach((hero, index) => {
+            if (hero !== lineup[index]) setLineupSlot(index, hero);
+          });
+        }
+        resumePlacement();
+        return;
+      }
       if (swapping()) {
         lineup = draft.filter(Boolean);
         if (match.mode === "tournament") {
@@ -2298,10 +2463,11 @@ function initPage() {
     $("#timer").style.color = timerColor;
     $("#hp0").style.width = 100 * teamHealth(0) + "%";
     $("#hp1").style.width = 100 * teamHealth(1) + "%";
-    $("#energy").textContent = overtimeText;
+    const overtime = $("#overtime");
+    if (overtime.textContent !== overtimeText) overtime.textContent = overtimeText;
     const start = $("#start");
     start.disabled = !!result && !resultShown;
-    start.textContent = "Готов";
+    start.textContent = "Начать бой";
     if (result && match?.over) start.textContent = "Новый соперник";
     else if (result && match) start.textContent = `Раунд ${match.round + 1} →`;
     const team = $("#team");
@@ -2315,6 +2481,10 @@ function initPage() {
     let stage = "Стычка";
     if (match?.rematch) stage = "Бот принял реванш";
     if (match?.mode === "tournament") stage = `Раунд ${match.round}/${MATCH_ROUNDS} · ${match.wins.join(":")}`;
+    if (placementDeadline || placementRemaining !== null) {
+      stage = "Расстановка";
+      if (match?.mode === "tournament") stage += ` · ${match.round}/${MATCH_ROUNDS}`;
+    }
     $("#round").textContent = stage;
   }
   // The result comes RESULT_DELAY ms after the last blow: the falls and the last numbers are seen first, then the
@@ -2368,8 +2538,11 @@ function initPage() {
     $(".field").classList.add("over");
     resultTimer = setTimeout(() => {
       resultShown = true;
+      floaters = [];
       $("#after").append($(".actions"));
       $("#after").hidden = false;
+      hud();
+      $("#result").focus({ preventScroll: true });
     }, RESULT_DELAY);
     $("#resultText").textContent = title;
     $("#resultDetail").textContent = detail.trim();
@@ -2379,6 +2552,7 @@ function initPage() {
     else if (resultShown) openNextPicker();
   };
   $("#team").onclick = requestRematch;
+  $("#editPlacement").onclick = editPlacement;
   const point = (e) => {
     const r = canvas.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
@@ -2414,7 +2588,6 @@ function initPage() {
     placeOnHex(hero, col, row);
     return true;
   }
-  $("#placementClose").onclick = () => selectPlacementHero(null);
   const touches = new Map();
   let pinch = null;
   let cameraGesture = false;
@@ -2508,20 +2681,24 @@ function initPage() {
     }
     drag = null;
     if (moved) return;
-    if (tap === placementHero) selectPlacementHero(null);
-    else if (tap?.team === 0) selectPlacementHero(tap);
-    else if (tap) {
+    if (tap?.team === 1) {
       selectPlacementHero(null);
       heroCardActions.hidden = true;
       const traits = teamTraits(F.filter((f) => f.team === tap.team).map((f) => f.character));
       const details = HERO_TAGS[tap.character].map((id) => `<p>${groupNote(id, traits)}</p>`).join("");
       openHeroCard(tap.character, "Соперник", details);
-    } else if (placementHero) {
-      const spot = tappedHex(m);
-      if (!spot || spot.row < ROWS_PER_SIDE) return;
-      const other = placementSwap(placementHero, spot);
-      if (other) selectPlacementHero(other);
-      else if (movePlacementHero(placementHero, spot, placementHero)) selectPlacementHero(null);
+      return;
+    }
+    if (!placementHero) {
+      if (tap) selectPlacementHero(tap);
+      return;
+    }
+    const spot = tap || tappedHex(m);
+    if (!spot || spot.row < ROWS_PER_SIDE) return;
+    if (hexDist(spot, placementHero) === 0) {
+      selectPlacementHero(null);
+    } else {
+      previewTappedPlacement({ col: spot.col, row: spot.row });
     }
   });
   function cancelDrag(e) {
@@ -2540,7 +2717,6 @@ function initPage() {
     if (e.deltaMode === WheelEvent.DOM_DELTA_LINE) delta *= 16;
     if (e.deltaMode === WheelEvent.DOM_DELTA_PAGE) delta *= view.H;
     moveCamera(camera.scale * Math.exp(-delta * 0.002), anchor, screen);
-    positionPlacementNote();
   }, { passive: false });
   addEventListener("resize", resize);
   const panelObserver = new ResizeObserver(resize);
@@ -2620,7 +2796,9 @@ function initPage() {
     // Death effects play on even when the battle has just ended.
     stepDeaths(dt * rate);
     updateDragCoverage();
-    render(g, coverage, placementHero, camera);
+    let selected = placementHero;
+    if (placementDeadline && press?.moved && drag) selected = drag.f;
+    render(g, coverage || tapCoverage, selected, camera);
     hud();
     nextFrame(frame);
   }

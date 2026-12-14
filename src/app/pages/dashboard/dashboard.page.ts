@@ -4,6 +4,7 @@ import { IonContent } from '@ionic/angular/standalone';
 import type { Account, TonConnectUI } from '@tonconnect/ui';
 import { HarvestSummary, keeperOf, loadProfile, summary } from '../../data/player';
 
+const SKIRMISH_FIGHTERS = 6;
 const TOURNAMENT_FIGHTERS = 12;
 const WALLET_CONNECTED_KEY = 'garden-ton-connected';
 const plural = new Intl.PluralRules('ru');
@@ -86,6 +87,7 @@ export class DashboardPage implements OnInit, OnDestroy {
   readonly walletAddress = signal('');
   readonly walletNotice = signal('');
   readonly walletBusy = signal(false);
+  readonly skirmishFighters = SKIRMISH_FIGHTERS;
   readonly tournamentFighters = TOURNAMENT_FIGHTERS;
   fighters: Fighter[] = [];
   fighterCardsReady = false;
@@ -93,6 +95,7 @@ export class DashboardPage implements OnInit, OnDestroy {
   gardenLevel = 1;
   coinBalance = '';
   army = 0;
+  armyLabel = '';
   readyHarvest = '';
   harvestWait = '';
   harvestView: string | null = null;
@@ -124,6 +127,7 @@ export class DashboardPage implements OnInit, OnDestroy {
     this.gardenLevel = state.gardenLevel;
     this.coinBalance = coins.format(state.gold);
     this.army = state.army;
+    this.armyLabel = amount(this.army, ['боец', 'бойца', 'бойцов']);
     this.readyHarvest = harvestLabel(state.harvest);
     this.harvestView = null;
     if (this.readyHarvest) this.harvestView = 'harvest';

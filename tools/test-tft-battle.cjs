@@ -20,6 +20,25 @@ const setup=(units)=>`newBattle(false);for(const f of F)f.hp=0;${units.map(([nam
  run("setLineupSlot(0,'carrot')");assert.equal(run('F[0].character'),'carrot');
  console.log('PASS: hex placement, hex distance, lineup slots');
 }
+{
+ const run=context();
+ assert(run(`(() => {
+   const front = { x: 10, y: 80, width: 45, height: 15 };
+   const middle = { x: 15, y: 75, width: 45, height: 15 };
+   const rear = { x: 20, y: 62, width: 45, height: 15 };
+   const distant = { x: 75, y: 75, width: 45, height: 15 };
+   stackCombatLabels([rear, middle, front, distant]);
+   return front.y === 80 && middle.y === 62 && rear.y === 44 && distant.y === 75;
+ })()`), 'overlapping combat plates stack while a separate plate stays above its own fighter');
+ assert(run(`(() => {
+   const health = { x: 10, y: 80, width: 40, height: 11 };
+   const firstHit = { x: 12, y: 76, width: 20, height: 18 };
+   const secondHit = { x: 16, y: 75, width: 24, height: 18 };
+   const labels = stackCombatLabels([firstHit, secondHit], [health]);
+   return labels.length === 2 && health.y === 80 && firstHit.y === 59 && secondHit.y === 38;
+ })()`), 'damage labels move above reserved health bars without moving them or hiding other hits');
+ console.log('PASS: combat indicators and damage labels stay clear in a cluster');
+}
 for(let i=0;i<20;i++){
  const run=context();
  run('newBattle(false);startBattle();globalThis.clash=0;for(let k=0;k<60*(BATTLE_TIME+1)&&running;k++){step(1/60);const live=F.filter(f=>f.hp>0);if(new Set(live.map(f=>f.col+":"+f.row)).size!==live.length)clash++}');

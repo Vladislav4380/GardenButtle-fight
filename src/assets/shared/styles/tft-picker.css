@@ -92,6 +92,7 @@
 #picker .pk-note.warn { color: #ffcf9e; }
 #picker .pick-go { justify-content: space-between; align-items: center; min-height: 56px; padding-block: 4px; border-color: var(--arena-edge); background: #26170d70; }
 #picker .pick-go button { min-height: 44px; padding: 0 18px; font-size: 16px; font-weight: 700; }
+#picker #pickGo:only-child { margin-inline-start: auto; }
 #picker .gb-primary { color: #fff1c7; background: var(--arena-action); border: 0; box-shadow: none; text-shadow: 0 1px 2px #1a2305; }
 
 @media (hover: hover) {
@@ -209,17 +210,26 @@
 .app .top #round { padding: 2px 7px; border-radius: 5px; background: #40500c; color: #fff3cd; }
 .app .top .mid { min-width: 0; }
 .app .top #round { max-width: 100%; white-space: normal; text-align: center; }
-.field > .placement-note {
-  border: 1px solid transparent;
-  border-image: var(--arena-frame);
-  filter: drop-shadow(0 3px 4px #281309ad);
-  color: var(--arena-ink);
+.app .top #placementCountdown { color: var(--arena-cream); font-size: 11px; line-height: 1.15; white-space: nowrap; }
+.app .top #overtime {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.app .top #overtime:not(:empty) {
+  padding: 4px 9px;
+  border: 1px solid #e99c78;
+  border-radius: 6px;
+  background: #56251a;
+  color: #fff2da;
+  font: 800 12px/1.15 system-ui;
 }
 .app > .bottom { min-height: 52px; }
 .app > .bottom[hidden] { display: block; visibility: hidden; pointer-events: none; }
 .app > .bottom .actions { display: grid; grid-template-columns: minmax(80px, 2fr) minmax(0, 3fr); gap: 8px; }
 .app > .bottom .actions > :is(button, a) { height: 52px; min-width: 0; font-size: clamp(15px, 2.5vw, 20px); }
-.app > .bottom .actions #energy { display: none; }
 .app .actions :is(.gb-back, .ghost) {
   border: 1px solid var(--arena-edge);
   border-radius: 8px;
@@ -240,32 +250,22 @@
   .app > .bottom[hidden] { display: none; }
 }
 .placement-note {
-  position: absolute;
-  z-index: 3;
   display: grid;
-  grid-template-columns: clamp(34px, 8vw, 50px) minmax(0, 1fr);
-  align-items: center;
-  gap: 6px 9px;
-  width: min(306px, calc(100% - 16px));
-  padding: 13px 16px;
-  font: 400 clamp(12px, 1.6vw, 14px)/1.2 var(--arena-serif);
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  align-content: center;
+  gap: 2px;
+  min-height: 46px;
+  margin: 0 0 5px;
+  padding: 4px 8px;
+  border: 1px solid var(--arena-edge);
+  border-radius: 8px;
+  background: var(--arena-wood);
+  color: var(--arena-cream);
+  font: 500 12px/1.2 system-ui;
+  text-align: center;
 }
-.placement-note[hidden] { display: none; }
-.placement-note > img { width: 100%; height: 54px; object-fit: contain; }
-.placement-summary { padding-right: 22px; }
-.placement-summary > strong { display: block; margin-bottom: 3px; font-size: 1.25em; }
-.placement-note :is(.placement-matchups, .placement-instruction) {
-  grid-column: 1 / -1;
-  padding-top: 5px;
-  border-top: 1px solid #9b612b63;
-}
-.placement-matchups p { margin: 0; }
-.placement-matchups p + p { margin-top: 3px; }
-.placement-instruction { color: #603d1d; }
-.placement-note #placementClose { position: absolute; top: 4px; right: 4px; width: 32px; height: 32px; padding: 3px; border: 0; background: none; }
-.placement-note #placementClose img { display: block; width: 100%; height: 100%; }
+.placement-note strong { font-weight: 800; }
+.placement-note strong:empty { display: none; }
+.app :is(#placementCountdown, #placementNote, #editPlacement, .actions .gb-back)[hidden] { display: none; }
 @media (min-width: 1050px) {
   .app > .bottom { width: min(520px, calc(100% - 20px)); }
 }
@@ -274,11 +274,6 @@
   .app > .bottom { width: min(610px, calc(100% - 24px)); min-height: 62px; }
   .app > .bottom .actions > :is(button, a) { height: 62px; }
 }
-@media (max-height: 450px) {
-  .placement-note { grid-template-columns: 32px minmax(0, 1fr); padding-block: 9px; font-size: 11px; }
-  .placement-note > img { height: 38px; }
-}
-.app #energy { color: #ffd56b; }
 .app .actions #start {
   color: #fff1c7;
   background: var(--arena-action);
@@ -294,5 +289,5 @@
   border-image: var(--arena-frame);
   box-shadow: none;
 }
-.field .result strong { font-family: var(--arena-serif); }
+.field .result h2 { font-family: var(--arena-serif); }
 .field .result span { color: #603d1d; }

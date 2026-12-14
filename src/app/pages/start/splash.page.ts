@@ -9,7 +9,7 @@ import { loadProfile } from '../../data/player';
     <div class="splash-overlay"></div>
     <div class="splash-content">
       <div class="loading-block">
-        <div class="loading-text"><img class="loading-icon" src="assets/ui/hud/hud-nav-garden.png" alt="" aria-hidden="true" />Подготавливаем грядки...</div>
+        <div class="loading-text"><img class="loading-icon" src="/assets/ui/dashboard/nav-garden-painted.webp" alt="" aria-hidden="true" />Подготавливаем грядки...</div>
         <div class="progress"><div class="progress-fill" [style.width.%]="progress"></div></div>
         <div class="progress-value">{{ progress }}%</div>
       </div>

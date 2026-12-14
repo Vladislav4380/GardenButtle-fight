@@ -18,14 +18,14 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 /* After a battle: the result panel and, under it, the buttons across the whole screen. */
 .after{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px;padding:0 12px calc(max(12px,0px) + 60px)}.after[hidden],.bottom[hidden]{display:none}
 .after .actions{display:flex;width:100%;max-width:520px;flex-direction:column;gap:12px;animation:result-in .45s .35s cubic-bezier(.2,1.3,.4,1) both}
-.after .actions button{width:100%;height:62px;font-size:20px}.after #start{order:-1}.after #energy{display:none}.garden-link-label{display:none}.after .garden-link{display:flex;justify-content:center;align-items:center;width:100%;gap:8px;color:#fff0cf;font:800 18px system-ui}.after .garden-link-label{display:inline}
+.after .actions button{width:100%;height:62px;font-size:20px}.garden-link-label{display:none}.after .garden-link{display:flex;justify-content:center;align-items:center;width:100%;gap:8px;color:#fff0cf;font:800 18px system-ui}.after .garden-link-label{display:inline}
 .result{width:min(340px,100%);box-sizing:border-box;padding:18px 22px;text-align:center}
-.result strong{display:block;font-size:28px}
+.result h2{margin:0;font-size:28px}
 /* End of a round: the field dims slowly, then the result panel rises in and its title pops. */
 .field::after{content:"";position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 1.2s ease}
 .field.over::after{opacity:.45}
 .result{animation:result-in .55s cubic-bezier(.2,1.3,.4,1) both}
-.result strong{animation:result-pop .5s .25s ease-out both}
+.result h2{animation:result-pop .5s .25s ease-out both}
 @keyframes result-in{from{opacity:0;transform:translateY(40px) scale(.8)}to{opacity:1;transform:none}}
 @keyframes result-pop{from{opacity:0;transform:scale(1.4)}to{opacity:1;transform:scale(1)}}.result span{font-size:13px;color:#cfe3c4;white-space:pre-line}
 .bottom{position:absolute;left:50%;bottom:clamp(8px,3dvh,30px);transform:translateX(-50%);z-index:4;width:min(440px,calc(100% - 20px))}
@@ -35,9 +35,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .actions button:disabled{filter:grayscale(.5) brightness(.8)}
 .actions .ghost{color:#ffeccb;text-shadow:0 1px 0 #000a;border-color:#2e1a08;background:linear-gradient(#9b6b3c,#6e4524 60%,#55341a);box-shadow:inset 0 2px 0 #ffffff30,0 4px 0 #2e1a08,0 8px 16px #000a}
 /* The buttons keep to the left: the free host shows its banner in the bottom right corner. */
-#energy{order:1;margin-left:auto;font:800 13px system-ui;color:#9fe3ff}
 /* On a phone the three battle buttons share the row evenly: the garden square, then the two wide buttons of the same width, the text wrapping instead of running off the screen. */
-@media (max-width:600px){.actions{display:grid;grid-template-columns:58px 1fr 1fr;gap:8px}.actions #energy{display:none}.actions .garden-link{width:58px}.actions button{min-width:0;padding:0 6px;font-size:16px;line-height:1.1;white-space:normal}}
+@media (max-width:600px){.actions{display:grid;grid-template-columns:58px 1fr 1fr;gap:8px}.actions .garden-link{width:58px}.actions button{min-width:0;padding:0 6px;font-size:16px;line-height:1.1;white-space:normal}}
 .slots{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
 .slot{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:4px 1px;border-radius:10px;border:1px solid #395e45;background:#16301f;color:#edf7ec;font:700 12px system-ui}.slot>span:not(.tags){max-width:100%;letter-spacing:-.03em;white-space:nowrap;overflow:hidden}
 .slot{position:relative}.slot .tags{order:3;display:flex;justify-content:center;gap:3px;line-height:0}
@@ -78,7 +77,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 @media (orientation:landscape) and (max-height:760px){
 /* Between rounds and after the match sideways: the result on the left, the buttons beside it, all inside the field. */
 .after{flex-direction:row;align-items:center;gap:14px;padding:8px 12px max(8px,0px);overflow-y:auto}
-.result{width:min(340px,56%);max-height:100%;overflow-y:auto;padding:12px 16px}.result strong{font-size:22px}
+.result{width:min(340px,56%);max-height:100%;overflow-y:auto;padding:12px 16px}.result h2{font-size:22px}
 .after .actions{width:auto;flex:0 1 250px;max-width:260px;gap:8px}
 .after .actions button{height:48px;font-size:16px;line-height:1.1;white-space:normal}
 }
@@ -91,27 +90,22 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
   .actions:has(.gb-back) {grid-template-columns:minmax(88px,auto) 1fr 1fr}
   .after .actions .gb-back {width:100%}
 </style>
-<link rel="stylesheet" href="/assets/shared/styles/tft-picker.css?v=20261209-placement-only">
+<link rel="stylesheet" href="/assets/shared/styles/tft-picker.css?v=20261214-placement-return">
 </head>
 <body><main class="app">
 <header class="top">
 <div class="team">Ваш отряд<div class="bar"><i id="hp0"></i></div></div>
-<div class="mid"><div class="clock"><div class="timer" id="timer">01:00</div><button class="sound" id="sound" aria-label="Выключить звук">🔊</button></div><small id="round"></small></div>
+<div class="mid"><small id="placementCountdown" hidden>До начала боя</small><div class="clock"><div class="timer" id="timer">01:00</div><button class="sound" id="sound" aria-label="Выключить звук">🔊</button></div><small id="round"></small></div>
 <div class="team enemy">Соперник<div class="bar"><i id="hp1"></i></div></div>
+<small id="overtime" role="status"></small>
 </header>
 <section class="field">
 <canvas id="cv" role="img" aria-label="Игровое поле: ваш отряд внизу, соперник вверху"></canvas>
-<aside class="placement-note" id="placementNote" aria-labelledby="placementName" hidden>
-  <img id="placementPortrait" alt="">
-  <div class="placement-summary"><strong id="placementName"></strong><span id="placementSkill"></span></div>
-  <div class="placement-matchups" id="placementMatchups"></div>
-  <div class="placement-instruction">Выберите клетку</div>
-  <button type="button" class="garden-key" id="placementClose" aria-label="Снять выделение"><img src="/assets/garden/garden-object-card-close.webp" alt=""></button>
-</aside>
-<div class="after" id="after" hidden><div class="result" id="result"><strong id="resultText"></strong><span id="resultDetail"></span></div></div>
+<div class="after" id="after" hidden><section class="result" id="result" tabindex="-1" aria-labelledby="resultText" aria-describedby="resultDetail"><h2 id="resultText"></h2><span id="resultDetail"></span></section></div>
 </section>
 <footer class="bottom">
-<div class="actions"><span id="energy"></span><a class="gb-back" href="/main" target="_top">← Назад</a><button class="ghost" id="team">Изменить отряд</button><button id="start">Начать бой</button></div>
+<p id="placementNote" class="placement-note" aria-live="polite" hidden><strong id="placementSummary"></strong><span id="placementInstruction"></span></p>
+<div class="actions"><button type="button" class="ghost" id="editPlacement" hidden>← К отряду</button><button id="start">Начать бой</button><button class="ghost" id="team">Запросить реванш</button><a class="gb-back" href="/main" target="_top">На главную</a></div>
 </footer>
 <section class="picker" id="picker" hidden></section>
 </main>
@@ -125,7 +119,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
     <div class="object-card-actions" hidden><button class="gb-primary" type="button"></button></div>
   </div>
 </dialog>
-<script src="/assets/shared/runtime/sheet-sprites.js"></script>
+<script src="/assets/shared/runtime/sheet-sprites.js?v=20261214-placement-palette"></script>
 <script src="/assets/shared/runtime/combat-mix.js"></script>
 <script>
 /* Opened as a Telegram Mini App (Telegram adds tgWebApp… to the address): load Telegram's script, take the whole
@@ -158,5 +152,5 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
   updateBackdrop();
 })();
 </script>
-<script src="/assets/shared/runtime/tft-battle.js?v=20261209-placement-only"></script>
+<script src="/assets/shared/runtime/tft-battle.js?v=20261214-home-exit"></script>
 </body></html>

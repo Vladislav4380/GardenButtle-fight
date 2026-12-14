@@ -51,9 +51,20 @@ function sheetFrame(frames, state, row, phase) {
 // Enemy look for sheet heroes: a faint purple tint (about a seventh, so every hero keeps its own colours) and a thin,
 // half-transparent purple outline around the figure; the red health bar does the rest. The result is ENEMY_PAD pixels larger on each side; drawSheetFrame places it.
 const sheetTintCache = new WeakMap(),
+  sheetPlacementTintCache = new WeakMap(),
   ENEMY_PAD = 7;
-function sheetEnemyTint(source) {
-  let out = sheetTintCache.get(source);
+function sheetEnemyTint(source, placement) {
+  let cache = sheetTintCache;
+  let outline = "#b45cff";
+  let outlineAlpha = 0.6;
+  let tintAlpha = 0.15;
+  if (placement) {
+    cache = sheetPlacementTintCache;
+    outline = "#a58abb";
+    outlineAlpha = 0.36;
+    tintAlpha = 0.07;
+  }
+  let out = cache.get(source);
   if (out) return out;
   const pad = ENEMY_PAD,
     w = source.width + pad * 2,
@@ -64,30 +75,31 @@ function sheetEnemyTint(source) {
   const s = shape.getContext("2d");
   s.drawImage(source, pad, pad);
   s.globalCompositeOperation = "source-in";
-  s.fillStyle = "#b45cff";
+  s.fillStyle = outline;
   s.fillRect(0, 0, w, h);
   out = document.createElement("canvas");
   out.width = w;
   out.height = h;
   const t = out.getContext("2d");
   // The outline: the purple silhouette stamped around the figure.
-  t.globalAlpha = 0.6;
+  t.globalAlpha = outlineAlpha;
   for (let a = 0; a < 16; a++) t.drawImage(shape, Math.cos((a / 16) * Math.PI * 2) * 3, Math.sin((a / 16) * Math.PI * 2) * 3);
   t.globalAlpha = 1;
   t.drawImage(source, pad, pad);
   // The light tint on the figure only.
   t.globalCompositeOperation = "source-atop";
-  t.globalAlpha = 0.15;
+  t.globalAlpha = tintAlpha;
   t.fillStyle = "#8a3cff";
   t.fillRect(pad, pad, source.width, source.height);
   out.pad = pad;
-  sheetTintCache.set(source, out);
+  cache.set(source, out);
   return out;
 }
 // Draws a cut frame with its feet at (0, 0) of the current transform, scaled by z; enemies get the tint and outline.
-function drawSheetFrame(g, fr, z, enemy) {
-  const img = enemy ? sheetEnemyTint(fr.canvas) : fr.canvas,
-    pad = img.pad || 0;
+function drawSheetFrame(g, fr, z, enemy, placement = false) {
+  let img = fr.canvas;
+  if (enemy) img = sheetEnemyTint(img, placement);
+  const pad = img.pad || 0;
   g.drawImage(img, -(fr.ax + pad) * z, -(fr.ay + pad) * z, img.width * z, img.height * z);
 }
 // A hero turns only when the new direction has lasted DIRECTION_HOLD seconds: small back-and-forth steps (a shooter
