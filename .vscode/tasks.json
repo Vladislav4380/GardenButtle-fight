@@ -1,0 +1,35 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Garden Battle: dev server",
+      "type": "shell",
+      "command": "npm",
+      "args": [
+        "run",
+        "start",
+        "--",
+        "--port",
+        "4220"
+      ],
+      "windows": {
+        "command": "npm.cmd"
+      },
+      "isBackground": true,
+      "options": {
+        "env": {
+          "NG_CLI_ANALYTICS": "false",
+          "NO_COLOR": "1"
+        }
+      },
+      "problemMatcher": {
+        "base": "$tsc",
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "^> ng serve\\b",
+          "endsPattern": "Local:\\s+http://127\\.0\\.0\\.1:4220/"
+        }
+      }
+    }
+  ]
+}

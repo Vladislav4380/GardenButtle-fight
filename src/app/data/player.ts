@@ -128,6 +128,66 @@ const GROW: Record<string, number> = {
   grape: 60, pineapple: 90, banana: 60, cherry: 30, parsley: 15, dill: 15,
 };
 
+const FRUIT_TREES = new Set(['peach', 'walnut', 'grape', 'pineapple', 'banana', 'cherry']);
+const ORANGERY_CAPACITY = 8;
+
+interface Planting {
+  crop?: string | null;
+  at?: number;
+  born?: number;
+  n?: number;
+  quick?: boolean;
+}
+
+interface GardenObject extends Planting {
+  kind: string;
+  buildUntil?: number;
+  slots?: Planting[];
+}
+
+export interface HarvestSummary {
+  beds: number;
+  trees: number;
+  orangeries: number;
+  underGlass: number;
+  nextInMinutes: number | null;
+}
+
+function harvestSummary(objects: GardenObject[], now: number): HarvestSummary {
+  const result: HarvestSummary = { beds: 0, trees: 0, orangeries: 0, underGlass: 0, nextInMinutes: null };
+
+  function ready(planting: Planting, crop = planting.crop): boolean {
+    if (!crop || !Object.hasOwn(GROW, crop) || !Number.isFinite(planting.at)) return false;
+    const duration = GROW[crop] * 60000;
+    if (FRUIT_TREES.has(crop)) {
+      const harvests = planting.n ?? 0;
+      const lifetime = (10 + Number(harvests === 9)) * duration;
+      if (harvests >= 10 || now - (planting.born ?? planting.at ?? now) >= lifetime) return false;
+    }
+    let growTime = duration;
+    if (planting.quick) growTime = 75000;
+    const remaining = (planting.at ?? now) + growTime - now;
+    if (remaining <= 0) return true;
+    const minutes = Math.ceil(remaining / 60000);
+    result.nextInMinutes = Math.min(result.nextInMinutes ?? minutes, minutes);
+    return false;
+  }
+
+  for (const object of objects) {
+    if ((object.buildUntil ?? 0) > now) continue;
+    if (object.kind === 'bed' && ready(object)) result.beds++;
+    if (object.kind.startsWith('tree-') && ready(object, object.kind.slice(5))) result.trees++;
+    if (!Array.isArray(object.slots)) continue;
+    const readySlots = object.slots.filter((slot) => ready(slot)).length;
+    if (object.kind === 'orangery' && readySlots >= ORANGERY_CAPACITY) {
+      result.orangeries++;
+    } else {
+      result.underGlass += readySlots;
+    }
+  }
+  return result;
+}
+
 export interface Glory {
   points: number;
   // the next title's threshold (the last one's when at the top)
@@ -154,6 +214,7 @@ export interface Summary {
   orderGold: number[];
   garden: Glory;
   battle: Glory;
+  harvest: HarvestSummary;
 }
 
 const glory = (list: [number, string][], n: number): Glory => {
@@ -168,7 +229,7 @@ export function summary(): Summary {
   if (!g) {
     // A new player's barracks is empty: the first fighters come from the first harvest.
     const barn = {};
-    return { hasGarden: false, gardenLevel: 1, gold: 3000, army: 0, ripe: 0, growing: 0, dry: 0, pests: 0, orders: 0, ordersReady: 0, nextRipeMin: null, beds: [], barn, orderGold: [], garden: glory(G_TITLES, 0), battle: glory(B_TITLES, battlePoints) };
+    return { hasGarden: false, gardenLevel: 1, gold: 3000, army: 0, ripe: 0, growing: 0, dry: 0, pests: 0, orders: 0, ordersReady: 0, nextRipeMin: null, beds: [], barn, orderGold: [], garden: glory(G_TITLES, 0), battle: glory(B_TITLES, battlePoints), harvest: harvestSummary([], 0) };
   }
   // The garden's clock runs on while it is closed: its time now.
   const now = (g.time || 0) + Math.max(0, Date.now() - (g.real || Date.now())) * (g.speed || 1);
@@ -196,5 +257,6 @@ export function summary(): Summary {
     orderGold: (g.orders || []).filter((o: any) => !o.done).map((o: any) => o.gold),
     garden: glory(G_TITLES, g.glory?.total || 0),
     battle: glory(B_TITLES, battlePoints),
+    harvest: harvestSummary(g.objects || [], now),
   };
 }

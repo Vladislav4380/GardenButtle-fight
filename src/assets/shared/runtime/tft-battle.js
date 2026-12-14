@@ -115,10 +115,9 @@ let F = [],
   rate = 1.5; // the game runs one and a half times faster than real time
 // The starting squad has all six heroes, so a new player sees every synergy switched on.
 let lineup = ["tomato", "zucchini", "carrot", "beet", "pepper", "corn"];
-// Opened from the garden (?from=garden): only the fighters grown there may fight, as many of each as its barn holds
-// (the garden writes the barn to localStorage "garden-barn"). Otherwise every hero, any number of times.
+// The game routes use only the fighters grown in the garden. Catalog previews use the full hero roster.
 const GARDEN_BARN = (() => {
-  if (typeof location === "undefined" || !/[?&]from=garden(&|$)/.test(location.search)) return null;
+  if (typeof location === "undefined" || !/[?&]from=(garden|arena)(&|$)/.test(location.search)) return null;
   try {
     return JSON.parse(localStorage.getItem("garden-barn")) || {};
   } catch {
@@ -1866,7 +1865,11 @@ function initPage() {
   let mode = "skirmish";
   let backPath = "/main";
   let backLabel = "Назад на главную";
-  if (GARDEN_BARN) {
+  const entrance = new URLSearchParams(location.search);
+  if (entrance.get("mode") === "tournament" && CHARACTERS.reduce((count, hero) => count + inBarn(hero), 0) >= TOURNAMENT_MIN_FIGHTERS) {
+    mode = "tournament";
+  }
+  if (entrance.get("from") === "garden") {
     backPath = "/garden";
     backLabel = "Назад в огород";
   }

@@ -69,3 +69,9 @@ function fighterCardDetails(hero) {
     <p><b>Умение</b> ${TFT_ABILITIES[hero]}</p>
     ${roleCounterNote(hero)}${heroMatchupNotes(hero)}`;
 }
+
+globalThis.gardenFighterCards = {
+  names: TFT_NAMES,
+  details: fighterCardDetails,
+  fill: fillObjectCard,
+};

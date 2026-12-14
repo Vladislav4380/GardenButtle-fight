@@ -1,39 +1,158 @@
 <ion-content fullscreen class="dashboard-page">
   <div class="dashboard-viewport">
     <main class="dashboard-shell">
-      <gb-dashboard-header
-        [playerName]="header.playerName"
-        [avatarCode]="header.avatarCode"
-        [coins]="header.coins"
-        [gems]="header.gems"
-        [xpCurrent]="header.xpCurrent"
-        [xpTarget]="header.xpTarget"
-        [xpTitle]="header.xpTitle"
-      ></gb-dashboard-header>
+      <header class="arena-header">
+        <div class="player-status">
+          <a class="profile-link" routerLink="/avatar" aria-label="Профиль игрока">
+            <img [src]="avatar.preview" [alt]="avatar.name" [class.twilight]="avatar.code === 'twilight_druid'">
+          </a>
+          <div class="progress-header">
+            <a class="battle-rank" routerLink="/glory" [queryParams]="{ tab: 'battle' }">
+              <img src="/assets/ui/dashboard/icon-rank.webp" alt=""><span>{{ battleTitle }}</span>
+            </a>
+            <span>Огородник · ур. {{ gardenLevel }}</span>
+          </div>
+          <div class="coin-balance" [attr.aria-label]="'Монет: ' + coinBalance">
+            <img src="/assets/ui/dashboard/icon-coin.webp" alt="">
+            <span>{{ coinBalance }}</span>
+          </div>
+        </div>
+        <button class="wallet-button" type="button" [disabled]="walletBusy()" (click)="openWallet(walletDialog)">
+          <img src="/assets/ui/dashboard/icon-wallet.webp" alt="">
+          <span>Кошелёк</span>
+          @if (walletAddress()) {
+            <span class="wallet-status" aria-label="Подключён"></span>
+          }
+        </button>
+      </header>
 
-      <section class="dashboard-content" aria-label="Основные блоки страницы">
-        <gb-dashboard-garden-card
-          [title]="gardenCard.title"
-          [iconSrc]="gardenCard.iconSrc"
-          [summaryText]="gardenCard.summaryText"
-          [plots]="gardenCard.plots"
-        ></gb-dashboard-garden-card>
+      <div class="dashboard-content">
+        <section class="arena" aria-label="Арена">
+          <div class="arena-banner">
+            <picture>
+              <source media="(min-width: 640px)" srcset="/assets/ui/dashboard/arena-banner.webp">
+              <img src="/assets/ui/dashboard/arena-panorama.webp" width="1024" height="576" alt="">
+            </picture>
+          </div>
+          <a class="arena-action" routerLink="/duels/tft-6x6" [queryParams]="{ from: 'arena' }">
+            <img src="/assets/ui/dashboard/icon-swords.webp" alt="">
+            Собрать отряд
+          </a>
+        </section>
 
-        <gb-dashboard-team-card
-          [title]="teamCard.title"
-          [iconSrc]="teamCard.iconSrc"
-          [summaryText]="teamCard.summaryText"
-          [members]="teamCard.members"
-        ></gb-dashboard-team-card>
+        <section class="fighter-panel" aria-labelledby="fighter-heading">
+          <div class="fighter-heading">
+            <h1 id="fighter-heading">Мои бойцы</h1>
+            <a class="fighter-market" routerLink="/bazaar" [queryParams]="{ tab: 'fighters', from: 'arena' }" aria-label="Рынок бойцов">
+              <img src="/assets/garden/building-stall.png" alt="">Рынок
+            </a>
+          </div>
+          @if (fighters.length) {
+            <ul class="fighter-strip">
+              @for (fighter of fighters; track fighter.id) {
+                <li>
+                  <button #opener class="fighter-tile" type="button" (click)="showFighter(fighterDialog, fighter, opener)"
+                    [attr.aria-label]="fighter.name + ', в наличии ' + fighter.count">
+                    <img [src]="fighter.portrait" alt="" draggable="false">
+                    <span aria-hidden="true">×{{ fighter.count }}</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else if (fighterCardsReady) {
+            <a class="empty-fighters" routerLink="/garden">
+              <img src="/assets/garden/obj/gathering-post.png" alt="">
+              <span><strong>Сборный пункт пуст</strong><small>Собери урожай, чтобы получить бойцов.</small></span>
+              <img class="empty-chevron" src="/assets/ui/hud/chevron-forward.svg" alt="">
+            </a>
+          } @else {
+            <p class="fighters-error" role="status">Не удалось загрузить карточки бойцов. Обнови игру.</p>
+          }
+        </section>
 
-        <gb-dashboard-cards
-          [tournamentCard]="tournamentCard"
-          [rewardsCard]="rewardsCard"
-          [orderGold]="orderGold"
-        ></gb-dashboard-cards>
+        <section class="tournament-panel" aria-labelledby="tournament-heading">
+          <img src="/assets/ui/dashboard/icon-trophy.webp" alt="">
+          <div>
+            <h2 id="tournament-heading">Кубок урожая</h2>
+            <p>От {{ tournamentFighters }} бойцов</p>
+          </div>
+          <button class="event-button" type="button" (click)="tournamentDialog.showModal()">К турниру</button>
+        </section>
 
-        <gb-dashboard-nav-panel></gb-dashboard-nav-panel>
-      </section>
+        <a class="harvest-panel" routerLink="/garden" [queryParams]="{ view: harvestView }">
+          <img src="/assets/ui/dashboard/icon-harvest.webp" alt="">
+          <span>
+            @if (readyHarvest) {
+              <strong>Готово к сбору</strong>
+              <small>{{ readyHarvest }}</small>
+            } @else {
+              <strong>Огород</strong>
+              <small>{{ harvestWait }}</small>
+            }
+          </span>
+          <img class="harvest-chevron" src="/assets/ui/hud/chevron-forward.svg" alt="">
+        </a>
+      </div>
     </main>
+    <nav class="arena-nav" aria-label="Основная навигация">
+      <a class="current-tab" routerLink="/main" aria-current="page">
+        <img src="/assets/ui/dashboard/icon-swords.webp" alt="">Арена
+      </a>
+      <a routerLink="/duels/tft-6x6" [queryParams]="{ from: 'arena' }">
+        <img src="/assets/ui/dashboard/icon-squad.webp" alt="">Отряд
+      </a>
+      <button type="button" (click)="tournamentDialog.showModal()">
+        <img src="/assets/ui/dashboard/icon-trophy.webp" alt="">Турниры
+      </button>
+      <a routerLink="/garden">
+        <img src="/assets/ui/dashboard/icon-sprout.webp" alt="">Огород
+      </a>
+    </nav>
   </div>
 </ion-content>
+
+<dialog #fighterDialog class="game-object-card" aria-labelledby="dashboard-fighter-title" (close)="restoreFighterFocus()">
+  <form method="dialog">
+    <button class="garden-key object-card-close" type="submit" aria-label="Закрыть карточку">
+      <img src="/assets/garden/garden-object-card-close.webp" alt="">
+    </button>
+  </form>
+  <div class="object-card-scroll">
+    <div data-object-card-header></div>
+    <div class="object-card-body" data-object-card-body></div>
+  </div>
+</dialog>
+
+<dialog #tournamentDialog class="arena-dialog" aria-labelledby="tournament-dialog-title">
+  <form method="dialog">
+    <button class="dialog-close" aria-label="Закрыть">Закрыть</button>
+  </form>
+  <h2 id="tournament-dialog-title">Кубок урожая</h2>
+  <p>Турнир на арене до двух побед. Собери шестерых бойцов на первый раунд, остальные останутся в резерве.</p>
+  <p>В Сборном пункте {{ army }} из {{ tournamentFighters }} нужных бойцов.</p>
+  <div class="dialog-actions">
+    @if (army >= tournamentFighters) {
+      <a class="gb-back" routerLink="/duels/tft-6x6" [queryParams]="{ from: 'arena', mode: 'tournament' }">Собрать отряд</a>
+    } @else {
+      <a class="gb-back" routerLink="/garden">Пополнить запас</a>
+    }
+    <a class="gb-back" routerLink="/glory" [queryParams]="{ tab: 'battle' }">Боевая слава</a>
+  </div>
+</dialog>
+
+<dialog #walletDialog class="arena-dialog" aria-labelledby="wallet-dialog-title">
+  <form method="dialog">
+    <button class="dialog-close" aria-label="Закрыть">Закрыть</button>
+  </form>
+  <h2 id="wallet-dialog-title">TON-кошелёк</h2>
+  @if (walletNotice()) {
+    <p role="status">{{ walletNotice() }}</p>
+  }
+  @if (walletAddress()) {
+    <p>Кошелёк подключён</p>
+    <code>{{ walletAddress() }}</code>
+    <div class="dialog-actions">
+      <button type="button" (click)="disconnectWallet(walletDialog)">Отключить</button>
+    </div>
+  }
+</dialog>

@@ -38,12 +38,14 @@ export class CanvasScenePage implements OnDestroy {
      const rate = /^\d+/.exec(pageQuery.get('rate') ?? '');
      if (team) sceneQuery.set('team', team[0]);
      if (rate) sceneQuery.set('rate', rate[0]);
-     if (pageQuery.get('from') === 'garden') sceneQuery.set('from', 'garden');
+     const from = pageQuery.get('from');
+     if (from === 'garden' || from === 'arena') sceneQuery.set('from', from);
+     if (id === 'tft-6x6' && pageQuery.get('mode') === 'tournament') sceneQuery.set('mode', 'tournament');
      if (pageQuery.get('loop') === 'timer') sceneQuery.set('loop', 'timer');
      if (id === 'garden') {
        const screen = route.snapshot.data['screen'];
        if (screen) sceneQuery.set('screen', screen);
-       for (const key of ['tab', 'fertilizer']) {
+       for (const key of ['tab', 'fertilizer', 'view']) {
          const value = pageQuery.get(key);
          if (value) sceneQuery.set(key, value);
        }

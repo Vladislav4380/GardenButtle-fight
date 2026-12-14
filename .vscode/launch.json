@@ -1,0 +1,20 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Garden Battle — запуск и отладка",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://127.0.0.1:4220/main",
+      "webRoot": "${workspaceFolder}",
+      "preLaunchTask": "Garden Battle: dev server"
+    },
+    {
+      "name": "Garden Battle — сервер уже запущен",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://127.0.0.1:4210/main",
+      "webRoot": "${workspaceFolder}"
+    }
+  ]
+}

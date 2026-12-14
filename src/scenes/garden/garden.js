@@ -4146,19 +4146,49 @@
   $(".army").onclick = () => open(barracksCard);
   // Each ready bed, greenhouse slot, or fruit tree counts as one harvest ready to collect.
   function readyHarvests() {
-    let total = 0;
+    const harvests = [];
     for (const object of state.objects) {
       const kind = KINDS[object.kind];
-      if (!kind) continue;
+      if (!kind || building(object)) continue;
       if (kind.tree) {
-        if (!withered(object) && treeRipe(object)) total++;
+        if (!withered(object) && treeRipe(object)) harvests.push({ object, crop: kind.tree });
       } else if (kind.slots) {
         for (const slot of object.slots || []) {
-          if (ripe(slot)) total++;
+          if (ripe(slot)) harvests.push({ object, slot, crop: slot.crop });
         }
-      } else if (object.kind === "bed" && ripe(object)) total++;
+      } else if (object.kind === "bed" && ripe(object)) {
+        harvests.push({ object, crop: object.crop });
+      }
     }
-    return total;
+    return harvests;
+  }
+  let shownHarvests = [];
+  function harvestCard() {
+    shownHarvests = readyHarvests();
+    const rows = shownHarvests.map(({ object, crop }, index) => `<li><button class="bazaar-offer barracks-fighter"
+      type="button" data-do="dashboard-harvest" data-arg="${index}">
+      ${faceImg(crop)}<span class="bazaar-copy"><b>${CROPS[crop].name}</b><small>${KINDS[object.kind].name}</small></span>
+      <span>Собрать</span></button></li>`).join("");
+    show(`<header class="bazaar-layout barracks-heading"><h2 id="gardenObjectTitle" tabindex="-1">Готово к сбору</h2></header>
+      <ul class="bazaar-layout barracks-roster" aria-label="Готовый урожай">${rows || '<li class="barracks-empty">Готового урожая пока нет.</li>'}</ul>
+      <footer class="bazaar-layout barracks-footer"><button class="barracks-wood-button" type="button" data-do="close">В огород</button></footer>`,
+      "gardenObjectTitle", "barracks-screen");
+  }
+  function collectDashboardHarvest(index) {
+    tick();
+    const item = shownHarvests[index];
+    if (!item || !state.objects.includes(item.object) || building(item.object)) return harvestCard();
+    const { object, slot, crop } = item;
+    if (slot) {
+      if (slot.crop === crop && slotsOf(object).includes(slot)) gather(slot, false);
+    } else if (KINDS[object.kind].tree) {
+      if (!withered(object) && treeRipe(object)) tapTree(object);
+    } else if (object.crop === crop) {
+      gather(object);
+    }
+    save();
+    harvestCard();
+    $("#gardenObjectTitle")?.focus({ preventScroll: true });
   }
   function renderArmy() {
     const n = Object.values(state.barn).reduce((a, b) => a + b, 0);
@@ -4626,6 +4656,11 @@
     if (fertilizer) target += "?" + new URLSearchParams({ fertilizer });
     window.top.location.replace(target);
   }
+  function leaveBazaar() {
+    if (gardenQuery.get("from") !== "arena") return returnToGarden();
+    save();
+    window.top.location.replace("/main");
+  }
   const B_TABS = [
     ["seed", "Семена"],
     ["fert", "Удобрения"],
@@ -5049,6 +5084,7 @@
   let confirmMerchantSale = "";
   let fertilizerPurchasedAt = -Infinity;
   function act(what, arg) {
+    if (what === "dashboard-harvest" && panel === harvestCard) return collectDashboardHarvest(Number(arg));
     if (what === "close") {
       if (suspendedSheet) return continueAfterReward();
       if (panel === barracksFighterCard) return returnToBarracks();
@@ -5585,7 +5621,7 @@
   }
   function gardenBack() {
     if (catalogDetails.open) catalogDetails.close();
-    else if (inBazaar) returnToGarden();
+    else if (inBazaar) leaveBazaar();
     else if (panel) act("close");
     else if (catalogDrag?.moved) clearCatalogDrag();
     else if (ghost?.catalog) cancelCatalogPlacement();
@@ -6879,7 +6915,7 @@
     // The garden's four resources: given / needed (each shown once anything gives or needs it; red when short).
     if (now - (frame.resAt || 0) > 500) {
       frame.resAt = now;
-      showTop("#ripeHarvest", String(readyHarvests()));
+      showTop("#ripeHarvest", String(readyHarvests().length));
       updateGardenResources();
     }
     $("#speed").classList.toggle("on", state.speed !== 1);
@@ -7048,7 +7084,7 @@
       const button = event.target.closest("[data-do]");
       if (!button) return;
       const { do: action, arg } = button.dataset;
-      if (action === "backgarden") return returnToGarden();
+      if (action === "backgarden") return leaveBazaar();
       if (action === "bazaar-fighter") return showBazaarFighter(arg, button);
       const nav = button.closest("nav");
       act(action, arg);
@@ -7068,6 +7104,7 @@
   if (FERTS[fertilizer] && state.items[fertilizer] > 0) prepareFertilizer(fertilizer);
   if (!recoveryNotice) {
     if (lastBattle) say(`Итог боя: +${lastBattle.gold} золота, +${lastBattle.glory} славы.`);
+    else if (gardenQuery.get("view") === "harvest") open(harvestCard);
     else if (awaySummary) open(awayCard);
   }
   showGardenNotices(hint());
