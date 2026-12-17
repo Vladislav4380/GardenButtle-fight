@@ -42,7 +42,7 @@ function harvestLabel(harvest: HarvestSummary): string {
 }
 
 function waitLabel(minutes: number | null): string {
-  if (minutes === null) return 'Перейти к посадкам';
+  if (minutes === null) return '';
   if (minutes < 60) return 'До следующего урожая ' + minutes + ' мин';
   return 'До следующего урожая ' + Math.floor(minutes / 60) + ' ч ' + minutes % 60 + ' мин';
 }
@@ -83,22 +83,36 @@ export class DashboardPage implements OnInit, OnDestroy {
   private destroyed = false;
   private fighterOpener?: HTMLElement;
 
-  readonly avatar = keeperOf(loadProfile());
+  private readonly profile = loadProfile();
+  readonly avatar = keeperOf(this.profile);
+  readonly playerName = this.profile?.name || 'Игрок';
   readonly walletAddress = signal('');
   readonly walletNotice = signal('');
   readonly walletBusy = signal(false);
   readonly skirmishFighters = SKIRMISH_FIGHTERS;
   readonly tournamentFighters = TOURNAMENT_FIGHTERS;
+  readonly shelfPortraits: Partial<Record<string, string>> = {
+    tomato: '/assets/ui/dashboard/home-fighter-tomato.webp',
+    eggplant: '/assets/ui/dashboard/home-fighter-eggplant.webp',
+  };
+
+  get avatarPreview(): string {
+    if (this.avatar.code === 'young_gardener') return '/assets/ui/dashboard/home-young-gardener.webp';
+    return this.avatar.preview;
+  }
+
   fighters: Fighter[] = [];
   fighterCardsReady = false;
   battleTitle = '';
+  battlePoints = '';
+  gardenTitle = '';
+  gardenPoints = '';
   gardenLevel = 1;
   coinBalance = '';
   army = 0;
   armyLabel = '';
   readyHarvest = '';
   harvestWait = '';
-  harvestView: string | null = null;
 
   ngOnInit(): void {
     if (!loadProfile()) void this.router.navigateByUrl('/welcome', { replaceUrl: true });
@@ -124,13 +138,14 @@ export class DashboardPage implements OnInit, OnDestroy {
     const cards = fighterCards();
     this.fighterCardsReady = Boolean(cards);
     this.battleTitle = state.battle.title;
+    this.battlePoints = amount(state.battle.points, ['очко', 'очка', 'очков']);
+    this.gardenTitle = state.garden.title;
+    this.gardenPoints = amount(state.garden.points, ['очко', 'очка', 'очков']);
     this.gardenLevel = state.gardenLevel;
     this.coinBalance = coins.format(state.gold);
     this.army = state.army;
     this.armyLabel = amount(this.army, ['боец', 'бойца', 'бойцов']);
     this.readyHarvest = harvestLabel(state.harvest);
-    this.harvestView = null;
-    if (this.readyHarvest) this.harvestView = 'harvest';
     this.harvestWait = waitLabel(state.harvest.nextInMinutes);
     this.fighters = Object.entries(cards?.names ?? {})
       .filter(([id]) => state.barn[id] > 0)
@@ -145,7 +160,7 @@ export class DashboardPage implements OnInit, OnDestroy {
       dialog,
       fighter.name,
       '<img src="' + fighter.portrait + '" alt="">',
-      'В Сборном пункте: ' + fighter.count,
+      'В наличии:\u00a0' + fighter.count,
       cards.details(fighter.id),
     );
     dialog.showModal();
