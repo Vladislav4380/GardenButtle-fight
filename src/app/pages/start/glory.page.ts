@@ -28,19 +28,23 @@ export const GARDEN: Row[] = [
 
 @Component({
   standalone: true,
-  template: `<div class="gb-screen glory">
+  template: `<div class="gb-screen glory" [class.garden-glory]="tab === 'garden'">
     <div class="gb-body">
       <h1 class="gb-title">Слава</h1>
       <p class="gb-sub">Сезон 4 недели · до конца {{ days }} {{ dayWord(days) }}</p>
-      <div class="tabs">
-        <button [class.on]="tab === 'battle'" (click)="show('battle')">⚔ Бой</button>
-        <button [class.on]="tab === 'garden'" (click)="show('garden')">🌾 Огород</button>
+      <div class="tabs" role="group" aria-label="Вид славы">
+        <button type="button" [attr.aria-pressed]="tab === 'battle'" (click)="show('battle')">
+          <img src="/assets/ui/dashboard/home-battle-glory.webp" alt="">Бой
+        </button>
+        <button type="button" [attr.aria-pressed]="tab === 'garden'" (click)="show('garden')">
+          <img src="/assets/ui/dashboard/home-garden-glory.webp" alt="">Огород
+        </button>
       </div>
-      <p class="mine gb-panel">
-        <span class="gb-chip">{{ tab === 'battle' ? '⚔' : '🌾' }} {{ myPoints }} · {{ myTitle }}</span>
+      <p class="mine">
+        <strong>{{ myTitle }} · {{ myPoints }} {{ pointWord(myPoints) }}</strong>
         <span>{{ place === 1 ? 'Ты на 1-м месте!' : 'Ты на ' + place + '-м месте, до ' + (place - 1) + '-го ' + gap + ' ' + pointWord(gap) }}</span>
       </p>
-      <ol class="table gb-panel">
+      <ol class="table">
         @for (r of rows; track $index) {
           <li [class.me]="r.me" [attr.id]="r.me ? 'me' : null">
             <b>{{ $index + 1 }}</b><span class="nm">{{ r.name }}</span><small>{{ title(r.points) }}</small><em>{{ r.points }}</em>
@@ -51,20 +55,129 @@ export const GARDEN: Row[] = [
       <footer class="gb-footer"><button class="gb-back" type="button" (click)="back()">← Назад</button></footer>
     </div>
   </div>`,
-  styles: [`.glory{background:radial-gradient(circle at 50% 0,#3a2a14,var(--wood-900) 70%)}
-    .tabs{display:flex;gap:8px;margin:12px 0 8px}.tabs button{flex:1;height:42px;border-radius:12px;border:2px solid var(--bronze);background:var(--wood-700);color:var(--parch);font:800 15px system-ui}
-    .tabs button.on{background:linear-gradient(#ffe794,#f0a531);color:var(--ink);border-color:var(--gold-shadow)}
-    .mine{display:flex;flex-direction:column;align-items:center;gap:6px;margin:0 0 8px;padding:8px 10px;font:700 14px system-ui;text-align:center}
-    .table{flex:1;min-height:0;overflow-y:auto;margin:0 0 8px;padding:6px;list-style:none;overscroll-behavior:contain}
-    .table li{display:grid;grid-template-columns:28px 1fr auto 56px;align-items:center;gap:8px;padding:7px 8px;border-radius:10px;font:600 14px system-ui}
-    .table li:nth-child(odd){background:#0000002e}.table b{color:var(--muted);text-align:right}.table small{color:var(--muted);font-size:12px}
-    .table em{font-style:normal;font-weight:900;color:var(--gold);text-align:right}.nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .table li.me{background:linear-gradient(#ffe794,#f0a531);color:var(--ink)}.table li.me b,.table li.me small,.table li.me em{color:var(--ink)}
-    .note{margin:0 0 8px;text-align:center;font:600 12px system-ui;color:var(--muted)}
-    /* Sideways: the title, the tabs, the player's place and the back button on the left, the table on the right. */
-    @media (orientation:landscape) and (max-height:760px){.gb-body{display:grid;grid-template-columns:minmax(240px,40%) 1fr;grid-template-rows:auto auto auto auto 1fr auto;column-gap:14px;padding-top:calc(var(--safe-top,0px) + 10px)}
-      .gb-title,.gb-sub,.tabs,.mine,.note,.gb-footer{grid-column:1}.gb-title{font-size:24px;margin:0}.tabs{margin:8px 0 6px}
-      .table{grid-column:2;grid-row:1/7;margin:0}.note{align-self:end}}`],
+  styles: [`
+    .glory {
+      --glory-text: #321a0b;
+      --glory-muted: #53341b;
+      --glory-cream: #ffe4b6;
+      --glory-accent: #4c270d;
+      --glory-tint: #e4b878;
+      --glory-stroke: #ae763c;
+      background: linear-gradient(#cb89535c, #6e391739), #744829 url('/assets/ui/dashboard/arena-planks.webp') center / cover;
+    }
+    .glory::before { display: none; }
+    .garden-glory {
+      --glory-accent: #263513;
+      --glory-tint: #bcc58c;
+      --glory-stroke: #78844f;
+    }
+    .gb-body {
+      width: min(100%, 660px);
+      height: calc(100% - max(8px, var(--safe-top, 0px)) - max(8px, var(--safe-bottom, 0px)));
+      max-width: calc(100% - max(8px, var(--safe-left, 0px)) - max(8px, var(--safe-right, 0px)));
+      margin: max(8px, var(--safe-top, 0px)) auto 0;
+      padding: clamp(12px, 4vw, 22px);
+      color: var(--glory-cream);
+    }
+    .gb-title { font: 700 clamp(26px, 8vw, 36px)/1 Georgia, serif; color: var(--glory-cream); text-shadow: 0 1px #3e210f; }
+    .gb-sub { color: var(--glory-cream); font-size: 13px; text-shadow: 0 1px #3e210f; }
+    .tabs { display: flex; gap: 8px; margin: 14px 0 10px; }
+    :host .glory .tabs button {
+      display: flex;
+      flex: 1;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 44px;
+      padding: 4px 8px;
+      border: 1px solid #c38d55;
+      border-radius: 10px;
+      background: #97623d;
+      color: #fff0d1;
+      font: 700 17px Georgia, serif;
+      box-shadow: none;
+      text-shadow: none;
+    }
+    .tabs img { width: 23px; height: 25px; object-fit: contain; }
+    :host .glory .tabs button[aria-pressed='true'] {
+      border-color: var(--glory-stroke);
+      color: var(--glory-accent);
+      background: var(--glory-tint);
+      box-shadow: inset 0 -2px var(--glory-stroke);
+    }
+    .mine {
+      display: grid;
+      justify-items: center;
+      gap: 4px;
+      margin: 0 0 4px;
+      padding: 6px 4px 10px;
+      font: 600 13px/1.35 system-ui;
+      text-align: center;
+    }
+    .mine strong { color: var(--glory-cream); font: 700 19px/1.1 Georgia, serif; }
+    .table {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      margin: 0 0 10px;
+      padding: 4px 8px;
+      border: 1px solid #c28b54;
+      border-radius: 12px;
+      background: linear-gradient(#d39a608a, #b47e456b), #d9a567 url('/assets/garden/garden-parchment-grain.webp') center / 100% 100% no-repeat;
+      color: var(--glory-text);
+      box-shadow: inset 0 1px #ffdb956b;
+      list-style: none;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: #ab753d transparent;
+    }
+    .table li {
+      display: grid;
+      grid-template-columns: 22px minmax(0, 1fr) minmax(0, .78fr) 43px;
+      align-items: center;
+      gap: clamp(5px, 2vw, 9px);
+      min-height: 38px;
+      padding: 6px 5px;
+      border-bottom: 1px solid #aa723840;
+      font: 600 14px/1.2 system-ui;
+    }
+    .table b { color: var(--glory-muted); text-align: right; white-space: nowrap; }
+    .table small { color: var(--glory-muted); font-size: 12px; }
+    .table em { font-style: normal; font-weight: 800; text-align: right; }
+    .table .nm { overflow-wrap: anywhere; }
+    .table li.me {
+      border-radius: 7px;
+      background: var(--glory-tint);
+      color: var(--glory-accent);
+      box-shadow: inset 0 0 0 1px var(--glory-stroke);
+    }
+    .table li.me :is(b, small, em) { color: inherit; }
+    .note { margin: 0 0 8px; text-align: center; font: 600 12px/1.3 system-ui; color: var(--glory-cream); }
+    .glory .gb-footer { padding: 0; border: 0; background: none; }
+    .glory .gb-back {
+      min-height: 44px;
+      padding: 6px 18px;
+      border: 1px solid #ad7842;
+      border-radius: 10px;
+      background: #e4b878;
+      color: var(--glory-text);
+      box-shadow: none;
+      text-shadow: none;
+    }
+    .glory :focus-visible { outline: 2px solid var(--glory-cream); outline-offset: 2px; }
+    @media (orientation: landscape) and (max-height: 760px) {
+      .gb-body {
+        display: grid;
+        grid-template-columns: minmax(0, 38%) minmax(0, 1fr);
+        grid-template-rows: auto auto auto auto 1fr auto;
+        column-gap: 20px;
+      }
+      .gb-title, .gb-sub, .tabs, .mine, .note, .gb-footer { grid-column: 1; }
+      .gb-title { font-size: 26px; }
+      .table { grid-column: 2; grid-row: 1 / -1; margin: 0; }
+      .note { align-self: end; }
+    }
+  `],
 })
 export class GloryPage {
   private readonly router = inject(Router);
