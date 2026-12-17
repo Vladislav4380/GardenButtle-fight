@@ -4627,7 +4627,7 @@
   function barracksFighterCard() {
     const crop = CROPS[barracksFighter];
     const count = state.barn[barracksFighter] || 0;
-    showObjectCard(crop.name, faceImg(barracksFighter), `В Сборном пункте: ${count}`,
+    showObjectCard(crop.name, faceImg(barracksFighter), `В наличии:\u00a0${count}`,
       fighterCardDetails(barracksFighter), "barracks-fighter-card");
   }
   function returnToBarracks() {
@@ -5534,7 +5534,7 @@
   function showBazaarFighter(id, opener) {
     const crop = CROPS[id];
     catalogDetailsAction.parentElement.hidden = true;
-    showDetails(crop.name, faceImg(id), `В Сборном пункте: ${state.barn[id] || 0}`, fighterCardDetails(id), opener);
+    showDetails(crop.name, faceImg(id), `В наличии:\u00a0${state.barn[id] || 0}`, fighterCardDetails(id), opener);
   }
   function catalogActionControl(card) {
     if (card.matches("[data-select-kind],[data-fertilizer]")) return card;
